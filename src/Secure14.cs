@@ -81,9 +81,10 @@ namespace HallowBrowser
             Func<string, string> h = s => WebUtility.HtmlEncode(s ?? "");
             return "<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=color-scheme content=" + (light ? "light" : "dark") + "><title>Not secure: " + h(host) + "</title><style>" +
                 "html,body{margin:0;height:100%;background:" + bg + ";color:" + fg + ";font:15px 'Segoe UI',system-ui,sans-serif}body{display:flex;align-items:center;justify-content:center}" +
-                ".c{max-width:560px;margin:24px;padding:28px 32px;background:" + card + ";border:1px solid " + line + ";border-radius:14px}h1{font-size:21px;font-weight:600;margin:10px 0 10px}" +
-                ".i{font:600 11px 'Cascadia Mono',Consolas,monospace;letter-spacing:.14em;color:" + amber + "}p{color:" + muted + ";line-height:1.5;margin:0 0 12px}code{color:" + fg + ";word-break:break-all}" +
-                "button{font:600 13px 'Segoe UI',sans-serif;padding:9px 16px;border-radius:9px;border:1px solid " + line + ";background:transparent;color:" + fg + ";cursor:pointer;margin:8px 8px 0 0}" +
+                // 1.22: the calmer look - a card without an outline, a small uppercase label, soft secondary buttons
+                ".c{max-width:560px;margin:24px;padding:28px 32px;background:" + card + ";border-radius:12px" + (light ? ";box-shadow:0 1px 3px #1E1A2614" : "") + "}h1{font-size:21px;font-weight:600;margin:10px 0 10px}" +
+                ".i{font:600 11px 'Segoe UI',system-ui,sans-serif;letter-spacing:.06em;color:" + amber + "}p{color:" + muted + ";line-height:1.5;margin:0 0 12px}code{color:" + fg + ";word-break:break-all}" +
+                "button{font:600 13px 'Segoe UI',sans-serif;padding:9px 16px;border-radius:8px;border:1px solid transparent;background:" + line + "88;color:" + fg + ";cursor:pointer;margin:8px 8px 0 0}" +
                 "button.p{background:#7C3AED;border-color:#7C3AED;color:#fff}button:hover{filter:brightness(1.12)}</style></head><body><div class=c>" +
                 "<div class=i>HTTPS-ONLY MODE</div><h1>This site doesn't support a secure connection</h1>" +
                 "<p><b>" + h(host) + "</b>: " + h(reason) + ". If you continue, what you send and see there can be read or changed on the way (on public Wi-Fi, for example).</p>" +
@@ -103,10 +104,10 @@ namespace HallowBrowser
             const string mask = "M0 0L0 0M640 512L640 512M64 64C28.7 64 0 92.7 0 128L0 256c0 106 86 192 192 192l17.3 0c47.4 0 88.3-30.9 102.3-75.6L320 343.4l8.4 29c14 44.7 54.9 75.6 102.3 75.6l17.3 0c106 0 192-86 192-192l0-128c0-35.3-28.7-64-64-64L64 64zm96 96a64 64 0 1 1 0 128 64 64 0 1 1 0-128zm256 64a64 64 0 1 1 128 0 64 64 0 1 1-128 0z";
             return "<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=color-scheme content=dark><title>New private tab</title><style>" +
                 "html,body{margin:0;height:100%;background:#1B1029;color:#F2EBFC;font:15px 'Segoe UI',system-ui,sans-serif}" +
-                "body{display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#3A1F5C 0,#1B1029 62%)}" +
-                "svg{width:64px;height:52px;fill:#CDAEFF;margin-bottom:14px}h1{font-weight:300;letter-spacing:.28em;font-size:28px;margin:0 0 8px}h1 b{font-weight:700;color:#CDAEFF}" +
+                "body{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#1B1029}" +   // 1.22: flat, no glow
+                "svg{width:56px;height:46px;fill:#CDAEFF;margin-bottom:14px}h1{font-weight:600;letter-spacing:.04em;font-size:24px;margin:0 0 10px}h1 b{font-weight:600;color:#CDAEFF}" +
                 "p{color:#B9A9D2;margin:0 0 8px;max-width:560px;text-align:center;line-height:1.5}form{width:min(620px,86vw);margin-top:20px}" +
-                "input{width:100%;box-sizing:border-box;padding:14px 18px;border-radius:10px;border:1px solid #4C3270;background:#130A1F;color:#F2EBFC;font-size:16px;outline:none}input:focus{border-color:#CDAEFF}" +
+                "input{width:100%;box-sizing:border-box;padding:14px 20px;border-radius:12px;border:1px solid #251538;background:#251538;color:#F2EBFC;font-size:16px;outline:none}input::placeholder{color:#B9A9D2}input:focus{border-color:#CDAEFF}" +
                 "</style></head><body><svg viewBox=\"0 0 640 512\"><path d=\"" + mask + "\"/></svg><h1><b>PRIVATE</b> WINDOW</h1>" +
                 "<p>Nothing from this window is kept: no history, no session, no cookies or site data after you close it, no bookmark or sync changes. Downloads stay in your Downloads folder.</p>" +
                 "<p>Sites here don't see your sign-ins. Your network, your work or school and the sites themselves can still see what you visit.</p>" +

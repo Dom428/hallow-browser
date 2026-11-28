@@ -46,6 +46,17 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.22: a cleaner, calmer look
+
+A cleaner, calmer look matching Hallow Hub 2.28: buttons are soft filled shapes without outlines, the one main action on a screen
+is the only filled accent button, choices are quiet pills (the picked one filled), switches are filled tracks, and cards are a
+lighter surface with rounded corners instead of a frame. Settings has a plain title and its sections are text tabs; Downloads,
+History, Bookmarks, Extensions, Site settings and Apps have the same page titles, and a download shows its kind of file with its
+buttons appearing under the mouse. Menus use neutral icons, scroll bars are slim, tool tips follow light and dark. The new tab
+page is flat (no glow), all Segoe UI, with tiles and cards that fill on hover. The tab strip and address bar keep 1.18's layout,
+and 1.21's new-tab typing and the address bar's arrow keys are unchanged. Light, dark, private windows and high contrast all
+follow it.
+
 ## What's new in 1.21: a new tab is ready to type in
 
 Ctrl+T, the + button, the menus, Ctrl+K and the taskbar's "New tab" now put the caret in the address bar, so you can start

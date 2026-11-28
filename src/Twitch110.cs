@@ -351,7 +351,7 @@ namespace HallowBrowser
                 {
                     var name = ch;
                     var rm = Ui.Tool("xmark", "Stop allowing ads on " + name, () => { SupportChannel(name, false, null); fill(); }, 11); rm.Width = 24; rm.Height = 22;
-                    var row = Ui.Row(Ui.Icon("twitch", 12, "Lilac"), new TextBlock { Text = name, Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }, rm);
+                    var row = Ui.Row(Ui.Icon("twitch", 12, "Muted"), new TextBlock { Text = name, Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center }, rm);
                     row.Margin = new Thickness(0, 0, 0, 2); list.Children.Add(row);
                 }
             };

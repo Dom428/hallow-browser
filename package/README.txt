@@ -9,6 +9,10 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.22 - A CLEANER, CALMER LOOK
+- A cleaner, calmer look matching Hallow Hub: soft buttons without outlines, one accent button per screen, quiet choice pills,
+  cards without frames, text tabs in Settings, plain page titles, slim scroll bars and a flat new tab page. Light and dark both.
+
 WHAT'S NEW IN 1.21 - A NEW TAB IS READY TO TYPE IN
 - Ctrl+T / the + button put the caret in the address bar - start typing a search or address straight away. Settings can turn it off.
 

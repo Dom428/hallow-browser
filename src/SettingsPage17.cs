@@ -95,7 +95,7 @@ namespace HallowBrowser
             var col = new StackPanel { MaxWidth = 760, Margin = new Thickness(28, 26, 28, 40), HorizontalAlignment = HorizontalAlignment.Center }; pg.Col = col;
             foreach (var h in header) col.Children.Add(h);
             // search
-            var sb = new Border { CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(1), Height = 34, Margin = new Thickness(0, 0, 0, 10) };
+            var sb = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Height = 38, Margin = new Thickness(0, 0, 0, 6) };   // 1.22: 10 px corners like the cards
             sb.SetResourceReference(Border.BackgroundProperty, "FieldBg"); sb.SetResourceReference(Border.BorderBrushProperty, "LineDim");
             var sg = new Grid(); sg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) }); sg.ColumnDefinitions.Add(new ColumnDefinition()); sg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             sg.Children.Add(Ui.Icon("magnifying-glass", 12, "Muted"));
@@ -106,17 +106,17 @@ namespace HallowBrowser
             box.GotKeyboardFocus += (a, b) => sb.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
             box.LostKeyboardFocus += (a, b) => sb.SetResourceReference(Border.BorderBrushProperty, "LineDim");
             // section links
-            var nav = new WrapPanel { Margin = new Thickness(0, 0, 0, 14) }; col.Children.Add(nav);
+            // 1.22: the section links are text tabs (semibold, muted; a line under the mouse) instead of a row of outlined buttons
+            var nav = new WrapPanel { Margin = new Thickness(-10, 0, 0, 8) }; col.Children.Add(nav);
             pg.Cards = Infos(cards).OrderBy(c => Array.IndexOf(Sections, c.Section)).ToList();   // in the order shown (stable within a section)
             foreach (var sec in Sections)
             {
                 var mine = pg.Cards.Where(c => c.Section == sec).ToList(); if (mine.Count == 0) continue;
-                var head = new StackPanel { Margin = new Thickness(0, 10, 0, 10) };
-                head.Children.Add(Ui.T(sec, 18, true, "Text"));
-                var line = new Border { Height = 2, Width = 36, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 0), CornerRadius = new CornerRadius(1) }; line.SetResourceReference(Border.BackgroundProperty, "AccentBrush"); head.Children.Add(line);
+                var head = new StackPanel { Margin = new Thickness(0, 20, 0, 12) };
+                head.Children.Add(Ui.T(sec, 18, true, "Text"));   // 1.22: no accent line under it - spacing separates the sections
                 col.Children.Add(head); pg.Heads[sec] = head;
                 foreach (var c in mine) col.Children.Add(c.Card);
-                var s2 = sec; var link = new Button { Content = sec, Style = Ui.S("Btn"), Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(10, 3, 10, 3), ToolTip = "Go to " + sec };
+                var s2 = sec; var link = new Button { Content = sec, Style = Ui.S("Tab"), ToolTip = "Go to " + sec };
                 link.Click += (a, b) => { box.Text = ""; ScrollTo(pg, pg.Heads[s2]); var first = mine[0].Card; link.Dispatcher.BeginInvoke(new Action(() => A11y.FocusFirst(first)), DispatcherPriority.Loaded); };   // 1.9: the keyboard goes to the section too
                 nav.Children.Add(link);
             }
@@ -141,7 +141,7 @@ namespace HallowBrowser
                     if (hit) any = true;
                 }
                 c.Card.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
-                c.Card.SetResourceReference(Border.BorderBrushProperty, q.Length > 0 && any ? "AccentBrush" : "Line");
+                c.Card.SetResourceReference(Border.BorderBrushProperty, "Panel");   // 1.22: no frame round a match - the rows that match stay bright
                 if (any) shown++;
             }
             foreach (var kv in pg.Heads) kv.Value.Visibility = pg.Cards.Any(c => c.Section == kv.Key && c.Card.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;

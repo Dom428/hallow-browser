@@ -124,7 +124,7 @@ namespace HallowBrowser
             if (histTemplate != null) return;
             const string ns = "xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'";
             histTemplate = (DataTemplate)XamlReader.Parse("<DataTemplate " + ns + "><Grid>" +
-                "<TextBlock Text='{Binding DayText}' Visibility='{Binding DayVis}' FontWeight='SemiBold' FontSize='13' Margin='6,16,0,6' Foreground='{DynamicResource AccentLight}'/>" +
+                "<TextBlock Text='{Binding DayText}' Visibility='{Binding DayVis}' FontWeight='SemiBold' FontSize='12.5' Margin='6,18,0,6' Foreground='{DynamicResource Muted}'/>" +
                 "<Grid Visibility='{Binding RowVis}' Height='34'>" +
                 "<Grid.ColumnDefinitions><ColumnDefinition Width='54'/><ColumnDefinition Width='30'/><ColumnDefinition Width='*'/><ColumnDefinition Width='Auto'/><ColumnDefinition Width='34'/></Grid.ColumnDefinitions>" +
                 "<TextBlock Text='{Binding Time}' Foreground='{DynamicResource Muted}' FontSize='12' VerticalAlignment='Center' Margin='8,0,0,0'/>" +
@@ -146,8 +146,8 @@ namespace HallowBrowser
             var root = new DockPanel { LastChildFill = true };
             root.SetResourceReference(Panel.BackgroundProperty, "Bg");
             var head = new StackPanel { MaxWidth = 900, Margin = new Thickness(28, 26, 28, 6) };
-            head.Children.Add(Ui.Row(Ui.Icon("clock-rotate-left", 18, "AccentBrush"), Ui.T("  HISTORY", 20, true, "Text")));
-            histCount = Ui.Muted("", 12, 10); head.Children.Add(histCount);
+            var ph = Ui.PageHead("clock-rotate-left", "History"); ph.Margin = new Thickness(0); head.Children.Add(ph);
+            histCount = Ui.Muted("", 12.5); histCount.Margin = new Thickness(0, 6, 0, 16); head.Children.Add(histCount);
             histSearch = new TextBox { Style = Ui.S("Field"), Width = 360, Height = 30, ToolTip = "Search history (title or address)", Margin = new Thickness(0, 0, 10, 0) };
             System.Windows.Automation.AutomationProperties.SetName(histSearch, "Search history");
             histSearch.TextChanged += (s, e) => { if (histTimer == null) { histTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) }; histTimer.Tick += (a, b) => { histTimer.Stop(); FillHistory(); }; } histTimer.Stop(); histTimer.Start(); };

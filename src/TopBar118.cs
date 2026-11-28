@@ -278,7 +278,7 @@ namespace HallowBrowser
                 var iid = id; bool on = layout.Contains(id); int at = layout.IndexOf(id);
                 var g = new Grid { Margin = new Thickness(12, 2, 6, 2) };
                 g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                var label = Ui.Row(Ui.Icon(Toolbar118.Icon(id), 13, on ? "Lilac" : "Muted"), new TextBlock { Text = "  " + Toolbar118.Name(id) + (id == "home" ? " (left of the address bar)" : ""), VerticalAlignment = VerticalAlignment.Center });
+                var label = Ui.Row(Ui.Icon(Toolbar118.Icon(id), 13, on ? "Text" : "Muted"), new TextBlock { Text = "  " + Toolbar118.Name(id) + (id == "home" ? " (left of the address bar)" : ""), VerticalAlignment = VerticalAlignment.Center });
                 var sw = new CheckBox { Content = label, IsChecked = on, Style = Ui.S("Switch"), Margin = new Thickness(0, 4, 0, 4), VerticalAlignment = VerticalAlignment.Center };
                 System.Windows.Automation.AutomationProperties.SetName(sw, "Show " + Toolbar118.Name(id));
                 sw.Click += (a, b) => { SetToolbarShown(iid, sw.IsChecked == true); refill(); };

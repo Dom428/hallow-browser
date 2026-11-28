@@ -574,17 +574,17 @@ namespace HallowBrowser
                 var tools = new List<UIElement> { tool("pen", "Rename", () => holder.Content = input(ws.Name, "Rename", v => { RenameWorkspace(id, v); refresh(); })) };
                 if (Spaces.Items.Count > 1) tools.Add(tool("trash-can", "Delete this workspace (closes its " + n + (n == 1 ? " tab)" : " tabs)"), () => { close(); var _ = DeleteWorkspace(id); }));
                 var elsewhere = cur ? null : Program.WindowWithSpace(id, this); if (elsewhere != null) n = elsewhere.Tabs.Count;
-                r = row("briefcase", cur ? "AccentBrush" : "Lilac", ws.Name, n + (n == 1 ? " tab" : " tabs") + (cur ? "  -  here now" : elsewhere != null ? "  -  open in another window" : ""), cur ? null : (Action)(() => { close(); var _ = SwitchWorkspace(id); }), tools.ToArray());
+                r = row("briefcase", cur ? "AccentBrush" : "Muted", ws.Name, n + (n == 1 ? " tab" : " tabs") + (cur ? "  -  here now" : elsewhere != null ? "  -  open in another window" : ""), cur ? null : (Action)(() => { close(); var _ = SwitchWorkspace(id); }), tools.ToArray());
                 holder.Content = r; sp.Children.Add(holder);
             }
             var nw = new ContentControl { Focusable = false, IsTabStop = false };
-            nw.Content = row("plus", "Lilac", "New workspace", null, () => nw.Content = input("Workspace " + (Spaces.Items.Count + 1), "Create", v => { close(); NewWorkspace(v, null); }), null);
+            nw.Content = row("plus", "Muted", "New workspace", null, () => nw.Content = input("Workspace " + (Spaces.Items.Count + 1), "Create", v => { close(); NewWorkspace(v, null); }), null);
             sp.Children.Add(nw);
             sp.Children.Add(sep());
             sp.Children.Add(head("Saved sessions"));
             var sv = new ContentControl { Focusable = false, IsTabStop = false };
             Action saveRow = () => sv.Content = input((CurrentSpace == null ? "Session" : CurrentSpace.Name) + " " + DateTime.Now.ToString("yyyy-MM-dd HH.mm"), "Save", v => { SaveNamed(v); refresh(); });
-            sv.Content = row("floppy-disk", "Lilac", "Save this session...", Tabs.Count + " tabs" + (Groups.Count > 0 ? ", " + Groups.Count + (Groups.Count == 1 ? " group" : " groups") : ""), saveRow, null);
+            sv.Content = row("floppy-disk", "Muted", "Save this session...", Tabs.Count + " tabs" + (Groups.Count > 0 ? ", " + Groups.Count + (Groups.Count == 1 ? " group" : " groups") : ""), saveRow, null);
             sp.Children.Add(sv);
             if (saveNow) saveRow();
             var saved = BrowserSettings.LoadSaved();

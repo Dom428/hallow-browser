@@ -191,15 +191,15 @@ namespace HallowBrowser
         public static string Css(string fg, string muted, string line, string tile, string tileHover, string head)
         {
             return "#hf{width:min(720px,90vw);margin-top:20px;display:flex;flex-direction:column;gap:14px}#hf:empty{display:none}" +
-                "#hf h2{font:600 11px 'Cascadia Mono',Consolas,monospace;letter-spacing:.12em;color:" + head + ";margin:0 0 8px;display:flex;align-items:center;gap:10px}" +
+                "#hf h2{font:600 11px 'Segoe UI',system-ui,sans-serif;letter-spacing:.06em;color:" + muted + ";margin:0 0 8px;display:flex;align-items:center;gap:10px}" +   // 1.22: muted labels, no mono
                 // 1.15.1: the row scrolls sideways (snapping to whole cards), card titles get two lines
-                ".hr{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin}.hr>.hc{scroll-snap-align:start}#hf section{min-width:0}" +
+                ".hr{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:" + line + " transparent}.hr>.hc{scroll-snap-align:start}#hf section{min-width:0}" +
                 "#hf section.ovs{display:flex;align-items:center}#hf section.ovs h2{margin:0;flex-wrap:wrap}" +
-                ".hc{flex:0 0 auto;width:128px;border-radius:10px;background:" + tile + ";border:1px solid " + line + ";overflow:hidden;color:" + fg + ";text-decoration:none;font-size:12px;cursor:pointer;position:relative}" +
-                ".hc:hover,.hc:focus{background:" + tileHover + ";border-color:" + head + ";outline:none}.hc .pic{height:62px;background:" + line + " center/cover no-repeat;display:flex;align-items:center;justify-content:center;font:700 22px 'Segoe UI',sans-serif;color:" + muted + "}" +
+                ".hc{flex:0 0 auto;width:128px;border-radius:10px;background:" + tile + ";border:1px solid transparent;overflow:hidden;color:" + fg + ";text-decoration:none;font-size:12px;cursor:pointer;position:relative}" +   // 1.22: no outline
+                ".hc:hover,.hc:focus{background:" + tileHover + ";outline:none}.hc:focus-visible{border-color:" + head + "}.hc .pic{height:62px;background:" + tileHover + " center/cover no-repeat;display:flex;align-items:center;justify-content:center;font:600 22px 'Segoe UI',sans-serif;color:" + muted + "}" +
                 ".hc .t{padding:6px 8px 2px;line-height:16px;height:32px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}.hc .m{padding:0 8px 7px;color:" + muted + ";font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
                 ".hc .pl{position:absolute;right:6px;top:40px;width:26px;height:26px;border-radius:13px;border:0;background:" + Look.FillOf(head) + ";color:" + Look.TextOnFill(Look.FillOf(head)) + ";font-size:11px;cursor:pointer}" +
-                ".ov{border:1px solid " + line + ";background:" + tile + ";color:" + fg + ";border-radius:12px;padding:3px 12px;font:11.5px 'Segoe UI',sans-serif;cursor:pointer}.ov.on{border-color:" + head + ";color:" + head + "}";
+                ".ov{border:1px solid transparent;background:" + tile + ";color:" + fg + ";border-radius:12px;padding:3px 12px;font:600 11.5px 'Segoe UI',sans-serif;cursor:pointer}.ov:hover{background:" + tileHover + "}.ov.on{color:" + head + "}";
         }
         public const string Script =
             "function hfDraw(F){var h=document.getElementById('hf');h.textContent='';if(!F||!F.on)return;" +

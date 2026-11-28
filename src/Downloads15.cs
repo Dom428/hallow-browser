@@ -220,8 +220,7 @@ namespace HallowBrowser
         FrameworkElement DownloadsPage()
         {
             var col = new StackPanel { MaxWidth = 860, Margin = new Thickness(28, 26, 28, 40), HorizontalAlignment = HorizontalAlignment.Center };
-            col.Children.Add(Ui.Row(Ui.Icon("download", 18, "AccentBrush"), Ui.T("  DOWNLOADS", 20, true, "Text")));
-            col.Children.Add(Ui.Muted("Everything you downloaded in Hallow Browser (private windows' downloads aren't listed). " + (S.DownloadScan ? "Microsoft Defender checks each file when it's done." : "Defender checks are off (Settings > Downloads)."), 12, 10));
+            col.Children.Add(Ui.PageHead("download", "Downloads", "Everything you downloaded in Hallow Browser (private windows' downloads aren't listed). " + (S.DownloadScan ? "Microsoft Defender checks each file when it's done." : "Defender checks are off (Settings > Downloads).")));
             col.Children.Add(Ui.Row(Ui.Btn("Open the Downloads folder", () => { try { Process.Start(Engine.Downloads()); } catch { } }, false, "folder-open"),
                 Ui.Btn("Clear the list", () => { DownloadHistory.Clear(); RefreshDownloadsPage(); }, false, "broom")));
             dlPageList = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; col.Children.Add(dlPageList);
@@ -283,7 +282,32 @@ namespace HallowBrowser
             if (page && d == null && r != null) acts.Children.Add(Ui.Tool("trash-can", "Remove from the list (the file stays)", () => { DownloadHistory.Remove(r); RefreshDownloadsPage(); }, 12));
             g.Children.Add(acts);
             if (!page) return g;
-            var card = Ui.Card(g, 12); card.Margin = new Thickness(0, 0, 0, 8); return card;
+            // 1.22: a file-type tile on the left; a finished download's buttons show under the mouse or the keyboard (running ones keep
+            // pause / cancel in sight)
+            var tile = new Border { Width = 36, Height = 36, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Child = Ui.Icon(FileIcon(name), 15, "Muted") };
+            tile.SetResourceReference(Border.BackgroundProperty, "PanelHi");
+            g.ColumnDefinitions.Insert(0, new ColumnDefinition { Width = GridLength.Auto }); Grid.SetColumn(info, 1); Grid.SetColumn(acts, 2); g.Children.Add(tile);
+            g.Margin = new Thickness(0);
+            var card = Ui.Card(g, 12); card.Margin = new Thickness(0, 0, 0, 8);
+            if (d == null && !Snap.On)
+            {
+                acts.Opacity = 0;
+                Action show = () => acts.Opacity = card.IsMouseOver || card.IsKeyboardFocusWithin ? 1 : 0;
+                card.MouseEnter += (a, b) => show(); card.MouseLeave += (a, b) => show(); card.IsKeyboardFocusWithinChanged += (a, b) => show();
+            }
+            return card;
+        }
+        // 1.22: the icon on a download's tile, by its kind of file
+        public static string FileIcon(string name)
+        {
+            var e = (Path.GetExtension(name ?? "") ?? "").ToLowerInvariant();
+            if (new[] { ".mp4", ".mkv", ".webm", ".mov", ".avi" }.Contains(e)) return "film";
+            if (new[] { ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg" }.Contains(e)) return "image";
+            if (new[] { ".mp3", ".wav", ".flac", ".ogg", ".m4a" }.Contains(e)) return "music";
+            if (new[] { ".pdf", ".txt", ".doc", ".docx", ".md", ".rtf" }.Contains(e)) return "newspaper";
+            if (new[] { ".zip", ".7z", ".rar", ".tar", ".gz" }.Contains(e)) return "layer-group";
+            if (new[] { ".exe", ".msi", ".msix", ".appx", ".bat", ".cmd", ".ps1" }.Contains(e)) return "microchip";
+            return "download";
         }
         static FrameworkElement ScanBadge(string scan, string note)
         {

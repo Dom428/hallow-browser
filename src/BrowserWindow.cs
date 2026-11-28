@@ -135,7 +135,7 @@ namespace HallowBrowser
             var left = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
             back = Ui.Tool("arrow-left", "Back (Alt+Left)", GoBack); fwd = Ui.Tool("arrow-right", "Forward (Alt+Right)", GoForward); reload = Ui.Tool("arrow-rotate-right", "Reload (F5)", ReloadOrStop);
             left.Children.Add(back); left.Children.Add(fwd); left.Children.Add(reload); bar.Children.Add(left);
-            addressBox = new Border { CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(1), Height = 30, Margin = new Thickness(2, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+            addressBox = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Height = 30, Margin = new Thickness(2, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
             addressBox.SetResourceReference(Border.BackgroundProperty, "FieldBg"); addressBox.SetResourceReference(Border.BorderBrushProperty, "LineDim");
             Grid.SetColumn(addressBox, 1);
             var ag = new Grid(); ag.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); ag.ColumnDefinitions.Add(new ColumnDefinition()); ag.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

@@ -26,10 +26,12 @@
     <SolidColorBrush x:Key="Amber" Color="#F0BE5A"/>
     <SolidColorBrush x:Key="Red" Color="#E05A64"/>
     <!-- 1.3: accent buttons and the game chip (light: a filled accent with white or near-black text, Look.LightXaml), and green /
-         amber as small text (light: darker than the icon shades) -->
-    <SolidColorBrush x:Key="AccentBtnBg" Color="#33F07820"/>
+         amber as small text (light: darker than the icon shades). 1.22: a filled accent in dark too - the one primary action -->
+    <SolidColorBrush x:Key="AccentBtnBg" Color="#F07820"/>
     <SolidColorBrush x:Key="AccentBtnLine" Color="#F07820"/>
-    <SolidColorBrush x:Key="AccentBtnText" Color="#F59A50"/>
+    <SolidColorBrush x:Key="AccentBtnText" Color="#1A0E04"/>
+    <!-- 1.22: the knob of a switch that's on (white on the accent, light and dark) -->
+    <SolidColorBrush x:Key="Knob" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="GreenText" Color="#6ED28C"/>
     <SolidColorBrush x:Key="AmberText" Color="#F0BE5A"/>
     <SolidColorBrush x:Key="CloseHover" Color="#C42B1C"/>
@@ -58,11 +60,12 @@
         </Setter>
     </Style>
 
-    <!-- buttons: squared, thin border, the accent on hover -->
+    <!-- buttons (1.22, the calmer Hallow look as Hallow Hub 2.28): a soft filled shape, no outline, 8 px corners; a veil of the text
+         colour under the mouse (lighter in dark, darker in light). The accent is kept for the one primary action (Accent) -->
     <Style x:Key="Btn" TargetType="ButtonBase">
         <Setter Property="Foreground" Value="{DynamicResource Text}"/>
-        <Setter Property="Background" Value="#1E1829"/>
-        <Setter Property="BorderBrush" Value="#463C58"/>
+        <Setter Property="Background" Value="{DynamicResource PanelHi}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="Padding" Value="12,6"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FontSize" Value="12"/>
@@ -70,15 +73,15 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ButtonBase">
                     <Grid>
-                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="3"/>
-                        <Border x:Name="hl" Background="#F07820" Opacity="0" CornerRadius="3"/>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"/>
+                        <Border x:Name="hl" Background="{DynamicResource Text}" Opacity="0" CornerRadius="8"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.10"/><Setter TargetName="b" Property="BorderBrush" Value="#F07820"/></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.2"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.07"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.13"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
-                        <Trigger Property="ToggleButton.IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#33F07820"/><Setter TargetName="b" Property="BorderBrush" Value="#F07820"/></Trigger>
+                        <Trigger Property="ToggleButton.IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSoft}"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -90,9 +93,68 @@
         <Setter Property="Foreground" Value="{DynamicResource AccentBtnText}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
-    <Style x:Key="Chip" TargetType="ToggleButton" BasedOn="{StaticResource Btn}">
-        <Setter Property="Padding" Value="10,4"/>
+    <!-- 1.22: a ghost button - no fill or line until the mouse is on it (secondary actions) -->
+    <Style x:Key="Ghost" TargetType="ButtonBase" BasedOn="{StaticResource Btn}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="10,6"/>
+    </Style>
+    <!-- choices (one of a row is picked): quiet pills - a soft fill, the picked one filled with the text colour (as Hub's Pill),
+         so the accent stays for the primary action -->
+    <Style x:Key="Chip" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+        <Setter Property="Background" Value="{DynamicResource PanelHi}"/>
+        <Setter Property="Padding" Value="12,5"/>
         <Setter Property="Margin" Value="0,0,6,6"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="8"/>
+                        <Border x:Name="hl" Background="{DynamicResource Text}" Opacity="0" CornerRadius="8"/>
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.07"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.13"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="{DynamicResource Text}"/><Setter TargetName="hl" Property="Opacity" Value="0"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Bg}"/><Setter Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Pill" TargetType="ToggleButton" BasedOn="{StaticResource Chip}">
+        <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <!-- 1.22: text tabs (Settings' sections): semibold, muted; the text colour and a line under the mouse, the accent line when picked -->
+    <Style x:Key="Tab" TargetType="ButtonBase">
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="10,0"/>
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Grid Background="Transparent">
+                        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        <Border x:Name="u" Height="3" VerticalAlignment="Bottom" Margin="10,0,10,0" CornerRadius="1.5" Background="{TemplateBinding BorderBrush}"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter TargetName="u" Property="Background" Value="{DynamicResource Line}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+                        <Trigger Property="ToggleButton.IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter TargetName="u" Property="Background" Value="{DynamicResource AccentBrush}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- toolbar icon buttons: flat, a soft square on hover -->
@@ -107,14 +169,16 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ButtonBase">
-                    <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="5">
+                    <Grid>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="8"/>
+                        <Border x:Name="hl" Background="{DynamicResource Text}" Opacity="0" CornerRadius="8"/>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource PanelHi}"/></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#33F07820"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.08"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.14"/></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.35"/></Trigger>
-                        <Trigger Property="ToggleButton.IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#33F07820"/></Trigger>
+                        <Trigger Property="ToggleButton.IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSoft}"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -151,7 +215,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -184,12 +248,12 @@
         <Setter Property="CaretBrush" Value="#F07820"/>
         <Setter Property="SelectionBrush" Value="#F07820"/>
         <Setter Property="Background" Value="{DynamicResource FieldBg}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource LineDim}"/>
         <Setter Property="Padding" Value="8,5"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -210,15 +274,17 @@
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Background="Transparent">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Border x:Name="track" Width="34" Height="18" CornerRadius="9" Background="#2A2336" BorderBrush="#463C58" BorderThickness="1" VerticalAlignment="Top" Margin="0,1,10,0">
-                            <Ellipse x:Name="knob" Width="12" Height="12" Fill="#9790A8" HorizontalAlignment="Left" Margin="2,0,0,0"/>
+                        <!-- 1.22: a filled track (no outline): muted when off, the accent with a white knob when on -->
+                        <Border x:Name="track" Width="36" Height="20" CornerRadius="10" Background="{DynamicResource Line}" VerticalAlignment="Top" Margin="0,0,12,0">
+                            <Ellipse x:Name="knob" Width="14" Height="14" Fill="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="3,0,0,0"/>
                         </Border>
-                        <ContentPresenter Grid.Column="1" VerticalAlignment="Top"/>
+                        <ContentPresenter Grid.Column="1" VerticalAlignment="Top" Margin="0,1,0,0"/>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="knob" Property="Fill" Value="{DynamicResource Text}"/></Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="track" Property="Background" Value="#33F07820"/><Setter TargetName="track" Property="BorderBrush" Value="#F07820"/>
-                            <Setter TargetName="knob" Property="Fill" Value="#F07820"/><Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="knob" Property="Margin" Value="0,0,2,0"/>
+                            <Setter TargetName="track" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                            <Setter TargetName="knob" Property="Fill" Value="{DynamicResource Knob}"/><Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="knob" Property="Margin" Value="0,0,3,0"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
                     </ControlTemplate.Triggers>
@@ -227,31 +293,79 @@
         </Setter>
     </Style>
 
-    <!-- thin scroll bars -->
+    <!-- slim scroll bars (1.22, as Hallow Hub 2.28): a rounded thumb, no arrows or track; brighter under the mouse -->
+    <Style x:Key="SbThumb" TargetType="Thumb">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Border x:Name="t" CornerRadius="3" Background="{DynamicResource Line}"/>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="Background" Value="{DynamicResource Muted}"/></Trigger>
+                        <Trigger Property="IsDragging" Value="True"><Setter TargetName="t" Property="Background" Value="{DynamicResource Muted}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="SbPage" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style TargetType="ScrollBar">
         <Setter Property="Width" Value="10"/>
         <Setter Property="MinWidth" Value="10"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
-                    <Track x:Name="PART_Track" IsDirectionReversed="True">
-                        <Track.Thumb>
-                            <Thumb>
-                                <Thumb.Template>
-                                    <ControlTemplate TargetType="Thumb"><Border Background="#3A3248" CornerRadius="4" Margin="2"/></ControlTemplate>
-                                </Thumb.Template>
-                            </Thumb>
-                        </Track.Thumb>
-                    </Track>
+                    <Grid Background="Transparent">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
+                            <Track.Thumb><Thumb Style="{StaticResource SbThumb}" Margin="3,2,3,2"/></Track.Thumb>
+                        </Track>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto"/>
+                <Setter Property="MinWidth" Value="0"/>
+                <Setter Property="Height" Value="10"/>
+                <Setter Property="MinHeight" Value="10"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Grid Background="Transparent">
+                                <Track x:Name="PART_Track">
+                                    <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageLeftCommand"/></Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource SbPage}" Command="ScrollBar.PageRightCommand"/></Track.IncreaseRepeatButton>
+                                    <Track.Thumb><Thumb Style="{StaticResource SbThumb}" Margin="2,3,2,3"/></Track.Thumb>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
     </Style>
+    <!-- tool tips: a small panel with 6 px corners, in the theme's colours (light and dark) -->
     <Style TargetType="ToolTip">
         <Setter Property="LayoutTransform" Value="{DynamicResource UiScaleTransform}"/>
-        <Setter Property="Background" Value="#221C2E"/>
-        <Setter Property="Foreground" Value="#ECE8F4"/>
-        <Setter Property="BorderBrush" Value="#3A3248"/>
-        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="Background" Value="{DynamicResource Panel}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+        <Setter Property="Padding" Value="9,5"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 </ResourceDictionary>

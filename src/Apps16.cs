@@ -330,8 +330,7 @@ namespace HallowBrowser
         public FrameworkElement AppsPage()
         {
             var col = new StackPanel { MaxWidth = 760, Margin = new Thickness(28, 26, 28, 40), HorizontalAlignment = HorizontalAlignment.Center };
-            col.Children.Add(Ui.Row(Ui.Icon("table-cells-large", 22, "AccentBrush"), new TextBlock { Width = 10 }, Ui.T("Apps", 22, true, "Text")));
-            col.Children.Add(Ui.Muted("Sites you installed from the menu (Install this site...). Each opens in its own window - no tabs, no address bar - from the Start menu (Hallow Browser Apps) or here. They use this profile's sign-ins" + (BrowserSettings.IsDefaultProfile ? "" : " (" + Program.CurrentProfile.Name + ")") + ".", 12, 14));
+            col.Children.Add(Ui.PageHead("table-cells-large", "Apps", "Sites you installed from the menu (Install this site...). Each opens in its own window - no tabs, no address bar - from the Start menu (Hallow Browser Apps) or here. They use this profile's sign-ins" + (BrowserSettings.IsDefaultProfile ? "" : " (" + Program.CurrentProfile.Name + ")") + "."));
             appsList = new StackPanel(); col.Children.Add(appsList); FillApps();
             var sv = new ScrollViewer { Content = col, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
             sv.SetResourceReference(Control.BackgroundProperty, "Bg");

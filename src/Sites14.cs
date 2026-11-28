@@ -257,7 +257,7 @@ namespace HallowBrowser
             Func<string, string, UIElement, UIElement> row = (icon, label, ctl) =>
             {
                 var g = new Grid { Margin = new Thickness(0, 3, 0, 3) }; g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(compact ? 120 : 170) }); g.ColumnDefinitions.Add(new ColumnDefinition());
-                g.Children.Add(Ui.Icon(icon, 12, "Lilac")); var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(l, 1); g.Children.Add(l);
+                g.Children.Add(Ui.Icon(icon, 12, "Muted")); var l = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(l, 1); g.Children.Add(l);
                 Grid.SetColumn(ctl, 2); g.Children.Add(ctl); return g;
             };
             List<CoreWebView2PermissionSetting> perms;
@@ -330,8 +330,7 @@ namespace HallowBrowser
         FrameworkElement SitesPage()
         {
             var col = new StackPanel { MaxWidth = 820, Margin = new Thickness(28, 26, 28, 40), HorizontalAlignment = HorizontalAlignment.Center };
-            col.Children.Add(Ui.Row(Ui.Icon("sliders", 18, "AccentBrush"), Ui.T("  SITE SETTINGS", 20, true, "Text")));
-            col.Children.Add(Ui.Muted("What each site may do. Sites ask when they want your camera, microphone, location and so on (Allow, Allow this time or Block) - saved answers show up here, with the pop-ups, sound and JavaScript you set for a site and its cookies.", 12, 14));
+            col.Children.Add(Ui.PageHead("sliders", "Site settings", "What each site may do. Sites ask when they want your camera, microphone, location and so on (Allow, Allow this time or Block) - saved answers show up here, with the pop-ups, sound and JavaScript you set for a site and its cookies."));
             sitesList = new StackPanel(); col.Children.Add(sitesList);
             col.Children.Add(Ui.Card(new StackPanel { Children = { Ui.Label("What WebView2 allows"), Ui.Muted("Permissions are kept in the profile by Microsoft's engine; pop-ups, sound and JavaScript per site are the browser's own rules (JavaScript off means the site's pages run no scripts). Cookies can be deleted per site, but blocking cookies for a single site isn't something WebView2 offers - third-party cookies are blocked for every site (Settings > Privacy).", 11.5, 0) } }));
             var _ = RefreshSites();

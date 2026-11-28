@@ -151,7 +151,7 @@ namespace HallowBrowser
             var g = new Grid { Margin = new Thickness(10, 3, 6, 3) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) }); g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(58) }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
-            var icon = Ui.Icon(r.Kind == "panel" ? "table-columns" : r.Kind == "engine" ? "microchip" : "globe", 12, r.Cpu >= 25 ? "Red" : r.Cpu >= 8 ? "Amber" : "Lilac");
+            var icon = Ui.Icon(r.Kind == "panel" ? "table-columns" : r.Kind == "engine" ? "microchip" : "globe", 12, r.Cpu >= 25 ? "Red" : r.Cpu >= 8 ? "Amber" : "Muted");
             g.Children.Add(icon);
             var name = new TextBlock { Text = (r.Name ?? "?") + (r.Asleep ? "  (asleep)" : "") + (r.Shared ? "  (shared)" : ""), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, ToolTip = r.Name };
             if (r.Kind == "engine") name.SetResourceReference(TextBlock.ForegroundProperty, "Muted");

@@ -81,7 +81,7 @@ namespace HallowBrowser
         {
             Func<string, string> col = k => { try { return ((SolidColorBrush)Application.Current.FindResource(k)).Color.ToString(); } catch { return null; } };
             var b = Ui.Tool("plus", "probe", null); var tmplBg = "";
-            try { var st = (Style)Application.Current.FindResource("Btn"); foreach (var s in st.Setters.OfType<Setter>()) if (s.Property == Control.BackgroundProperty) tmplBg = s.Value.ToString(); } catch { }
+            try { var st = (Style)Application.Current.FindResource("Btn"); foreach (var s in st.Setters.OfType<Setter>()) if (s.Property == Control.BackgroundProperty) { var dr = s.Value as DynamicResourceExtension; tmplBg = dr != null ? col((string)dr.ResourceKey) : s.Value.ToString(); } } catch { }   // 1.22: Btn takes PanelHi from the theme
             var on = Active != null && Active.Header != null ? Active.Header.BorderThickness.Top : -1;
             return new Dictionary<string, object> { { "hc", A11y.HighContrast }, { "theme", Program.ThemeIsHighContrast }, { "bg", col("Bg") }, { "text", col("Text") }, { "muted", col("Muted") }, { "accent", col("AccentBrush") }, { "line", col("Line") },
                 { "btnBg", tmplBg }, { "activeTabOutline", on }, { "menuStyleIsCurrent", menuBtn.Style == Application.Current.FindResource("Tool") },

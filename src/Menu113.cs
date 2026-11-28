@@ -225,7 +225,7 @@ namespace HallowBrowser
         {
             var zg = new Grid { Margin = new Thickness(12, 4, 8, 4) };
             zg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); zg.ColumnDefinitions.Add(new ColumnDefinition()); zg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            zg.Children.Add(Ui.Icon("magnifying-glass-plus", 13, "Lilac"));
+            zg.Children.Add(Ui.Icon("magnifying-glass-plus", 13, "Muted"));
             var zl = new TextBlock { Text = "Zoom", VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(zl, 1); zg.Children.Add(zl);
             var zv = new TextBlock { Text = Math.Round(w.CurrentZoom * 100) + "%", VerticalAlignment = VerticalAlignment.Center, Width = 44, TextAlignment = TextAlignment.Center };
             var full = Ui.Tool("expand", "Full screen (F11)", () => { Panels.CloseFlyouts(); w.SetFullscreen(true); }, 11); full.Margin = new Thickness(6, 0, 0, 0);

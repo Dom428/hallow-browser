@@ -87,7 +87,7 @@ namespace HallowBrowser
             {
                 var g = new Grid { Margin = new Thickness(8, 2, 6, 2) };
                 g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                g.Children.Add(Ui.Icon(icon, 13, "Lilac"));
+                g.Children.Add(Ui.Icon(icon, 13, "Muted"));
                 var t = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(t, 1); g.Children.Add(t);
                 var copy = Ui.Btn("Copy", () => { pop.IsOpen = false; var _ = Take(w, mode, false, null); }, false, "copy");
                 var save = Ui.Btn("Save", () => { pop.IsOpen = false; var _ = Take(w, mode, true, null); }, true, "floppy-disk"); save.Margin = new Thickness(0);

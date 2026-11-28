@@ -44,7 +44,17 @@ namespace HallowBrowser
             return t;
         }
         public static TextBlock Muted(string text, double size = 12, double bottom = 0) { return T(text, size, false, "Muted", bottom); }
-        public static TextBlock Label(string text) { var t = T(text.ToUpperInvariant(), 11, true, "Lilac", 8); t.FontFamily = (FontFamily)Application.Current.FindResource("MonoFont"); return t; }
+        // 1.22: section labels are small UPPERCASE semibold muted Segoe UI (the calmer Hallow look); card titles are plain semibold text
+        public static TextBlock Label(string text) { var t = T(text.ToUpperInvariant(), 11, true, "Muted", 8); return t; }
+        public static TextBlock Title(string text, double size = 15, double bottom = 10) { return T(text, size, true, "Text", bottom); }
+        // 1.22: a page's title row (hallow:// pages): the icon, a 24 px semibold title and a muted line under it
+        public static StackPanel PageHead(string icon, string title, string sub = null)
+        {
+            var sp = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
+            var r = Row(Icon(icon, 20, "AccentBrush"), new Border { Width = 12 }, T(title, 24, true, "Text")); sp.Children.Add(r);
+            if (sub != null) { var m = Muted(sub, 12.5); m.Margin = new Thickness(0, 6, 0, 0); sp.Children.Add(m); }
+            return sp;
+        }
         public static Path Icon(string name, double size, string fg = "Text")
         {
             var p = new Path { Data = Icons.Get(name), Stretch = Stretch.Uniform, Width = size, Height = size, SnapsToDevicePixels = true, VerticalAlignment = VerticalAlignment.Center };
@@ -77,7 +87,7 @@ namespace HallowBrowser
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) });
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            if (icon != null) g.Children.Add(Icon(icon, 13, "Lilac"));
+            if (icon != null) g.Children.Add(Icon(icon, 13, "Muted"));   // 1.22: neutral icons (the accent is for the primary action)
             var t = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(t, 1); g.Children.Add(t);
             if (keys != null) { var k = Muted(keys, 11); k.VerticalAlignment = VerticalAlignment.Center; k.Margin = new Thickness(16, 0, 0, 0); Grid.SetColumn(k, 2); g.Children.Add(k); }
             var b = new Button { Content = g, Style = S("MenuRow") };
@@ -87,8 +97,10 @@ namespace HallowBrowser
         public static StackPanel Row(params UIElement[] items) { var p = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var i in items) p.Children.Add(i); return p; }
         public static Border Card(UIElement child, double pad = 18)
         {
-            var b = new Border { Child = child, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(pad), Margin = new Thickness(0, 0, 0, 14) };
-            b.SetResourceReference(Border.BackgroundProperty, "Panel"); b.SetResourceReference(Border.BorderBrushProperty, "Line");
+            // 1.22: a card is a lighter surface with 10 px corners - no outline (the border is the card's own colour, so code that marks a
+            // card can still colour it)
+            var b = new Border { Child = child, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(pad), Margin = new Thickness(0, 0, 0, 12) };
+            b.SetResourceReference(Border.BackgroundProperty, "Panel"); b.SetResourceReference(Border.BorderBrushProperty, "Panel");
             return b;
         }
         public static CheckBox Switch(string text, string sub, bool on, Action<bool> changed)
@@ -114,8 +126,8 @@ namespace HallowBrowser
         }
         public static Border Flyout(UIElement child, double width)
         {
-            var b = new Border { Child = child, Width = width, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(6) };
-            b.SetResourceReference(Border.BackgroundProperty, "Panel"); b.SetResourceReference(Border.BorderBrushProperty, "Line");
+            var b = new Border { Child = child, Width = width, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(6) };
+            b.SetResourceReference(Border.BackgroundProperty, "Panel"); b.SetResourceReference(Border.BorderBrushProperty, "LineDim");   // 1.22: a quieter edge
             return b;
         }
         public static Popup Pop(UIElement target, UIElement child, PlacementMode mode = PlacementMode.Bottom)

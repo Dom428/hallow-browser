@@ -76,7 +76,7 @@ namespace HallowBrowser
             if (kids.Count == 0)
             {
                 var hint = Ui.Muted("Ctrl+D puts the page here. ", 11.5); hint.VerticalAlignment = VerticalAlignment.Center; hint.Margin = new Thickness(6, 0, 4, 0);
-                var imp = new Button { Style = Ui.S("Tool"), Width = double.NaN, Height = 22, Padding = new Thickness(6, 0, 6, 0), Content = Ui.IconText("file-import", "Import bookmarks from another browser", 11, "Lilac") };
+                var imp = new Button { Style = Ui.S("Tool"), Width = double.NaN, Height = 22, Padding = new Thickness(6, 0, 6, 0), Content = Ui.IconText("file-import", "Import bookmarks from another browser", 11, "Muted") };
                 imp.Click += (a, b) => ShowImport(bmBar);
                 bmItems.Children.Add(hint); bmItems.Children.Add(imp);
             }
@@ -87,7 +87,7 @@ namespace HallowBrowser
         {
             var title = string.IsNullOrWhiteSpace(b.Title) ? (b.Folder ? "Folder" : Omni.HostOf(b.Url)) : b.Title;
             var tb = new TextBlock { Text = title, MaxWidth = 150, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
-            var ic = b.Folder ? (FrameworkElement)Ui.Icon("folder", 11, "Lilac") : SiteIcons.Element(b.Url, 14); ic.Margin = new Thickness(0, 0, 6, 0);   // 1.14: the site's logo
+            var ic = b.Folder ? (FrameworkElement)Ui.Icon("folder", 11, "Muted") : SiteIcons.Element(b.Url, 14); ic.Margin = new Thickness(0, 0, 6, 0);   // 1.14: the site's logo
             var btn = new Button { Style = Ui.S("Tool"), Width = double.NaN, Height = 24, Margin = new Thickness(0, 0, 4, 0), Content = new Border { Padding = new Thickness(7, 0, 9, 0), Child = Ui.Row(ic, tb) }, Tag = b, ToolTip = b.Folder ? title : title + "\n" + b.Url, AllowDrop = true };
             btn.Click += (s, e) => { if (b.Folder) FolderMenu(b, btn); else OpenBookmark(b, (Keyboard.Modifiers & ModifierKeys.Control) != 0); };
             btn.MouseUp += (s, e) => { if (e.ChangedButton == MouseButton.Middle && !b.Folder) { OpenBookmark(b, true); e.Handled = true; } };
@@ -145,7 +145,7 @@ namespace HallowBrowser
             var sp = new StackPanel(); Popup pop = null; trail = trail ?? new Stack<Bookmark>();
             if (folder != null)
             {
-                var head = Ui.Row(Ui.Icon("folder-open", 12, "Lilac"), new TextBlock { Text = "  " + folder.Title, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+                var head = Ui.Row(Ui.Icon("folder-open", 12, "Muted"), new TextBlock { Text = "  " + folder.Title, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
                 head.Margin = new Thickness(10, 6, 10, 6); sp.Children.Add(head);
                 if (trail.Count > 0) { var up = trail.Peek(); sp.Children.Add(Ui.MenuRow("arrow-left", "Back to " + up.Title, null, () => { pop.IsOpen = false; var t2 = new Stack<Bookmark>(trail.Reverse()); t2.Pop(); ShowList(Bookmarks.Children(up.Id), at, up, t2); })); }
             }
@@ -229,7 +229,7 @@ namespace HallowBrowser
             bmPage.SetResourceReference(Panel.BackgroundProperty, "Bg");
             bmPage.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); bmPage.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); bmPage.RowDefinitions.Add(new RowDefinition());
             bmPage.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(250) }); bmPage.ColumnDefinitions.Add(new ColumnDefinition());
-            var h = Ui.Row(Ui.Icon("bookmark", 18, "AccentBrush"), Ui.T("  BOOKMARKS", 20, true, "Text")); h.Margin = new Thickness(0, 0, 0, 4); Grid.SetColumnSpan(h, 2); bmPage.Children.Add(h);
+            var h = Ui.PageHead("bookmark", "Bookmarks"); h.Margin = new Thickness(0, 0, 0, 4); Grid.SetColumnSpan(h, 2); bmPage.Children.Add(h);
             var tools = new WrapPanel { Margin = new Thickness(0, 10, 0, 12) }; Grid.SetRow(tools, 1); Grid.SetColumnSpan(tools, 2);
             bmSearch = new TextBox { Style = Ui.S("Field"), Width = 240, Height = 30, Margin = new Thickness(0, 0, 10, 6), ToolTip = "Search all bookmarks" };
             bmSearch.TextChanged += (a, b) => { bmQuery = bmSearch.Text; RefreshBookmarksList(); };
@@ -267,7 +267,7 @@ namespace HallowBrowser
             {
                 var isCur = id == CurFolder;
                 var row = new Button { Style = Ui.S("MenuRow"), Padding = new Thickness(8 + depth * 14, 5, 8, 5), AllowDrop = true, Tag = id };
-                row.Content = Ui.Row(Ui.Icon(BookmarkStore.IsRoot(id) ? (id == BookmarkStore.BarId ? "bookmark" : "folder") : isCur ? "folder-open" : "folder", 12, isCur ? "AccentBrush" : "Lilac"), new TextBlock { Text = "  " + title, FontWeight = isCur ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 190 - depth * 14 });
+                row.Content = Ui.Row(Ui.Icon(BookmarkStore.IsRoot(id) ? (id == BookmarkStore.BarId ? "bookmark" : "folder") : isCur ? "folder-open" : "folder", 12, isCur ? "AccentBrush" : "Muted"), new TextBlock { Text = "  " + title, FontWeight = isCur ? FontWeights.SemiBold : FontWeights.Normal, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 190 - depth * 14 });
                 row.Click += (a, b) => { bmFolder = id; bmQuery = ""; if (bmSearch != null) bmSearch.Text = ""; RefreshBookmarksPage(); };
                 row.DragOver += (a, b) => { b.Effects = b.Data.GetDataPresent(DragFormat) ? DragDropEffects.Move : DragDropEffects.None; b.Handled = true; };
                 row.Drop += (a, b) => { var mid = b.Data.GetData(DragFormat) as string; if (mid != null && mid != id) { if (!Bookmarks.Move(mid, id, -1)) Toast("A folder can't go inside itself.", 3); } b.Handled = true; };
@@ -304,7 +304,7 @@ namespace HallowBrowser
         {
             var g = new Grid { Height = 36, Background = Brushes.Transparent, AllowDrop = true, Tag = b };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var ic = b.Folder ? (FrameworkElement)Ui.Icon("folder", 13, "Lilac") : SiteIcons.Element(b.Url, 16); ic.HorizontalAlignment = HorizontalAlignment.Center; g.Children.Add(ic);   // 1.14: the site's logo
+            var ic = b.Folder ? (FrameworkElement)Ui.Icon("folder", 13, "Muted") : SiteIcons.Element(b.Url, 16); ic.HorizontalAlignment = HorizontalAlignment.Center; g.Children.Add(ic);   // 1.14: the site's logo
             var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; Grid.SetColumn(tx, 1);
             tx.Children.Add(new TextBlock { Text = b.Title ?? "", TextTrimming = TextTrimming.CharacterEllipsis });
             if (!b.Folder) { var u = Ui.Muted(b.Url, 11); u.TextWrapping = TextWrapping.NoWrap; u.TextTrimming = TextTrimming.CharacterEllipsis; tx.Children.Add(u); }
@@ -396,8 +396,8 @@ namespace HallowBrowser
                 foreach (var p in found)
                 {
                     var prof = p;
-                    var card = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 8) };
-                    card.SetResourceReference(Border.BorderBrushProperty, "Line");
+                    var card = new Border { BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 0, 0, 8) };
+                    card.SetResourceReference(Border.BackgroundProperty, "PanelHi");   // 1.22: a soft surface, no outline
                     var g = new StackPanel();
                     g.Children.Add(Ui.T(prof.Label, 13, true, "Text", 4));
                     var cb = new CheckBox { Content = "Bookmarks (counting...)", IsChecked = true, Margin = new Thickness(0, 2, 0, 2) };

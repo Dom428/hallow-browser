@@ -219,9 +219,8 @@ namespace HallowBrowser
         FrameworkElement ExtensionsPage()
         {
             var col = new StackPanel { MaxWidth = 820, Margin = new Thickness(28, 26, 28, 40), HorizontalAlignment = HorizontalAlignment.Center };
-            col.Children.Add(Ui.Row(Ui.Icon("puzzle-piece", 18, "AccentBrush"), Ui.T("  EXTENSIONS", 20, true, "Text")));
-            col.Children.Add(Ui.Muted("Chromium extensions you load yourself run in every normal window (not in private windows). Their buttons are under the puzzle piece in the toolbar.", 12, 12));
-            var tools = Ui.Row(Ui.Btn("Load unpacked...", PickUnpacked, true, "folder-open", "Pick an extension's folder (the one with manifest.json)"));
+            col.Children.Add(Ui.PageHead("puzzle-piece", "Extensions", "Chromium extensions you load yourself run in every normal window (not in private windows). Their buttons are under the puzzle piece in the toolbar."));
+            var tools = Ui.Row(Ui.Btn("Load unpacked...", PickUnpacked, false, "folder-open", "Pick an extension's folder (the one with manifest.json)"));
             tools.Margin = new Thickness(0, 0, 0, 14); col.Children.Add(tools);
             col.Children.Add(StoreBox()); col.Children.Add(new Border { Height = 12 });   // 1.16
             extList = new StackPanel(); col.Children.Add(extList);
@@ -242,7 +241,7 @@ namespace HallowBrowser
             // Shield: built in, can't be removed
             var sh = new DockPanel();
             var shb = Ui.Btn("Shield settings", () => Panels.OpenShieldSettings(this), false, "shield-halved"); DockPanel.SetDock(shb, Dock.Right); sh.Children.Add(shb);
-            var st = new StackPanel(); st.Children.Add(Ui.Row(Ui.Icon("shield-halved", 14, "AccentBrush"), Ui.T("  Hallow Shield " + (ShieldVersion ?? ""), 14, true, "Text"), Ui.T("   BUILT IN", 10.5, true, "Lilac")));
+            var st = new StackPanel(); st.Children.Add(Ui.Row(Ui.Icon("shield-halved", 14, "AccentBrush"), Ui.T("  Hallow Shield " + (ShieldVersion ?? ""), 14, true, "Text"), Ui.T("   BUILT IN", 10.5, true, "Muted")));
             st.Children.Add(Ui.Muted(ShieldState == "extension" ? "Always on - pause it per site in its panel. It comes with Hallow Browser and can't be removed." + (ShieldCounts ? " Counts what it blocks on each page." : "") : ShieldNote ?? "Starting...", 11.5, 0));
             sh.Children.Add(st); extList.Children.Add(Ui.Card(sh));
             if (ExtNote != null) extList.Children.Add(Ui.Muted(ExtNote, 11.5, 8));
@@ -259,7 +258,7 @@ namespace HallowBrowser
                 foreach (FrameworkElement b in tools.Children) b.Margin = new Thickness(6, 0, 0, 0);
                 row.Children.Add(tools);
                 var info = new StackPanel();
-                info.Children.Add(Ui.Row(Ui.Icon("puzzle-piece", 13, "Lilac"), Ui.T("  " + xx.Name + "  " + xx.Version, 14, true, "Text")));
+                info.Children.Add(Ui.Row(Ui.Icon("puzzle-piece", 13, "Muted"), Ui.T("  " + xx.Name + "  " + xx.Version, 14, true, "Text")));
                 if (!string.IsNullOrWhiteSpace(xx.Description)) info.Children.Add(Ui.Muted(xx.Description.Length > 160 ? xx.Description.Substring(0, 160) + "..." : xx.Description, 11.5, 2));
                 info.Children.Add(Ui.Muted("ID " + xx.Id + "  -  loaded from " + (xx.Source ?? "?"), 10.5, 6));
                 if (compat != null) info.Children.Add(VerdictView(compat, false));   // 1.20

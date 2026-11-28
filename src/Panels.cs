@@ -283,11 +283,12 @@ namespace HallowBrowser
         {
             var S = w.S;
             var col = new StackPanel { MaxWidth = 760, Margin = new Thickness(28, 26, 28, 40), HorizontalAlignment = HorizontalAlignment.Center };
-            var h = Ui.Row(new Image { Source = Ui.AppIcon(), Width = 30, Height = 30, Margin = new Thickness(0, 0, 12, 0) }, Ui.T("HALLOW", 22, true, "AccentBrush"), Ui.T(" BROWSER", 22, false, "Text"));
+            // 1.22: a plain page title (the app's icon, "Settings") and a muted line with the version and engine
+            var h = Ui.Row(new Image { Source = Ui.AppIcon(), Width = 28, Height = 28, Margin = new Thickness(0, 0, 12, 0) }, Ui.T("Settings", 26, true, "Text"));
             col.Children.Add(h);
-            var sub = Ui.Muted("SETTINGS // v" + Program.Version + "  -  engine: Microsoft Edge WebView2 " + (Engine.RuntimeVersion ?? "?"), 11, 18); sub.FontFamily = (FontFamily)w.FindResource("MonoFont"); col.Children.Add(sub);
+            var sub = Ui.Muted("Hallow Browser " + Program.Version + "  -  engine: Microsoft Edge WebView2 " + (Engine.RuntimeVersion ?? "?"), 12, 18); sub.Margin = new Thickness(0, 6, 0, 18); col.Children.Add(sub);
             var cards = new List<Tuple<string, Border>>();   // 1.7: every card with its title, laid out in sections at the end
-            Func<string, UIElement[], Border> card = (title, items) => { var sp = new StackPanel(); sp.Children.Add(Ui.Label(title)); foreach (var i in items) sp.Children.Add(i); var b = Ui.Card(sp); cards.Add(Tuple.Create(title, b)); return b; };
+            Func<string, UIElement[], Border> card = (title, items) => { var sp = new StackPanel(); sp.Children.Add(Ui.Title(title)); foreach (var i in items) sp.Children.Add(i); var b = Ui.Card(sp, 20); cards.Add(Tuple.Create(title, b)); return b; };
             Action save = () => S.Save();
 
             col.Children.Add(card("Default browser", w.DefaultBrowserSettings()));   // 1.12
@@ -436,7 +437,7 @@ namespace HallowBrowser
                     var st = site;
                     var g = new Grid { Margin = new Thickness(0, 2, 0, 2) };
                     g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                    g.Children.Add(Ui.Icon(SidebarRules.Brand(st.Url) ?? "globe", 13, "Lilac"));
+                    g.Children.Add(Ui.Icon(SidebarRules.Brand(st.Url) ?? "globe", 13, "Muted"));
                     var tx = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; tx.Children.Add(new TextBlock { Text = st.Name }); tx.Children.Add(Ui.Muted(st.Url + (st.Mobile ? "  -  phone version" : ""), 11));
                     Grid.SetColumn(tx, 1); g.Children.Add(tx);
                     var acts = Ui.Row(
