@@ -315,7 +315,7 @@ namespace HallowBrowser
             SB = Program.PrivateShield;
             if (SB.State == "fallback" && SB.Fallback != null) return;
             Version v; var folder = ShieldHost.Pick(out v);
-            ShieldFolder = folder; ShieldVersion = v == null ? null : v.ToString(2);
+            ShieldFolder = folder; ShieldVersion = v == null ? null : Updater.Ver(v);
             if (folder == null) { ShieldState = "missing"; ShieldNote = "Hallow Shield's files are missing - reinstall Hallow Browser."; return; }
             if (privateRules == null) privateRules = await Task.Run(() => ShieldHost.LoadRules(folder));
             Fallback = privateRules; ShieldState = "fallback";

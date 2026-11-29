@@ -164,7 +164,7 @@ namespace HallowBrowser
             C("Hallow Shield settings", null, "shield-halved", () => Panels.OpenShieldSettings(w));
             C("Clear browsing data...", "Ctrl+Shift+Del", "broom", () => Panels.ClearData(w));
             C("Settings", "Ctrl+,", "gear", () => w.NewTab(Omni.SettingsUrl, true));
-            if (w.Update != null) C("Update to " + w.Update.Version.ToString(2), null, "download", () => Panels.DoUpdate(w));
+            if (w.Update != null) C("Update to " + Updater.Ver(w.Update.Version), null, "download", () => Panels.DoUpdate(w));
             C("Exit", null, "xmark", w.Close);
             // workspaces and saved sessions
             foreach (var ws in w.Spaces == null ? new List<Workspace>() : w.Spaces.Items.ToList())

@@ -383,7 +383,7 @@ namespace HallowBrowser
             col.Children.Add(card("About", new UIElement[] {
                 Ui.Muted("Hallow Browser " + Program.Version + " - a Chromium browser on Microsoft Edge WebView2 (runtime " + (Engine.RuntimeVersion ?? "?") + ", SDK " + Program.SdkVersion + ").", 12, 4),
                 Ui.Muted("Hallow Browser never makes itself your default browser. To use it for links, choose it in Windows: Settings > General > Default browser takes you there.", 12, 8),
-                Ui.Row(Ui.Btn("Check for updates", () => { w.Toast("Checking...", 2); Task.Run(() => Updater.Latest()).ContinueWith(r => w.Dispatcher.BeginInvoke(new Action(() => { if (Updater.IsNewer(r.Result)) { w.Update = r.Result; w.Toast("Hallow Browser " + r.Result.Version.ToString(2) + " is out - open the menu to update.", 6); } else w.Toast(r.Result == null ? "The update server couldn't be reached." : "You have the newest version.", 4); }))); }, false, "arrows-rotate"),
+                Ui.Row(Ui.Btn("Check for updates", () => { w.Toast("Checking...", 2); Task.Run(() => Updater.Latest()).ContinueWith(r => w.Dispatcher.BeginInvoke(new Action(() => { if (Updater.IsNewer(r.Result)) { w.Update = r.Result; w.Toast("Hallow Browser " + Updater.Ver(r.Result.Version) + " is out - open the menu to update.", 6); } else w.Toast(r.Result == null ? "The update server couldn't be reached." : "You have the newest version.", 4); }))); }, false, "arrows-rotate"),
                         Ui.Btn("Open data folder", () => { try { Process.Start(BrowserSettings.Dir); } catch { } }, false, "folder-open")),
                 new Border { Height = 8 },
                 // 1.22.1: everything that powers the browser, named here (everyday screens use Hallow's own words)

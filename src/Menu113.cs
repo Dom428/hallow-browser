@@ -104,7 +104,7 @@ namespace HallowBrowser
                 Custom = run => w.ProfileMenuRows(run), CustomLabels = (Program.Profiles == null ? new List<string>() : Program.Profiles.Items.Select(p => p.Name).ToList()).Concat(new[] { "Add a profile...", "Manage profiles" }).ToList() });
             top.Add(MItem.Sep());
             top.Add(R("gear", "Settings", "Ctrl+,", () => w.NewTab(Omni.SettingsUrl, true)));
-            if (w.Update != null) top.Add(R("download", "Update to " + w.Update.Version.ToString(), null, () => Panels.DoUpdate(w)));
+            if (w.Update != null) top.Add(R("download", "Update to " + Updater.Ver(w.Update.Version), null, () => Panels.DoUpdate(w)));
             top.Add(new MItem { Icon = "circle-info", Text = "Help & about", Id = "help", Kids = new List<MItem> {
                 R("circle-info", "About Hallow Browser", null, () => w.OpenSettingsAt("About")),
                 R("arrow-right", "What's new (release notes)", null, () => w.NewTab("https://github.com/Dom428/hallow-browser/releases/latest", true)),

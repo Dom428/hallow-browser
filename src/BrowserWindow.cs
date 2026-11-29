@@ -883,7 +883,7 @@ namespace HallowBrowser
         async Task LoadShield(CoreWebView2Profile profile)
         {
             Version v; var folder = ShieldHost.Pick(out v);
-            ShieldFolder = folder; ShieldVersion = v == null ? null : v.ToString(2);
+            ShieldFolder = folder; ShieldVersion = v == null ? null : Updater.Ver(v);
             if (folder == null) { ShieldState = "missing"; ShieldNote = "Hallow Shield's files are missing - reinstall Hallow Browser."; WriteStatus(); return; }
             if (BrowserSettings.ForceFallback) { await StartFallback(folder, "test: the network-only fallback was asked for"); return; }
             string failed = null;
@@ -1065,7 +1065,7 @@ namespace HallowBrowser
                 if (!DateTime.TryParse(S.LastUpdateCheck, out last) || now - last > TimeSpan.FromHours(20))
                 {
                     var r = Updater.Latest();
-                    Dispatcher.BeginInvoke(new Action(() => { S.LastUpdateCheck = now.ToString("s"); S.Save(); if (Updater.IsNewer(r)) { Update = r; UpdateNote = "Hallow Browser " + r.Version.ToString(2) + " is out."; Toast(UpdateNote + " Open the menu to update.", 8); } }));
+                    Dispatcher.BeginInvoke(new Action(() => { S.LastUpdateCheck = now.ToString("s"); S.Save(); if (Updater.IsNewer(r)) { Update = r; UpdateNote = "Hallow Browser " + Updater.Ver(r.Version) + " is out."; Toast(UpdateNote + " Open the menu to update.", 8); } }));
                 }
                 if (S.ShieldAutoUpdate && (!DateTime.TryParse(S.LastShieldCheck, out last) || now - last > TimeSpan.FromHours(20)))
                 {

@@ -46,6 +46,10 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.22.2: full version numbers
+
+Update prompts show the full version number (e.g. v1.4.1).
+
 ## What's new in 1.22.1: cleaner wording
 
 Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > Advanced > About.

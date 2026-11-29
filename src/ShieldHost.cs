@@ -154,10 +154,10 @@ namespace HallowBrowser
                         Directory.CreateDirectory(Path.GetDirectoryName(dest)); e.ExtractToFile(dest, true);
                     }
                 var v = VersionOf(x);
-                if (v == null || v != rel.Version) return "Shield update not installed: the download isn't Shield " + rel.Version.ToString(2) + ".";
+                if (v == null || v != rel.Version) return "Shield update not installed: the download isn't Shield " + Updater.Ver(rel.Version) + ".";
                 if (Directory.Exists(target)) Directory.Delete(target, true);
                 Directory.Move(x, target);
-                return "Hallow Shield " + rel.Version.ToString(2) + " is ready - it's used from the next start.";
+                return "Hallow Shield " + Updater.Ver(rel.Version) + " is ready - it's used from the next start.";
             }
             catch (Exception e) { return "Shield update failed: " + e.Message; }
             finally { try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { } }
