@@ -211,7 +211,7 @@ namespace HallowBrowser
         public Task RecheckKeys(Tab t) { return t.Core == null ? Task.FromResult(0) : CheckKeys(t, t.Core, 1); }
         public bool KeysAnything(Tab t)
         {
-            return (t.KeysItems != null && t.KeysItems.Count > 0) || (t.KeysTotp != null && t.KeysTotp.Count > 0) || t.KeysCards != null || t.KeysContacts != null || CvcFor(t) != null;
+            return (t.KeysItems != null && t.KeysItems.Count > 0) || (t.KeysTotp != null && t.KeysTotp.Count > 0) || t.KeysCards != null || t.KeysContacts != null || CvcFor(t) != null || t.KeysScan;   // 1.24: KeysScan
         }
         public CvcPending CvcFor(Tab t)
         {

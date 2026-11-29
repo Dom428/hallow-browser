@@ -46,6 +46,16 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.24: scan a site's 2FA QR code into Hallow Keys
+
+Like 1Password's "Scan QR code", with **Hallow Keys 2.22**:
+
+- On a site's 2FA setup page (https, with a QR code or a code box), click the key in the address bar and pick **Scan QR code on this page**.
+- The browser takes a picture of the visible tab (what it drew - never your screen) and notes where the page's square pictures are; **Hallow Keys reads the QR code itself, on your PC**, and keeps the key - the browser only ever sees the site's name, the account and the logins' titles.
+- The browser's own prompt asks **Add 2FA to <login>?** - the login whose username matches first, any other login for the same site, or **Save as a new login**. A login that already has a different key asks before **Replace 2FA key** and keeps the old one in the login.
+- Then it shows the **current code** to type into the site's "enter the code" box, with **Fill it** and **Copy**.
+- Only on https pages, only for the address the tab shows (the top page), only while Hallow Keys is unlocked and its 2FA codes and logins are allowed in Autofill and autosave. Nothing about a scan is logged or kept.
+
 ## What's new in 1.23: 2FA codes, cards and contact info from Hallow Keys
 
 The key in the address bar now does more than logins - all through the same direct channel to Hallow Keys (no extension needed), and only when you pick something:

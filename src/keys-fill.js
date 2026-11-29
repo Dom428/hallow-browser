@@ -2,6 +2,8 @@
 // The browser runs this ONLY in a tab's top frame, ONLY after you picked something in its own key menu (or, for a 2FA code, right
 // after you filled a login that has one, on the next page of the same site within 2 minutes). Each run is a fresh copy with the
 // values for that one call; nothing stays in the page. HK_ORIGIN / HK_ACTION / HK_DATA are put in by the browser.
+// 1.24: "qr" - where the top page's square pictures are and its own canvases / same-origin images, for "Scan QR code on this page"
+// (only after that click; Hallow Keys reads the codes); the probe's "qr" says a 2FA setup page shows a QR-looking picture.
 (function (HK_ORIGIN, HK_ACTION, HK_DATA) {
   'use strict';
   try {
@@ -225,15 +227,51 @@
       return 1;
     }
 
+    // 1.24: "Scan QR code on this page" - where the top page's square pictures are (in page pixels) and the pixels of its own canvases /
+    // same-origin images; nothing is decoded here (Hallow Keys reads the codes). qrHint: a 2FA setup page with a QR-looking picture.
+    function qrBoxes() {
+      const vw = window.innerWidth, vh = window.innerHeight, out = [];
+      for (const el of document.querySelectorAll('img, canvas, svg, object, [role=img]')) {
+        if (out.length >= 12) break;
+        const r = el.getBoundingClientRect();
+        if (r.width < 40 || r.height < 40 || r.width > 2400 || r.height > 2400) continue;
+        const k = r.width / r.height; if (k < 0.7 || k > 1.45) continue;
+        if (r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh) continue;
+        const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) < 0.1) continue;
+        out.push(el);
+      }
+      return out;
+    }
+    function qrPixels(el) {
+      try {
+        if (el.tagName === 'CANVAS') return el.width >= 21 && el.height >= 21 && el.width * el.height <= 4000000 ? el.toDataURL('image/png') : null;
+        if (el.tagName === 'IMG' && el.complete && el.naturalWidth >= 21 && el.naturalHeight >= 21) {
+          const k = Math.min(1, 1024 / Math.max(el.naturalWidth, el.naturalHeight)); const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(el.naturalWidth * k)); c.height = Math.max(1, Math.round(el.naturalHeight * k));
+          const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(el, 0, 0, c.width, c.height);
+          return c.toDataURL('image/png');
+        }
+      } catch (e) { }
+      return null;
+    }
+    function qrHint() {
+      if (!secure) return 0;
+      const n = qrBoxes().filter(e => { const r = e.getBoundingClientRect(); return r.width >= 80; }).length;
+      if (!n) return 0;
+      const t = (document.body ? document.body.textContent || '' : '').slice(0, 50000);
+      return /authenticator|two.?factor|2fa|two.?step|totp|qr.?code|mfa|verification app|security key app/i.test(t) ? n : 0;
+    }
+
     let out;
     switch (HK_ACTION) {
       // what the page has (no values): password boxes, a 2FA box, a card form (https only), a contact form (https only)
-      case 'probe': { const cf = secure ? cardForm() : null; out = { r: 'ok', pw: passwords().length, otp: otpFields().length, card: !!cf, cvc: !!(cf && cf.cvc.length), identity: secure && !!idForm() }; break; }
+      case 'probe': { const cf = secure ? cardForm() : null; out = { r: 'ok', pw: passwords().length, otp: otpFields().length, card: !!cf, cvc: !!(cf && cf.cvc.length), identity: secure && !!idForm(), qr: qrHint() }; break; }
       case 'totp': out = { r: 'ok', filled: fillTotp(HK_DATA.totp) }; break;
       case 'card': out = secure ? Object.assign({ r: 'ok' }, fillCard(HK_DATA, HK_DATA.onlyCvc === true)) : { r: 'http' }; break;
       case 'identity': out = secure ? Object.assign({ r: 'ok' }, fillIdentity(HK_DATA)) : { r: 'http' }; break;
       case 'instant': out = { r: 'ok', submitted: instantSubmit() }; break;
       case 'chips': out = { r: 'ok', on: chips(HK_DATA.kinds || [], HK_DATA.dark === true, HK_DATA.accent) }; break;
+      case 'qr': out = secure ? { r: 'ok', vw: window.innerWidth, vh: window.innerHeight, rects: qrBoxes().map(e => { const r = e.getBoundingClientRect(), x = Math.max(0, r.left), y = Math.max(0, r.top); return [x, y, Math.min(window.innerWidth, r.right) - x, Math.min(window.innerHeight, r.bottom) - y]; }), images: qrBoxes().slice(0, 6).map(qrPixels).filter(Boolean) } : { r: 'http' }; break;   // 1.24
       default: out = { r: 'unknown' };
     }
     HK_DATA = null;

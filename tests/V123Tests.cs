@@ -124,6 +124,6 @@ namespace HallowBrowser.Tests
             var store = File.ReadAllText(Path.Combine(dir, "Store116.cs"));
             Ok(store.Contains("Tag = \"Paste a store link or extension ID\"") && store.Contains("Quiet.More(\"What works and what doesn't\""), "1.23 Extensions page: the store box has the field style and placeholder; the details are behind \"What works and what doesn't\"");
         }
-        static void Version() { Eq(Program.Version, "1.23", "1.23 version"); }
+        static void Version() { Ok(new System.Version(Program.Version) >= new System.Version(1, 23), "1.23 version (or later)"); }
     }
 }

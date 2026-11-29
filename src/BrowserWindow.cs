@@ -543,7 +543,7 @@ namespace HallowBrowser
             Func<Tab> T = () => { Tab x; return owner.TryGetValue(c, out x) ? x : null; };
             c.SourceChanged += (a, b) => { var x = T(); if (x == null || x.HttpsBlocked != null) return; if (c.Source == "about:blank" && !x.Ready && x.Url != null && x.Url != "about:blank") return; x.Url = c.Source; if (x == Active) UpdateBar(); Changed(); };
             c.DocumentTitleChanged += (a, b) => { var x = T(); if (x == null) return; x.Title = c.DocumentTitle; if (string.IsNullOrWhiteSpace(x.Title)) x.Title = Omni.HostOf(x.Url) ?? "Tab"; if (Omni.IsNewTab(x.Url)) x.Title = "New tab"; x.TitleBlock.Text = x.Title; if (!S.TabPreviews) x.Header.ToolTip = x.Title; if (x == Active) UpdateTitle(); if (!Private && History != null && Omni.IsWeb(x.Url)) History.SetTitle(x.Url, x.Title); Changed(); };
-            c.NavigationStarting += (a, b) => { var x = T(); if (x == null) return; x.MediaSeen = x.Audible; ApplyDark(x, c, b.Uri); x.Loading = true; x.KeysItems = null; x.KeysLocked = false; x.KeysTotp = null; x.KeysCards = null; x.KeysContacts = null; x.KeysOff = new List<string>(); PasskeyGone(x, null); if (!Omni.IsNewTab(b.Uri)) x.Favicon = null; x.Readable = false; x.ProbedUrl = null; if (x.ReaderOn) ReaderOff(x); SetTabIcon(x); if (x == Active) UpdateBar(); };
+            c.NavigationStarting += (a, b) => { var x = T(); if (x == null) return; x.MediaSeen = x.Audible; ApplyDark(x, c, b.Uri); x.Loading = true; x.KeysItems = null; x.KeysLocked = false; x.KeysTotp = null; x.KeysCards = null; x.KeysContacts = null; x.KeysScan = false; x.KeysOff = new List<string>(); PasskeyGone(x, null); if (!Omni.IsNewTab(b.Uri)) x.Favicon = null; x.Readable = false; x.ProbedUrl = null; if (x.ReaderOn) ReaderOff(x); SetTabIcon(x); if (x == Active) UpdateBar(); };
             c.WebMessageReceived += (a, b) => { if (T() == null) return; string m = null; try { m = b.TryGetWebMessageAsString(); } catch { } if (m == "hallow:focus") ViewFocused(T()); else if (m != null && m.StartsWith("hallow:nt-")) NewTabMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:https-")) HttpsMessage(T(), m); else if (m != null && m.StartsWith("hallow:login\t")) OnLoginMessage(T(), c, b.Source, m.Substring(13)); else if (m != null && m.StartsWith("hallow:keychip\t")) OnKeyChip(T(), b.Source, m.Substring(15)); else if (m != null && m.StartsWith("hallow:cws\t")) StoreMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:pk\t")) OnPasskeyMessage(T(), c, null, b.Source, m.Substring(10)); else if (m != null && m.StartsWith("hallow:gesture\t")) OnGesture(T(), m.Substring(15)); else if (m == "hallow:media-play") { var x = T(); if (x != null && !x.MediaSeen) { x.MediaSeen = true; UpdateMediaButtons(); } } };
             c.NavigationCompleted += (a, b) =>
             {
@@ -688,8 +688,8 @@ namespace HallowBrowser
             var url = t.Url;
             // 1.23: what the page has (password boxes, a 2FA box, a card or contact form - no values), in its top frame
             Dictionary<string, object> probe; try { probe = KeysFill.Parse(await c.ExecuteScriptAsync(KeysFill.Script(Omni.Origin(url), "probe", null))); } catch { return; }
-            int pw = KeysFill.Int(probe, "pw"), otp = KeysFill.Int(probe, "otp"); bool forms = KeysFill.Flag(probe, "card") || KeysFill.Flag(probe, "identity");
-            if (pw == 0 && otp == 0 && !forms)
+            int pw = KeysFill.Int(probe, "pw"), otp = KeysFill.Int(probe, "otp"); bool forms = KeysFill.Flag(probe, "card") || KeysFill.Flag(probe, "identity"); int qr = KeysFill.Int(probe, "qr");   // 1.24: a 2FA setup page with a QR code
+            if (pw == 0 && otp == 0 && !forms && qr == 0)
             {
                 if (attempt == 0) { await Task.Delay(1500); if (t.Url == url && t.Core == c) await CheckKeys(t, c, 1); }
                 return;
@@ -702,6 +702,8 @@ namespace HallowBrowser
                 t.KeysItems = pw > 0 ? items : new List<KeysItem>();
                 t.KeysTotp = items.Where(i => i.Totp).ToList();
             }
+            else if (qr > 0) { var st2 = await Task.Run(() => KeysLink.State()); if (t.Url != url || t.Core != c) return; t.KeysLocked = st2 == "locked"; }
+            t.KeysScan = KeysFill.IsHttps(url) && (otp > 0 || qr > 0);   // 1.24: the key menu offers "Scan QR code on this page"
             await CheckKeys123(t, c, url, probe);
             if (t == Active) UpdateBar();
         }

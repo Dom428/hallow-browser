@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.23.0.0")]
-[assembly: AssemblyFileVersion("1.23.0.0")]
+[assembly: AssemblyVersion("1.24.0.0")]
+[assembly: AssemblyFileVersion("1.24.0.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.23";
+        public const string Version = "1.24";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -406,6 +406,7 @@ namespace HallowBrowser
                     var wsfx = width < 1000 ? "-900" : "";
                     if (wsfx.Length > 0) shotW("browser-900", width, null);
                     shotW("keys-menu" + wsfx, width, w => w.SnapKeys123(false));
+                    foreach (var sc in new[] { "one", "pick", "new", "done", "locked", "nocode" }) { var what = sc; shotW("keys-scan-" + what + wsfx, width, w => w.SnapScan124(what)); }   // 1.24: Scan QR code on this page (made-up)
                     shotW("extensions-store" + wsfx, width, w => { w.SnapPage("extensions"); w.SnapOpenMore(); });   // 1.23: the store box, normal and narrow   // 1.23: 2FA codes, cards and contact info in the key menu (made-up)
                     shotW("toolbar-customize" + wsfx, width, w => w.SnapTopBar("customize"));
                     shotW("site-info" + wsfx, width, w => w.SnapTopBar("site-info"));

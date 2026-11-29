@@ -130,6 +130,7 @@ namespace HallowBrowser
                 sp.Children.Add(row);
             }
             if (!t.KeysLocked) KeysMenu123(w, st, sp);   // 1.23: the security code, 2FA codes, cards, contact info
+            if (!t.KeysLocked) KeysMenu124(w, st, sp);   // 1.24: Scan QR code on this page (Keys124.cs)
             foreach (var pr in pkRows) sp.Children.Add(pr);
             var note = Ui.Muted("Fills only on " + (st.Origin ?? "this page") + ", only when you pick something.", 10.5); note.Margin = new Thickness(12, 6, 12, 6); sp.Children.Add(note);
             st.Popup = at != null && PresentationSource.FromVisual(at) != null ? Show(at, sp, 340) : null;

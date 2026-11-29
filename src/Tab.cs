@@ -27,6 +27,7 @@ namespace HallowBrowser
         public List<KeysCard> KeysCards;      // cards (https pages with a card form)
         public List<KeysCard> KeysContacts;   // Identity items (https pages with a contact form)
         public List<string> KeysOff = new List<string>();   // what Hallow Keys has turned off (its own Autofill and autosave switches)
+        public bool KeysScan;                 // 1.24: a 2FA setup page (https, a 2FA box or a QR-looking picture): the key menu offers "Scan QR code on this page"
         public TotpNext TotpNext;             // after a login with a 2FA code: its code goes into the next page of the same site (2 minutes)
         public CvcPending CvcPending;         // a card was filled: its security code waits for a second click
         public Stopwatch OpenTimer;           // new-tab speed (perf)

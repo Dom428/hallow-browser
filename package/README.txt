@@ -9,6 +9,11 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.24 - SCAN A SITE'S 2FA QR CODE INTO HALLOW KEYS
+- With Hallow Keys 2.22: on a site's 2FA setup page, click the key in the address bar > Scan QR code on this page.
+  Hallow Keys reads the QR code itself on your PC and asks which login it's for (or saves a new login); then the
+  current code is shown to type into the site, with Fill it and Copy. https pages only, while Keys is unlocked.
+
 WHAT'S NEW IN 1.23 - 2FA CODES, CARDS AND CONTACT INFO FROM HALLOW KEYS
 - 2FA codes: after filling a login with a 2FA key, its code goes into the next page's 2FA box (same site, 2 minutes);
   or "Fill 2FA code" in the key menu. No 2FA box? The code is copied and cleared after 30 seconds.
