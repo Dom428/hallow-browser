@@ -85,6 +85,7 @@ namespace HallowBrowser
             // tabs and pages
             C("New tab", "Ctrl+T", "plus", () => w.NewTab(Omni.NewTabUrl, true));
             C("Reopen closed tab", "Ctrl+Shift+T", "rotate-left", w.ReopenClosed);
+            if (!w.Private) C("Customise the new tab page", null, "sliders", w.CustomiseNewTab);   // 1.25
             if (a != null)
             {
                 C("Close tab", "Ctrl+W", "xmark", () => w.CloseTab(a));

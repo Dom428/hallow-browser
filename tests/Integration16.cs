@@ -175,7 +175,7 @@ namespace HallowBrowser.Tests
                 Ok(Eval(nt, "document.querySelectorAll('#hf .hc').length") == "2" && Eval(nt, "document.body.innerText.indexOf('RECENT CLIPS')") == "-1", "family: Clips not installed = no clips row");
                 foreach (var a in new[] { "Hub", "Overlay" }) File.Delete(Path.Combine(run, "Hallow" + a, "status.json"));
                 Cmd("test-y-famrefresh"); Eval(nt, "window.hallowFamily()"); Thread.Sleep(600);
-                Ok(Eval(nt, "document.getElementById('hf').children.length") == "0", "family: none of them installed = nothing on the page");
+                Ok(Eval(nt, "document.querySelectorAll('#hf .hc,#hf .ov,#w-games,#w-clips').length") == "0", "family: none of them installed = no games, clips or Overlay switch on the page (1.25: Hallow status keeps Guard / Shield)");
 
                 // ================= spell check and Add to dictionary
                 int sp = NewTab(U1 + "/spell.html"); Thread.Sleep(600);

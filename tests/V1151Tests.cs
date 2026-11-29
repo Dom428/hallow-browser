@@ -185,9 +185,11 @@ namespace HallowBrowser.Tests
             {
                 var html = Engine.NewTabHtml("duckduckgo", "#7C3AED", light);
                 var css = html.Substring(html.IndexOf("<style>"), html.IndexOf("</style>") - html.IndexOf("<style>"));
-                Ok(!css.Contains("position:fixed") && !css.Contains("position:absolute;top:14px"), "layout 1.15.1 (" + (light ? "light" : "dark") + "): nothing on the new tab page is pinned over the content");
-                Ok(html.Contains("<footer><div id=fam></div><div id=t></div></footer>") && html.IndexOf("<footer>") > html.IndexOf("<div id=gc></div></main>"), "layout 1.15.1: the Hallow strip and the time are a footer after everything");
-                Ok(css.Contains("main{margin:auto 0") && css.Contains("min-height:100%") && !css.Contains("justify-content:center;background"), "layout 1.15.1: centred when it fits, scrolls when it doesn't (no clipped top)");
+                // 1.25: only the background layers, the customise panel and the shortcut dialog are fixed - never anything over the content
+                var fixedRules = System.Text.RegularExpressions.Regex.Matches(css, @"([^{}]+)\{[^}]*position:fixed").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value.Trim()).ToList();
+                Ok(fixedRules.All(r => r == "#bg" || r == "#vg" || r == "#pn" || r == "#ed") && !css.Contains("position:absolute;top:14px"), "layout 1.15.1 (" + (light ? "light" : "dark") + "): nothing on the new tab page is pinned over the content (fixed: " + string.Join(", ", fixedRules) + ")");
+                Ok(html.Contains("<footer><div id=t></div></footer>") && html.IndexOf("<footer>") > html.IndexOf("<div id=hf></div></main>"), "layout 1.15.1: the small time is a footer after everything (1.25: the strip's lines are in Hallow status)");
+                Ok(css.Contains("main{flex:1") && css.Contains("min-height:100vh") && !css.Contains("justify-content:center;background"), "layout 1.15.1: the page grows with its content and scrolls (no clipped top)");
                 Ok(css.Contains("@media (max-height:760px)") && css.Contains("@media (min-width:2400px)"), "layout 1.15.1: tighter when short, larger on 4K");
                 Ok(css.Contains(".hr{display:flex;gap:10px;overflow-x:auto") && css.Contains("-webkit-line-clamp:2"), "layout 1.15.1: the games row scrolls sideways, titles get two lines");
             }

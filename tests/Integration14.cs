@@ -357,8 +357,8 @@ namespace HallowBrowser.Tests
                 var nt = Val(Cmd("test-v-ntdata"));
                 Ok(nt != null && nt.Contains("\"games\"") && nt.Contains("Stand-in Free Game"), "game corner: in the new tab page's data");
                 var ntab = int.Parse(Val(Cmd("test-new")));
-                var gtxt = Wait(() => Eval(ntab, "document.getElementById('gc').textContent"), t => t != null && t.Contains("GAME NEWS"), 8000);
-                Ok(gtxt != null && gtxt.Contains("Stand-in patch notes") && gtxt.Contains("FREE GAMES") && gtxt.Contains("Stand-in Free Game"), "game corner: the new tab page shows it");
+                var gtxt = Wait(() => Eval(ntab, "document.getElementById('gc').textContent"), t => t != null && t.Contains("Game news"), 8000);   // 1.25: the Game news widget (headings in sentence case)
+                Ok(gtxt != null && gtxt.Contains("Stand-in patch notes") && gtxt.Contains("Free games") && gtxt.Contains("Stand-in Free Game"), "game corner: the new tab page shows it");
                 int hitsNow = srv.Hits("/steam").Count; Cmd("test-m-nt-refresh"); Thread.Sleep(1500);
                 Ok(srv.Hits("/steam").Count == hitsNow, "game corner: not fetched again within 6 hours");
 

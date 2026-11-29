@@ -447,14 +447,16 @@ namespace HallowBrowser
         }
 
         // ================================================================ the new tab page's tiles and strip
-        static readonly object ntLock = new object();
+        static readonly object ntLock = new object(); Task ntWrite;
         public void RefreshNewTabData()
         {
             if (snap) return;
             string playing = null;
             try { var p = Side == null ? null : Side.Panels.FirstOrDefault(x => x.Audible && x.View != null); if (p != null) { var t = p.View.CoreWebView2 == null ? null : p.View.CoreWebView2.DocumentTitle; if (!string.IsNullOrWhiteSpace(t)) playing = t + " (" + p.Site.Name + ")"; } } catch { }
             var hist = History; var s = S; bool inGame = Game != null;   // 1.12: no default-browser hint while a game runs
-            Task.Run(() => { lock (ntLock) NewTabData.Write(NewTabData.Build(s, hist != null && hist.Loaded ? hist.All() : new List<HistoryEntry>(), playing, DateTime.Now, inGame)); });
+            NtExtras extras = null; try { extras = NewTabExtras(); } catch { }   // 1.25: the widgets' local data (closed tabs, downloads, reading list, bookmarks) - only those that are on
+            bool light = Look.IsLight;
+            ntWrite = Task.Run(() => { lock (ntLock) NewTabData.Write(NewTabData.Build(s, hist != null && hist.Loaded ? hist.All() : new List<HistoryEntry>(), playing, DateTime.Now, inGame, extras, light)); });
             RefreshFamily(Engine.SinceStart() < 5000 ? 1500 : 0);   // 1.6: your games, clips and the Overlay switch - after the first paint
             GameCornerTick(false);   // 1.4: when it is on and due
             ShieldForNewTab();   // 1.15.1: a fresh Shield count while a new tab page is open (at most every 2 minutes)
@@ -464,6 +466,7 @@ namespace HallowBrowser
             if (FamilyMessage(m, source)) return;   // 1.6: Play, a clip, the Overlay switch
             if (source == null || !Omni.IsNewTab(source) || Private) return;   // only the new tab page itself (1.4: never from a private window)
             if (DefaultHintMessage(m)) return;   // 1.12: the "make Hallow your default" hint
+            if (NewTab125Message(m, source)) return;   // 1.25: customise, shortcuts, notes, weather, suggestions, the picture
             var p = m.Split('\t'); var url = p.Length > 1 ? p[1] : null; if (!Omni.IsWeb(url)) return;
             if (p[0] == "hallow:nt-hide") { if (!S.NewTabHidden.Contains(url)) S.NewTabHidden.Add(url); }
             else if (p[0] == "hallow:nt-pin") { PinToNewTab(url, p.Length > 2 ? p[2] : null); return; }
@@ -481,9 +484,11 @@ namespace HallowBrowser
         void NewTabChanged()
         {
             RefreshNewTabData();
+            var w0 = ntWrite;
             var _ = Dispatcher.BeginInvoke(new Action(async () =>
             {
                 await Task.Delay(250);
+                if (w0 != null) await Task.WhenAny(w0, Task.Delay(3000));   // 1.25: the page reads data.json once it is written (it read the old one now and then)
                 foreach (var t in Tabs) if (Omni.IsNewTab(t.Url) && t.Core != null) try { var __ = t.Core.ExecuteScriptAsync("window.hallowRefresh&&hallowRefresh()"); } catch { }
             }));
             SyncSoon(8);
@@ -497,7 +502,7 @@ namespace HallowBrowser
             try { if (System.IO.Directory.Exists(folder)) System.IO.Directory.CreateDirectory(sub); } catch { }   // only inside a folder that's there (a sync drive that's away stays away)
             return sub;
         }
-        public string NewTabJson() { return NewTabData.Build(S, History != null && History.Loaded ? History.All() : new List<HistoryEntry>(), null, DateTime.Now, Game != null); }
+        public string NewTabJson() { return NewTabData.Build(S, History != null && History.Loaded ? History.All() : new List<HistoryEntry>(), null, DateTime.Now, Game != null, NewTabExtras(), Look.IsLight); }
 
         // --snap: made-up bookmarks (never yours) on the bar, and the manager page
         public void SnapBookmarks(bool manager)
@@ -678,6 +683,8 @@ namespace HallowBrowser
             items.Add(Ui.Row(Ui.Btn("Bookmarks manager", () => NewTab(Omni.BookmarksUrl, true), false, "bookmark"), Ui.Btn("Import from another browser...", () => ShowImport(menuBtn), false, "file-import")));
             items.Add(Ui.Muted("Import reads Chrome, Edge, Brave, Opera, Opera GX, Vivaldi and Firefox profiles on this PC - bookmarks and history only, never passwords or cookies (passwords: Hallow Keys has its own importer).", 11.5, 12));
             items.Add(Ui.Muted("New tab page", 12, 6));
+            items.Add(Ui.Row(Ui.Btn("Customise the new tab page...", CustomiseNewTab, false, "sliders")));   // 1.25: background, clock, search, shortcuts, widgets
+            items.Add(Ui.Muted("Background, clock (12 / 24-hour), search engine, shortcuts and widgets - or click the sliders at the top right of any new tab.", 11.5, 8));
             items.Add(Ui.Switch("Speed dial", "Your most visited pages (from this PC's history) and pages you pin. Hover a tile to pin it or take it off.", S.NewTabTopSites, v => { S.NewTabTopSites = v; S.Save(); NewTabChanged(); }));
             items.Add(Ui.Switch("Clock", null, S.NewTabClock, v => { S.NewTabClock = v; S.Save(); NewTabChanged(); }));
             items.Add(Ui.Switch("Hallow strip", "Guard's score, what Shield blocked today and what's playing - from the other Hallow apps' status files on this PC.", S.NewTabFamily, v => { S.NewTabFamily = v; S.Save(); NewTabChanged(); }));

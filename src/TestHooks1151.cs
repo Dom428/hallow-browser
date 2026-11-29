@@ -16,22 +16,21 @@ namespace HallowBrowser
 {
     public static partial class TestHooks
     {
-        // every box that must not overlap another (one that holds the other doesn't count); a game / clip card counts only where its
-        // row shows it. Also: sideways scrolling of the page, the footer under the content, the cards' two-line titles.
+        // 1.25: the redesigned page (the widgets' grid keeps the id "hf"; Hallow status lines are the old strip's chips)
         public const string NtChecker = @"(function(){
-var sel=['#dh','#clk','main>h1','main>p','form','.tl','#hf section>h2','#hf .hr','#hf .hc','.ov','#gc section','#fam>div','#t'];
+var sel=['#dh','#brand','#cz','#hero','form#f','.tl','.tla','#hf>section>h2','#hf .hr','#hf .hc','#hf .st','#t'];
 var els=[];sel.forEach(function(s){document.querySelectorAll(s).forEach(function(e){if(els.indexOf(e)<0)els.push(e);});});
 function box(e){var r=e.getBoundingClientRect();var b={l:r.left,t:r.top,r:r.right,b:r.bottom};if(e.classList.contains('hc')){var p=e.closest('.hr').getBoundingClientRect();b={l:Math.max(b.l,p.left),t:Math.max(b.t,p.top),r:Math.min(b.r,p.right),b:Math.min(b.b,p.bottom)};}return b;}
 function name(e){return e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.className&&typeof e.className==='string'?'.'+e.className.split(' ').join('.'):'')+' '+JSON.stringify((e.textContent||'').trim().slice(0,24));}
 var vis=els.filter(function(e){var cs=getComputedStyle(e);var b=box(e);return cs.display!=='none'&&cs.visibility!=='hidden'&&b.r-b.l>1&&b.b-b.t>1;});
 var over=[];for(var i=0;i<vis.length;i++)for(var j=i+1;j<vis.length;j++){var a=vis[i],c=vis[j];if(a.contains(c)||c.contains(a))continue;var x=box(a),y=box(c);var w=Math.min(x.r,y.r)-Math.max(x.l,y.l),h=Math.min(x.b,y.b)-Math.max(x.t,y.t);if(w>1&&h>1)over.push(name(a)+' x '+name(c)+' ('+Math.round(w)+'x'+Math.round(h)+')');}
 var main=document.querySelector('main').getBoundingClientRect(),ft=document.querySelector('footer').getBoundingClientRect();
-var titles=[].slice.call(document.querySelectorAll('#hf .hc .t')).map(function(t){return {n:t.textContent,h:t.clientHeight,lines:Math.round(t.scrollHeight/16),cut:t.scrollWidth>t.clientWidth+1};});
+var titles=[].slice.call(document.querySelectorAll('#hf .hc .t')).map(function(t){return {n:t.textContent,h:t.clientHeight,clamp:getComputedStyle(t).webkitLineClamp,cut:t.scrollWidth>t.clientWidth+1};});
 var rows=[].slice.call(document.querySelectorAll('#hf .hr')).map(function(r){return {sw:r.scrollWidth,cw:r.clientWidth,ox:getComputedStyle(r).overflowX};});
 return JSON.stringify({vw:innerWidth,vh:innerHeight,n:vis.length,overlaps:over,hscroll:document.documentElement.scrollWidth>innerWidth+1,scrollH:document.documentElement.scrollHeight,
-footerBelow:ft.top>=main.bottom-0.5,chips:[].slice.call(document.querySelectorAll('#fam>div')).map(function(d){return d.textContent;}),
-tiles:[].slice.call(document.querySelectorAll('.tl span')).map(function(d){return d.textContent;}),games:titles,rows:rows,
-sections:[].slice.call(document.querySelectorAll('#hf section>h2')).map(function(h){return h.firstChild?h.firstChild.textContent:'';}),
+footerBelow:ft.top>=main.bottom-0.5,chips:[].slice.call(document.querySelectorAll('#w-status .st')).map(function(d){return d.querySelector('b').textContent.toUpperCase()+' '+d.querySelector('span').textContent;}),
+tiles:[].slice.call(document.querySelectorAll('.tl span')).map(function(d){return d.textContent;}),games:titles,rows:rows,ov:!!document.querySelector('#hf .ov'),
+sections:[].slice.call(document.querySelectorAll('#hf>section>h2>span:first-child')).map(function(h){return h.textContent.toUpperCase();}),
 placeholder:document.getElementById('q').placeholder,bg:getComputedStyle(document.body).backgroundColor,fg:getComputedStyle(document.body).color});})()";
 
         static string V1151(BrowserWindow w, string cmd, string arg)
@@ -58,7 +57,7 @@ placeholder:document.getElementById('q').placeholder,bg:getComputedStyle(documen
                         var a = arg.Split(new[] { ' ' }, 5); int W = int.Parse(a[0]), H = int.Parse(a[1]); double zoom = double.Parse(a[2], CultureInfo.InvariantCulture); bool light = a[3] == "1";
                         var png = a.Length > 4 ? a[4] : null;
                         var page = "test-" + (light ? "light" : "dark") + ".html"; var pf = Path.Combine(Engine.NewTabDir, page);
-                        File.WriteAllText(pf, Engine.NewTabHtml(w.S.Search, Program.AccentHex, light), new UTF8Encoding(false));
+                        File.WriteAllText(pf, Engine.NewTabHtml(w.S, Program.AccentHex, light), new UTF8Encoding(false));
                         var win = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -32000, Top = -32000, Width = W, Height = H, Title = "Hallow test render" };
                         var v = new WebView2(); win.Content = v;
                         try

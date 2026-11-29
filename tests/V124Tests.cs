@@ -94,6 +94,6 @@ namespace HallowBrowser.Tests
             Ok(!System.Text.RegularExpressions.Regex.IsMatch(src, @"Log\(|TestLog\(|File\.Write|AppendAllText"), "1.24 nothing about a scan is logged or written");
             Ok(!System.Text.RegularExpressions.Regex.IsMatch(src, "\"#[0-9A-Fa-f]{6}\""), "1.24 the prompt uses theme brushes only (light and dark)");
         }
-        static void Version() { Eq(Program.Version, "1.24", "1.24 version"); }
+        static void Version() { Ok(new System.Version(Program.Version) >= new System.Version(1, 24), "1.24 version (or later)"); }
     }
 }

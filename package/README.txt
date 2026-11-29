@@ -9,6 +9,15 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.25 - A NEW TAB PAGE THAT'S YOURS
+- A nicer new tab page, and "Customise" (top right) changes everything on it: background (Hallow gradients, art of
+  your games, your own picture, plain), light / dark, roomy / compact, centred / left; the clock like Windows,
+  12-hour or 24-hour, seconds, date, greeting; the search engine (or your own with %s); shortcuts you add, edit and
+  drag; widgets on / off and in your order: your games, Hallow status, clips, recently closed, downloads, reading
+  list, bookmarks, notes, weather, game news. Reset to default keeps your shortcuts and notes.
+- Private: no ads, no news feed. Search suggestions and weather are OFF by default; weather (Open-Meteo, no account)
+  is asked by the browser at most every 30 minutes, only while a new tab shows, once you turn it on.
+
 WHAT'S NEW IN 1.24 - SCAN A SITE'S 2FA QR CODE INTO HALLOW KEYS
 - With Hallow Keys 2.22: on a site's 2FA setup page, click the key in the address bar > Scan QR code on this page.
   Hallow Keys reads the QR code itself on your PC and asks which login it's for (or saves a new login); then the

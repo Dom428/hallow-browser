@@ -138,8 +138,8 @@ namespace HallowBrowser.Tests
                 var ni = Val(Cmd("test-new")); int nti = ni == null ? -1 : int.Parse(ni);
                 var shown = Wait(() => Eval(nti, "document.querySelectorAll('.tl').length"), v => v != null && v != "0" && v != "1", 8000);
                 Ok(shown != null && int.Parse(shown) >= 2, "the new tab page draws the tiles (" + shown + ")");
-                var famText = Eval(nti, "document.getElementById('fam').textContent");
-                Ok(famText != null && famText.Contains("GUARD") && famText.Contains("4,321 blocked today"), "the new tab page shows the Hallow strip: " + famText);
+                var famText = Wait(() => Eval(nti, "(document.getElementById('w-status')||{}).textContent||''"), v => v != null && v.Contains("Guard"), 8000);   // 1.25: the strip's lines are in Hallow status
+                Ok(famText != null && famText.Contains("Guard") && famText.Contains("4,321 blocked today"), "the new tab page shows the Hallow strip (Hallow status): " + famText);
                 var clock = Eval(nti, "document.getElementById('clk').textContent.length");
                 Ok(clock != null && int.Parse(clock) >= 4, "the clock is shown");
                 var firstUrl = Eval(nti, "document.querySelector('.tl').href");

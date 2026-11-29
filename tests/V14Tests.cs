@@ -191,7 +191,7 @@ namespace HallowBrowser.Tests
             var page = GameCorner.ForPage(c); var news = (List<Dictionary<string, object>>)page["news"];
             Ok(news.Count == 2 && (string)news[0]["g"] == "Delta Force" && ((List<Dictionary<string, object>>)page["free"]).Count == 2 && ((string)page["note"]).Contains("Steam ids"), "game corner: the new tab page's data (news newest first, free games, the note)");
             Ok(GameCorner.SteamUrl("2507950").StartsWith("https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=2507950&count=3"), "game corner: Steam's public news API with the app id only (no key, nothing else)");
-            Ok(Engine.NewTabHtml("duckduckgo", "#7C3AED").Contains("id=gc") && Engine.NewTabHtml("duckduckgo", "#7C3AED").Contains("GAME NEWS"), "game corner: the new tab page has its section");
+            Ok(Engine.NewTabHtml("duckduckgo", "#7C3AED").Contains("id==='news'?'gc'") && Engine.NewTabHtml("duckduckgo", "#7C3AED").Contains("Free games"), "game corner: the new tab page has its section (1.25: the Game news widget)");
         }
 
         static void PrivateTests()

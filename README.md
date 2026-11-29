@@ -28,7 +28,7 @@ only Twitch's own servers are contacted, it works in private windows, and channe
 that work on the **real** twitch.tv (1.10 had only been tested against a fake one, and an ad could play). 1.12 is **ready to be your
 default browser**: it registers with Windows like Chrome and Brave (links, .html, .pdf, .svg...), opens links and files from
 Windows as a new tab in the open window, and Settings > General > Default browser shows your current default and takes you to
-the one place in Windows where you choose it. 1.12.1 fixes a **white Twitch player**. 1.13 brings a **cleaner main menu** (a short top level with submenus, Settings always in reach and a gear on the toolbar), a real **History page** (Ctrl+H) and **imports that put bookmarks where your old browser had them**. 1.14 puts **site logos everywhere** - every bookmark, history row, tile and suggestion shows the site's own icon (or a coloured letter), never a plain globe. 1.14.2 fixes an **ad that got through on Twitch and left a white player**, and adds **Report a Twitch problem** (Ctrl+Shift+F12). 1.15 hands **passkeys to Hallow Keys**: save and use passkeys from your vault, with Hallow Keys' prompt under the address bar. 1.15.1 tidies the **new tab page** (fits small windows, real Steam game names, Shield's own count, no duplicate tiles) and makes **Google** the default search for new installs. 1.16 **adds extensions from the Chrome Web Store** (on your click, signature-checked, permissions shown first). 1.16.1 **keeps Twitch playing during ads**: more ad-free backup streams, a lower quality for the break if needed, the dark cover only as the last resort. 1.16.2 fixes **"Sign in with Google"** (and Microsoft, Apple, GitHub): Hallow's privacy features leave sign-in pages alone, and an **extension can no longer close the whole browser**. 1.16.3 fixes **the white Twitch player** for good: it was a broken channel extension drawn over the video, now hidden. It runs on **Microsoft Edge WebView2** - the Evergreen
+the one place in Windows where you choose it. 1.12.1 fixes a **white Twitch player**. 1.13 brings a **cleaner main menu** (a short top level with submenus, Settings always in reach and a gear on the toolbar), a real **History page** (Ctrl+H) and **imports that put bookmarks where your old browser had them**. 1.14 puts **site logos everywhere** - every bookmark, history row, tile and suggestion shows the site's own icon (or a coloured letter), never a plain globe. 1.14.2 fixes an **ad that got through on Twitch and left a white player**, and adds **Report a Twitch problem** (Ctrl+Shift+F12). 1.15 hands **passkeys to Hallow Keys**: save and use passkeys from your vault, with Hallow Keys' prompt under the address bar. 1.15.1 tidies the **new tab page** (fits small windows, real Steam game names, Shield's own count, no duplicate tiles) and makes **Google** the default search for new installs. 1.16 **adds extensions from the Chrome Web Store** (on your click, signature-checked, permissions shown first). 1.16.1 **keeps Twitch playing during ads**: more ad-free backup streams, a lower quality for the break if needed, the dark cover only as the last resort. 1.16.2 fixes **"Sign in with Google"** (and Microsoft, Apple, GitHub): Hallow's privacy features leave sign-in pages alone, and an **extension can no longer close the whole browser**. 1.16.3 fixes **the white Twitch player** for good: it was a broken channel extension drawn over the video, now hidden. 1.25 makes the **new tab page yours**: backgrounds (your game art too), a 12 / 24-hour clock, your search engine, shortcuts you edit and drag, and widgets (games, Hallow status, notes, weather when you turn it on...). It runs on **Microsoft Edge WebView2** - the Evergreen
 runtime that already comes with Windows 11 - so pages render exactly like in Edge and Chrome, and the browser itself is small (a
 ~1.5 MB app plus Microsoft's WebView2 DLLs).
 
@@ -45,6 +45,34 @@ Desktop shortcuts. Or install it from [Hallow Setup](https://github.com/Dom428/h
 Hallow Browser **never makes itself your default browser**. It registers as a browser you *can* pick, so if you want it for links,
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
+
+## What's new in 1.25: a new tab page that's yours
+
+Asked for: "this could look overall nicer, should be configurable as in changing from military time, add whatever to home screen".
+The new tab page is redesigned and everything on it can be changed - the private way: no ads, no news feed, and nothing goes online
+unless you switch it on.
+
+- **Customise** (top right of every new tab, Settings > Bookmarks and new tab, or Ctrl+K "Customise the new tab page") opens a side
+  panel; changes show at once and every open new tab follows. **Reset to default** puts the choices back (your shortcuts, notes,
+  picture and city stay).
+- **Look**: a soft Hallow gradient (Ember, Dusk, Aurora, Ocean, Graphite), **art of one of your games** (from Steam's library cache or
+  Hallow Hub on this PC), **your own picture** or plain - with blur and dim; light, dark or like the browser; roomy or compact;
+  centred or left.
+- **Clock**: like Windows (the default - 12-hour on a PC set to 12-hour), 12-hour or 24-hour, seconds, the date and a greeting - or no clock.
+- **Search**: like the address bar, or Google, Bing, DuckDuckGo, Brave Search, Startpage, Ecosia or your own address with `%s`.
+  Suggestions are **off** (nothing is sent while you type); when on, only for engines the browser has suggestions for.
+- **Shortcuts**: add, edit (name, address, an icon of your own - a letter or an emoji), remove and **drag to reorder**; fill the rest
+  with your most visited sites or not; 1-3 rows.
+- **Widgets**, each on or off and in your order (drag in the panel): **Your games** (Play), **Hallow status** (Shield, Guard, VPN,
+  Overlay with its switch, Torrents, your last clip, what's playing - read from the apps on this PC), **Recent clips**, **Recently
+  closed**, **Downloads**, **Reading list**, **Bookmarks**, **Notes** (a quick to-do list kept on this PC), **Weather** and **Game news**.
+- **Weather is off by default.** Turned on with a city, Hallow Browser (never the page) asks **Open-Meteo** (free, no account or key)
+  for that city's place once and its weather at most every 30 minutes, only while a new tab is showing. Game news is 1.4's game corner.
+- Opens as fast as before: the page and its settings are one local file; your shortcuts and widgets arrive a moment later.
+
+![The 1.25 new tab page (made-up games, shortcuts and status)](docs/newtab-125.png)
+
+![Customise (made-up data)](docs/newtab-125-customise.png)
 
 ## What's new in 1.24: scan a site's 2FA QR code into Hallow Keys
 

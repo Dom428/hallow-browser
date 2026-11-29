@@ -140,7 +140,7 @@ namespace HallowBrowser.Tests
             var db = ((System.Windows.Media.SolidColorBrush)dark["BadgeBg"]).Color; Ok(Look.Contrast("#FFFFFF", "#" + db.R.ToString("X2") + db.G.ToString("X2") + db.B.ToString("X2")) >= 4.5, "badge text on the dark badge");
             // the new tab page in light
             var nt = Engine.NewTabHtml("duckduckgo", "#F07820", true);
-            Ok(nt.Contains("color-scheme content=light") && nt.Contains("#F6F4FA") && !nt.Contains("#14101B") && nt.Contains(Look.TextAccent("#F07820")), "new tab page: light version");
+            Ok(nt.Contains("color-scheme content=light") && nt.Contains("#F6F4FA") && nt.Contains("<html lang=en class=light>") && nt.Contains(Look.TextAccent("#F07820")), "new tab page: light version");
             Ok(Engine.NewTabHtml("duckduckgo", "#F07820").Contains("#14101B"), "new tab page: dark unchanged");
             File.Delete(f);
         }

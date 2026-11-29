@@ -97,11 +97,11 @@ namespace HallowBrowser.Tests
                 var now = DateTime.Now.ToString("s");
                 var hist = new List<Dictionary<string, object>>();
                 Action<string, string, int> hadd = (u, t, n) => hist.Add(new Dictionary<string, object> { { "Url", u }, { "Title", t }, { "Visits", n }, { "Last", now } });
-                hadd("https://mail.google.com/mail/u/0/#inbox", "Inbox (121) - someone@example.com - Gmail", 60);
-                hadd("https://gmail.com/", "Inbox (121) - someone@example.com - Gmail", 40);
-                hadd("https://ext.example/", "EXT Torrents", 30); hadd("http://192.168.68.62:8096/web/index.html#!/home", "Media server", 25);
-                hadd("https://dash.example/dashboard", "Hallow - Dashboard", 22); hadd("https://wisp.example/client/servers/x/console", "Wispbyte - Console", 20);
-                hadd("https://hallow.example/", "Hallow — Services", 18); hadd("https://192.168.4.197:9443/desktop/?v=1", "UGREEN NAS", 15); hadd("https://news.example/", "News", 9);
+                hadd("https://mail.google.com/mail/u/0/#inbox", "Inbox - player@example.com - Gmail", 60);
+                hadd("https://gmail.com/", "Inbox - player@example.com - Gmail", 40);
+                hadd("https://patch.example/", "Patch notes", 30); hadd("http://10.0.0.20:8096/web/index.html#!/home", "Media server", 25);
+                hadd("https://dash.example/dashboard", "Squad dashboard", 22); hadd("https://host.example/client/servers/x/console", "Game server console", 20);
+                hadd("https://hallow.example/", "Hallow - Services", 18); hadd("https://10.0.0.30:9443/desktop/?v=1", "Home storage", 15); hadd("https://news.example/", "News", 9);
                 Note("history: " + Cmd("test-nt-hist " + js.Serialize(hist)));
                 Thread.Sleep(2500);   // the family rows' background read
 
@@ -154,11 +154,11 @@ namespace HallowBrowser.Tests
                         var ov = A(r, "overlaps").Cast<string>().ToList();
                         Note("layout " + label + ": viewport " + N(r, "vw") + "x" + N(r, "vh") + ", " + N(r, "n") + " boxes, page height " + N(r, "scrollH") + (ov.Count > 0 ? ", overlaps: " + string.Join("; ", ov.Take(5)) : ""));
                         Ok(ov.Count == 0 && N(r, "n") >= 20, "layout " + label + ": no element boxes overlap (" + N(r, "n") + " boxes)");
-                        Ok(G(r, "footerBelow") is bool && (bool)G(r, "footerBelow") && !(bool)G(r, "hscroll"), "layout " + label + ": the strip is a footer under the content; no sideways page scroll");
+                        Ok(G(r, "footerBelow") is bool && (bool)G(r, "footerBelow") && !(bool)G(r, "hscroll"), "layout " + label + ": the footer is under the content; no sideways page scroll");
                         var gt = A(r, "games").Cast<Dictionary<string, object>>().ToList();
-                        Ok(gt.Count >= 8 && gt.All(g => N(g, "h") >= 30) && A(r, "rows").Cast<Dictionary<string, object>>().All(x => S(x, "ox") == "auto"), "layout " + label + ": game / clip cards have two-line titles; the rows scroll sideways");
+                        Ok(gt.Count >= 8 && gt.All(g => S(g, "clamp") == "2" && N(g, "h") >= 14) && A(r, "rows").Cast<Dictionary<string, object>>().All(x => S(x, "ox") == "auto"), "layout " + label + ": game / clip cards have two-line titles; the rows scroll sideways");
                         var ch = A(r, "chips").Cast<string>().ToList();
-                        Ok(ch.Any(c => c.StartsWith("SHIELD") && !c.Contains("962")) && ch.Any(c => c.StartsWith("GUARD")) && A(r, "sections").Cast<string>().Contains("HALLOW OVERLAY"), "layout " + label + ": GUARD and SHIELD chips and the Overlay row are all there (" + string.Join(" / ", ch) + ")");
+                        Ok(ch.Any(c => c.StartsWith("SHIELD") && !c.Contains("962")) && ch.Any(c => c.StartsWith("GUARD")) && G(r, "ov") is bool && (bool)G(r, "ov"), "layout " + label + ": GUARD and SHIELD lines and the Overlay switch are all there (1.25: in Hallow status) (" + string.Join(" / ", ch) + ")");
                         Ok(File.Exists(png) && new FileInfo(png).Length > 5000, "layout " + label + ": picture saved");
                         if (sz.Item3 == 0.5) Ok(N(r, "vw") >= 3800, "layout 4K: the page saw a 3840 px wide window (" + N(r, "vw") + ")");
                     }

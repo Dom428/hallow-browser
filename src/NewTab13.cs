@@ -102,19 +102,20 @@ namespace HallowBrowser
         static string ReadSmall(string path) { try { var f = new FileInfo(path); return f.Exists && f.Length < 1024 * 1024 ? Encoding.UTF8.GetString(Importer.ReadShared(path)) : null; } catch { return null; } }
 
         // the whole data.json
-        public static string Build(BrowserSettings s, IEnumerable<HistoryEntry> history, string playingFallback, DateTime now, bool inGame = false)
+        public static string Build(BrowserSettings s, IEnumerable<HistoryEntry> history, string playingFallback, DateTime now, bool inGame = false, NtExtras extras = null, bool lightLook = false)
         {
             var tiles = new List<Dictionary<string, object>>();
             if (s.NewTabTopSites)
             {
+                int max = NtShortcuts.Max(s);   // 1.25: 1-3 rows of 8
                 var pinned = s.NewTabPinned ?? new List<PinnedSite>();
-                var pt = pinned.Select(p => new Dictionary<string, object> { { "u", p.Url }, { "t", Short(p.Title, p.Url) }, { "l", Letter(p.Url, p.Title) }, { "c", Color(p.Url) }, { "pin", true } });
+                var pt = pinned.Select(p => { var d = new Dictionary<string, object> { { "u", p.Url }, { "t", Short(p.Title, p.Url) }, { "l", Letter(p.Url, p.Title) }, { "c", Color(p.Url) }, { "pin", true } }; if (!string.IsNullOrEmpty(p.Icon)) d["ic"] = p.Icon; return d; });
                 var hidden = new HashSet<string>(s.NewTabHidden ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
                 var pin = new HashSet<string>(pinned.Select(p => p.Url), StringComparer.Ordinal);
-                var at = TopSites(history ?? new HistoryEntry[0], hidden, pin, MaxTiles, now)
+                var at = (s.NtTopFill ? TopSites(history ?? new HistoryEntry[0], hidden, pin, max, now) : new List<HistoryEntry>())   // 1.25: or only yours
                     .Select(h => new Dictionary<string, object> { { "u", h.Url }, { "t", Short(h.Title, h.Url) }, { "l", Letter(h.Url, h.Title) }, { "c", Color(h.Url) }, { "pin", false } });
                 // 1.15.1: duplicates merged by their normalised address (pinned ones kept and shown once; most-visited ones dropped)
-                tiles = TileKeys.Merge(pt, at, t => t["u"] as string).Take(MaxTiles).ToList();
+                tiles = TileKeys.Merge(pt, at, t => t["u"] as string).Take(max).ToList();
                 // 1.14: the site's logo, copied beside the page (the letter tile stays when there is none)
                 foreach (var t in tiles) { var ic = SiteIcons.ForNewTab(t["u"] as string); if (ic != null) t["i"] = ic; }
             }
@@ -128,7 +129,12 @@ namespace HallowBrowser
             var games = s.GameCorner ? GameCorner.ForPage(GameCorner.Load()) : null;
             // 1.12: the one-time "make Hallow your default browser" hint (read-only check of Windows' choice; none during games)
             var hint = s.DefaultHintDismissed || inGame ? null : NewTabDefault.Hint(s, inGame, DefaultBrowser.Status());
-            return js.Serialize(new Dictionary<string, object> { { "tiles", tiles }, { "clock", s.NewTabClock }, { "family", fam ?? new List<Dictionary<string, string>>() }, { "games", games }, { "defaultHint", hint } });
+            var res = new Dictionary<string, object> { { "tiles", tiles }, { "clock", s.NewTabClock }, { "family", fam ?? new List<Dictionary<string, string>>() }, { "games", games }, { "defaultHint", hint } };
+            // 1.25: the page's settings (the same as inline in index.html - other open new tab pages follow a change) and the widgets' data
+            res["cfg"] = NtConfig.Page(s, lightLook);
+            res["todos"] = NtWidgetSet.On(s, "notes") && s.NtTodos != null ? s.NtTodos.Select(t => new Dictionary<string, object> { { "t", t.Text }, { "d", t.Done } }).ToList() : null;
+            if (extras != null) { res["recent"] = extras.Recent; res["downloads"] = extras.Downloads; res["reading"] = extras.Reading; res["bookmarks"] = extras.Bookmarks; }
+            return js.Serialize(res);
         }
         static string last;
         public static bool Write(string json)

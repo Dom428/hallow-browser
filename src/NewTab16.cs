@@ -135,8 +135,19 @@ namespace HallowBrowser
                 if (v == null) v = OverlayVisible(Read(Path.Combine(Family.DataDir("Overlay"), "status.json")));
                 overlay = new Dictionary<string, object> { { "visible", v ?? false }, { "running", running } };
             }
-            return js.Serialize(new Dictionary<string, object> { { "on", true }, { "games", games }, { "clips", clips }, { "overlay", overlay } });
+            // 1.25: Hallow status (VPN, Torrents, the last clip - counts and names of games only) and the game-art background
+            var status = NtWidgetSet.On(s, "status") ? NewTabStatus.Read(Read, now) : null;
+            string bg = null;
+            if (s.NtBg == "game")
+            {
+                var hd = Installed("Hub") ? Family.DataDir("Hub") : null;
+                var ids = new List<string>(); if (s.NtBgGame != null) ids.Add(s.NtBgGame); ids.AddRange(LastGames.Select(x => x.Id));
+                foreach (var id in ids.Distinct()) { bg = NtLook.CopyGamePic(NtLook.GamePicSource(id, hd), id); if (bg != null) { NtLook.LastGameId = id; break; } }
+            }
+            if (bg != NtLook.LastGamePic) { NtLook.LastGamePic = bg; BgChanged = true; }
+            return js.Serialize(new Dictionary<string, object> { { "on", true }, { "games", games }, { "clips", clips }, { "overlay", overlay }, { "status", status }, { "bg", bg } });
         }
+        public static volatile bool BgChanged;   // the game art changed: index.html is written again (the next new tab paints it at once)
         static string last;
         public static bool Write(string json)
         {
@@ -187,33 +198,7 @@ namespace HallowBrowser
             return r == null ? "not running" : r;
         }
 
-        // the page's part: styles and the script that fetches family.json after the first paint
-        public static string Css(string fg, string muted, string line, string tile, string tileHover, string head)
-        {
-            return "#hf{width:min(720px,90vw);margin-top:20px;display:flex;flex-direction:column;gap:14px}#hf:empty{display:none}" +
-                "#hf h2{font:600 11px 'Segoe UI',system-ui,sans-serif;letter-spacing:.06em;color:" + muted + ";margin:0 0 8px;display:flex;align-items:center;gap:10px}" +   // 1.22: muted labels, no mono
-                // 1.15.1: the row scrolls sideways (snapping to whole cards), card titles get two lines
-                ".hr{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:" + line + " transparent}.hr>.hc{scroll-snap-align:start}#hf section{min-width:0}" +
-                "#hf section.ovs{display:flex;align-items:center}#hf section.ovs h2{margin:0;flex-wrap:wrap}" +
-                ".hc{flex:0 0 auto;width:128px;border-radius:10px;background:" + tile + ";border:1px solid transparent;overflow:hidden;color:" + fg + ";text-decoration:none;font-size:12px;cursor:pointer;position:relative}" +   // 1.22: no outline
-                ".hc:hover,.hc:focus{background:" + tileHover + ";outline:none}.hc:focus-visible{border-color:" + head + "}.hc .pic{height:62px;background:" + tileHover + " center/cover no-repeat;display:flex;align-items:center;justify-content:center;font:600 22px 'Segoe UI',sans-serif;color:" + muted + "}" +
-                ".hc .t{padding:6px 8px 2px;line-height:16px;height:32px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}.hc .m{padding:0 8px 7px;color:" + muted + ";font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-                ".hc .pl{position:absolute;right:6px;top:40px;width:26px;height:26px;border-radius:13px;border:0;background:" + Look.FillOf(head) + ";color:" + Look.TextOnFill(Look.FillOf(head)) + ";font-size:11px;cursor:pointer}" +
-                ".ov{border:1px solid transparent;background:" + tile + ";color:" + fg + ";border-radius:12px;padding:3px 12px;font:600 11.5px 'Segoe UI',sans-serif;cursor:pointer}.ov:hover{background:" + tileHover + "}.ov.on{color:" + head + "}";
-        }
-        public const string Script =
-            "function hfDraw(F){var h=document.getElementById('hf');h.textContent='';if(!F||!F.on)return;" +
-            "function sec(title,extra){var s=el('section');var t=el('h2',null,title);if(extra)t.appendChild(extra);s.appendChild(t);return s;}" +
-            "if(F.games&&F.games.length){var s=sec('YOUR GAMES');var r=el('div','hr');F.games.forEach(function(g){var c=el('div','hc');c.tabIndex=0;c.title=g.n+(g.on?' (playing)':'');var p=el('div','pic',g.p?'':(g.n||'?').charAt(0));if(g.p)p.style.backgroundImage='url(\"'+g.p+'\")';c.appendChild(p);c.appendChild(el('div','t',g.n));c.appendChild(el('div','m',g.on?'Playing now':'Steam'));" +
-            "var b=el('button','pl','\\u25B6');b.title='Play '+g.n;b.onclick=function(e){e.stopPropagation();post('hallow:nt-play\\t'+g.id);};c.appendChild(b);r.appendChild(c);});s.appendChild(r);h.appendChild(s);}" +
-            "if(F.clips&&F.clips.length){var s2=sec('RECENT CLIPS');var r2=el('div','hr');F.clips.forEach(function(c0){var c=el('div','hc');c.tabIndex=0;c.title='Open this clip';var p=el('div','pic',c0.p?'':'\\u25B6');if(c0.p)p.style.backgroundImage='url(\"'+c0.p+'\")';c.appendChild(p);c.appendChild(el('div','t',c0.n));c.appendChild(el('div','m',[c0.w,c0.s].filter(Boolean).join(' - ')));" +
-            "c.onclick=function(){post('hallow:nt-clip\\t'+c0.id);};c.onkeydown=function(e){if(e.key==='Enter')c.onclick();};r2.appendChild(c);});s2.appendChild(r2);h.appendChild(s2);}" +
-            "if(F.overlay){var b2=el('button','ov'+(F.overlay.visible?' on':''),'Overlay: '+(F.overlay.visible?'on':'off'));b2.title=F.overlay.running?'Turn Hallow Overlay on or off':'Hallow Overlay isn\\'t running';b2.disabled=!F.overlay.running;b2.onclick=function(){post('hallow:nt-overlay');};var s3=sec('HALLOW OVERLAY',b2);s3.className='ovs';h.appendChild(s3);}}" +
-            "window.hallowFamily=function(){return fetch('family.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(F){hfDraw(F);return F&&F.on?1:0;}).catch(function(){return -1;});};" +
-            // only once the engine says the page's first paint is done (a pre-warmed page that is never shown fetches it when shown)
-            "(function(){var done=false;function go(){if(done)return;done=true;setTimeout(window.hallowFamily,0);}" +
-            "try{new PerformanceObserver(function(l){if(l.getEntries().some(function(e){return e.name==='first-contentful-paint';}))go();}).observe({type:'paint',buffered:true});}catch(e){}" +
-            "setTimeout(function(){if(!document.hidden)go();},1500);})();";
+        // 1.25: the page's part (the rows, their styles, family.json read after the first paint) is in NewTabPage125.cs
     }
 
     public partial class BrowserWindow
@@ -234,6 +219,7 @@ namespace HallowBrowser
             }).ContinueWith(_ => Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (famAgain) { famAgain = false; RefreshFamily(0); }
+                if (NewTabFamily.BgChanged) { NewTabFamily.BgChanged = false; Engine.WriteNewTab(S, Program.AccentHex); }   // 1.25: the game art in index.html too
                 foreach (var t in Tabs) if (Omni.IsNewTab(t.Url) && t.Core != null) try { var __ = t.Core.ExecuteScriptAsync("window.hallowFamily&&hallowFamily()"); } catch { }
             })));
         }
