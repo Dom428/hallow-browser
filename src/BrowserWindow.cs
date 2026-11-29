@@ -543,8 +543,8 @@ namespace HallowBrowser
             Func<Tab> T = () => { Tab x; return owner.TryGetValue(c, out x) ? x : null; };
             c.SourceChanged += (a, b) => { var x = T(); if (x == null || x.HttpsBlocked != null) return; if (c.Source == "about:blank" && !x.Ready && x.Url != null && x.Url != "about:blank") return; x.Url = c.Source; if (x == Active) UpdateBar(); Changed(); };
             c.DocumentTitleChanged += (a, b) => { var x = T(); if (x == null) return; x.Title = c.DocumentTitle; if (string.IsNullOrWhiteSpace(x.Title)) x.Title = Omni.HostOf(x.Url) ?? "Tab"; if (Omni.IsNewTab(x.Url)) x.Title = "New tab"; x.TitleBlock.Text = x.Title; if (!S.TabPreviews) x.Header.ToolTip = x.Title; if (x == Active) UpdateTitle(); if (!Private && History != null && Omni.IsWeb(x.Url)) History.SetTitle(x.Url, x.Title); Changed(); };
-            c.NavigationStarting += (a, b) => { var x = T(); if (x == null) return; x.MediaSeen = x.Audible; ApplyDark(x, c, b.Uri); x.Loading = true; x.KeysItems = null; x.KeysLocked = false; PasskeyGone(x, null); if (!Omni.IsNewTab(b.Uri)) x.Favicon = null; x.Readable = false; x.ProbedUrl = null; if (x.ReaderOn) ReaderOff(x); SetTabIcon(x); if (x == Active) UpdateBar(); };
-            c.WebMessageReceived += (a, b) => { if (T() == null) return; string m = null; try { m = b.TryGetWebMessageAsString(); } catch { } if (m == "hallow:focus") ViewFocused(T()); else if (m != null && m.StartsWith("hallow:nt-")) NewTabMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:https-")) HttpsMessage(T(), m); else if (m != null && m.StartsWith("hallow:login\t")) OnLoginMessage(T(), c, b.Source, m.Substring(13)); else if (m != null && m.StartsWith("hallow:cws\t")) StoreMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:pk\t")) OnPasskeyMessage(T(), c, null, b.Source, m.Substring(10)); else if (m != null && m.StartsWith("hallow:gesture\t")) OnGesture(T(), m.Substring(15)); else if (m == "hallow:media-play") { var x = T(); if (x != null && !x.MediaSeen) { x.MediaSeen = true; UpdateMediaButtons(); } } };
+            c.NavigationStarting += (a, b) => { var x = T(); if (x == null) return; x.MediaSeen = x.Audible; ApplyDark(x, c, b.Uri); x.Loading = true; x.KeysItems = null; x.KeysLocked = false; x.KeysTotp = null; x.KeysCards = null; x.KeysContacts = null; x.KeysOff = new List<string>(); PasskeyGone(x, null); if (!Omni.IsNewTab(b.Uri)) x.Favicon = null; x.Readable = false; x.ProbedUrl = null; if (x.ReaderOn) ReaderOff(x); SetTabIcon(x); if (x == Active) UpdateBar(); };
+            c.WebMessageReceived += (a, b) => { if (T() == null) return; string m = null; try { m = b.TryGetWebMessageAsString(); } catch { } if (m == "hallow:focus") ViewFocused(T()); else if (m != null && m.StartsWith("hallow:nt-")) NewTabMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:https-")) HttpsMessage(T(), m); else if (m != null && m.StartsWith("hallow:login\t")) OnLoginMessage(T(), c, b.Source, m.Substring(13)); else if (m != null && m.StartsWith("hallow:keychip\t")) OnKeyChip(T(), b.Source, m.Substring(15)); else if (m != null && m.StartsWith("hallow:cws\t")) StoreMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:pk\t")) OnPasskeyMessage(T(), c, null, b.Source, m.Substring(10)); else if (m != null && m.StartsWith("hallow:gesture\t")) OnGesture(T(), m.Substring(15)); else if (m == "hallow:media-play") { var x = T(); if (x != null && !x.MediaSeen) { x.MediaSeen = true; UpdateMediaButtons(); } } };
             c.NavigationCompleted += (a, b) =>
             {
                 var x = T(); if (x == null) return; x.Loading = false; x.Ready = true; SetTabIcon(x);
@@ -686,16 +686,23 @@ namespace HallowBrowser
         {
             if (!S.KeysOn || !KeysLink.Running()) return;
             var url = t.Url;
-            string has; try { has = await Panels.Eval(c, KeysLink.HasPasswordScript); } catch { return; }
-            if (has != "true")
+            // 1.23: what the page has (password boxes, a 2FA box, a card or contact form - no values), in its top frame
+            Dictionary<string, object> probe; try { probe = KeysFill.Parse(await c.ExecuteScriptAsync(KeysFill.Script(Omni.Origin(url), "probe", null))); } catch { return; }
+            int pw = KeysFill.Int(probe, "pw"), otp = KeysFill.Int(probe, "otp"); bool forms = KeysFill.Flag(probe, "card") || KeysFill.Flag(probe, "identity");
+            if (pw == 0 && otp == 0 && !forms)
             {
                 if (attempt == 0) { await Task.Delay(1500); if (t.Url == url && t.Core == c) await CheckKeys(t, c, 1); }
                 return;
             }
-            var items = await Task.Run(() => KeysLink.Match(url));
-            if (t.Url != url || t.Core != c) return;
-            if (items.Count == 0) { var state = await Task.Run(() => KeysLink.State()); t.KeysLocked = state == "locked"; }
-            t.KeysItems = items;
+            if (pw > 0 || otp > 0)
+            {
+                var items = await Task.Run(() => KeysLink.Match(url));
+                if (t.Url != url || t.Core != c) return;
+                if (items.Count == 0) { var state = await Task.Run(() => KeysLink.State()); t.KeysLocked = state == "locked"; }
+                t.KeysItems = pw > 0 ? items : new List<KeysItem>();
+                t.KeysTotp = items.Where(i => i.Totp).ToList();
+            }
+            await CheckKeys123(t, c, url, probe);
             if (t == Active) UpdateBar();
         }
 
@@ -711,10 +718,10 @@ namespace HallowBrowser
             lockIcon.Data = Icons.Get(t.Internal ? "gear" : secure ? "lock" : Omni.IsWeb(t.Url) ? "lock-open" : "magnifying-glass");
             lockIcon.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, secure ? "Green" : Omni.IsWeb(t.Url) && u != null && u.Scheme == "http" ? "Amber" : "Muted");
             var pkShow = PasskeyKeyShows(t);   // 1.15: passkey autofill
-            var keyShow = (S.KeysOn && ((t.KeysItems != null && t.KeysItems.Count > 0) || t.KeysLocked)) || pkShow;
+            var keyShow = (S.KeysOn && (KeysAnything(t) || t.KeysLocked)) || pkShow;   // 1.23: also 2FA codes, cards, contact info
             keyBtn.Visibility = keyShow ? Visibility.Visible : Visibility.Collapsed;
-            keyBtn.Opacity = (t.KeysItems != null && t.KeysItems.Count > 0) || (pkShow && t.PasskeyCond.Items.Count > 0) ? 1 : 0.5;
-            keyBtn.ToolTip = pkShow && t.PasskeyCond.Items.Count > 0 ? "Sign in with a passkey from Hallow Keys (" + t.PasskeyCond.Items.Count + ")" : t.KeysLocked || pkShow ? "Hallow Keys is locked" : "Fill a login from Hallow Keys (" + (t.KeysItems == null ? 0 : t.KeysItems.Count) + ")";
+            keyBtn.Opacity = KeysAnything(t) || (pkShow && t.PasskeyCond.Items.Count > 0) ? 1 : 0.5;
+            keyBtn.ToolTip = pkShow && t.PasskeyCond.Items.Count > 0 ? "Sign in with a passkey from Hallow Keys (" + t.PasskeyCond.Items.Count + ")" : t.KeysLocked || pkShow ? "Hallow Keys is locked" : t.KeysItems != null && t.KeysItems.Count > 0 ? "Fill a login from Hallow Keys (" + t.KeysItems.Count + ")" : "Fill from Hallow Keys";
             UpdatePasskeyPrompt();
             ((System.Windows.Shapes.Path)keyBtn.Content).SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "AccentBrush");
             UpdateBarPower(t); UpdateTranslateButton(t); UpdateBar18(t); UpdateTwitchButton(t); UpdateZoom(); UpdateTitle(); UpdatePageActions(t); UpdateShieldBadge();   // 1.18

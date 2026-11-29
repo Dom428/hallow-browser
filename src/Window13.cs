@@ -653,7 +653,7 @@ namespace HallowBrowser
                 }
             }, false, "folder-open"), Ui.Btn("Sync now", () => { var _ = SyncNow(true); }, false, "arrows-rotate")));
             items.Add(new Border { Height = 10 });
-            var pwBox = new PasswordBox { Width = 220, Height = 28, Padding = new Thickness(6, 4, 6, 4), Margin = new Thickness(0, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center };
+            var pwBox = new PasswordBox { Style = Ui.S("PasswordField"), Width = 220, Height = 28, Padding = new Thickness(6, 4, 6, 4), Margin = new Thickness(0, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center };
             pwBox.SetResourceReference(Control.BackgroundProperty, "FieldBg"); pwBox.SetResourceReference(Control.ForegroundProperty, "Text"); pwBox.SetResourceReference(Control.BorderBrushProperty, "LineDim");
             var pwNote = Ui.Muted(SyncCrypto.LoadPassword() != null ? "A sync password is set on this PC." : "No sync password set on this PC.", 11.5, 6);
             items.Add(Ui.Switch("Encrypt the sync file", "Recommended for cloud folders. A sync password (the same on every PC) -> PBKDF2 -> AES-256-GCM, like Hallow Keys. Without it the file is unreadable. Kept on this PC only, protected by Windows.", S.SyncEncrypt, v => { S.SyncEncrypt = v; S.Save(); refreshWarn(); SyncSoon(2); }));

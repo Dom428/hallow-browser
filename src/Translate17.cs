@@ -375,7 +375,7 @@ namespace HallowBrowser
                 foreach (var w in Program.Windows) if (w.Active != null) w.UpdateTranslateButton(w.Active);
             };
             var libreBox = new TextBox { Style = Ui.S("Field"), Width = 300, Height = 30, Padding = new Thickness(8, 3, 8, 3), VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), Text = S.TranslateLibreUrl ?? "", ToolTip = "Your LibreTranslate server, e.g. http://192.168.1.20:5000" };
-            var keyBox = new PasswordBox { Width = 300, Height = 30, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center };
+            var keyBox = new PasswordBox { Style = Ui.S("PasswordField"), Width = 300, Height = 30, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center };
             keyBox.SetResourceReference(Control.BackgroundProperty, "FieldBg"); keyBox.SetResourceReference(Control.ForegroundProperty, "Text"); keyBox.SetResourceReference(Control.BorderBrushProperty, "LineDim");
             var keyNote = Ui.Muted("", 11.5, 6);
             var libreRow = Ui.Row(libreBox, Ui.Btn("Use this server", () =>

@@ -134,7 +134,7 @@ namespace HallowBrowser.Tests
             {
                 br = Start(exe, run, found, record);
                 var ping = Wait(() => Cmd("ping", 2000), r => r != null && r.StartsWith("ok"), 25000);
-                Ok(ping != null && ping.Contains("\"version\":\"" + Program.Version + "\"") && (Program.Version == "1.20" || Program.Version == "1.21" || Program.Version == "1.22"), "browser answers ping as 1.20 (or later): " + ping);
+                Ok(ping != null && ping.Contains("\"version\":\"" + Program.Version + "\"") && (Program.Version == "1.20" || Program.Version == "1.21" || Program.Version == "1.22" || Program.Version == "1.23"), "browser answers ping as 1.20 (or later): " + ping);
                 Wait(RawTabs, t => t.Count >= 1 && (bool)t[0]["ready"], 30000); Thread.Sleep(1000);
                 Cmd("test-mute 0");
                 Cmd("test-settings HttpsOnly=false");   // the local pages are plain http
@@ -159,7 +159,7 @@ namespace HallowBrowser.Tests
                 var vc = J(Cmd("test-xb-verdict-file " + ClaudeId + " " + Path.Combine(claudeDir, "manifest.json")));
                 var cr = L(vc, "reasons");
                 Ok(D(vc, "level") == 2 && B(vc, "askClaude") && cr.Count >= 3 && cr[0].StartsWith("chrome.debugger") && cr[1].StartsWith("side panel") && cr[2].StartsWith("native messaging"), "Claude in Chrome (hand-written manifest): Use Open in Chrome - debugger, side panel, native messaging (" + string.Join(" | ", cr.Take(3)) + ")");
-                Ok((S(vc, "known") ?? "").Contains("Ask Claude"), "... and it points to Hallow's Ask Claude sidebar");
+                Ok((S(vc, "known") ?? "").Contains("assistant sidebar"), "... and it points to Hallow's own assistant sidebar (1.22.1 wording)");
 
                 // ---- verdicts on hallow://extensions and the store card
                 var ep = J(Cmd("test-xb-extpage"));

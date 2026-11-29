@@ -299,7 +299,7 @@ namespace HallowBrowser
             var sp = new StackPanel { Margin = new Thickness(12, 12, 12, 12) };
             sp.Children.Add(Ui.T("Ask the assistant about anything - or about the page you're on.", 13, true, "Text", 8));
             var m = Ui.Muted("It uses your own Anthropic API key (from the Claude Console, billed to your account). Paste it here:", 12, 8); m.TextWrapping = TextWrapping.Wrap; sp.Children.Add(m);
-            var box = new PasswordBox { Height = 30, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 0, 8), VerticalContentAlignment = VerticalAlignment.Center };
+            var box = new PasswordBox { Style = Ui.S("PasswordField"), Height = 30, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 0, 8), VerticalContentAlignment = VerticalAlignment.Center };
             box.SetResourceReference(Control.BackgroundProperty, "FieldBg"); box.SetResourceReference(Control.ForegroundProperty, "Text"); box.SetResourceReference(Control.BorderBrushProperty, "LineDim");
             System.Windows.Automation.AutomationProperties.SetName(box, "Anthropic API key");
             var msg = Ui.Muted("", 11.5, 6); msg.TextWrapping = TextWrapping.Wrap;
@@ -471,7 +471,7 @@ namespace HallowBrowser
                 }
                 else
                 {
-                    var box = new PasswordBox { Width = 300, Height = 30, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center };
+                    var box = new PasswordBox { Style = Ui.S("PasswordField"), Width = 300, Height = 30, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center };
                     box.SetResourceReference(Control.BackgroundProperty, "FieldBg"); box.SetResourceReference(Control.ForegroundProperty, "Text"); box.SetResourceReference(Control.BorderBrushProperty, "LineDim");
                     System.Windows.Automation.AutomationProperties.SetName(box, "Anthropic API key");
                     var note = Ui.Muted("Your key from the Claude Console (starts with sk-ant-). Stored encrypted in the profile folder - never synced, exported or logged.", 11.5, 6); note.TextWrapping = TextWrapping.Wrap;

@@ -20,7 +20,7 @@ using System.Web.Script.Serialization;
 
 namespace HallowBrowser
 {
-    public class KeysItem { public string Id, Title, Username; }
+    public class KeysItem { public string Id, Title, Username; public bool Totp; }   // 1.23: Totp = this login has a 2FA code
 
     public static partial class KeysLink
     {
@@ -83,7 +83,7 @@ namespace HallowBrowser
             foreach (var o in (items as System.Collections.IEnumerable) ?? new object[0])
             {
                 var d = o as Dictionary<string, object>; if (d == null) continue;
-                list.Add(new KeysItem { Id = S(d, "id"), Title = S(d, "title"), Username = S(d, "username") });
+                list.Add(new KeysItem { Id = S(d, "id"), Title = S(d, "title"), Username = S(d, "username"), Totp = B(d, "totp") });
             }
             return list;
         }
@@ -102,7 +102,7 @@ namespace HallowBrowser
 
         // asks Keys for one login (only for the pinned origin, only after the click) and fills it into the page.
         // run: executes a script in the tab's top frame and returns its JSON result. Returns a short message for the user.
-        public static async Task<string> Fill(KeysItem item, bool clicked, string pinnedOrigin, Func<string> currentUrl, bool keysOn, Func<string, Task<string>> run)
+        public static async Task<string> Fill(KeysItem item, bool clicked, string pinnedOrigin, Func<string> currentUrl, bool keysOn, Func<string, Task<string>> run, Action totpLater = null)
         {
             var why = WhyNotFill(clicked, pinnedOrigin, currentUrl(), keysOn);
             if (why != null) return "Not filled: " + why + ".";
@@ -114,10 +114,27 @@ namespace HallowBrowser
             why = WhyNotFill(clicked, pinnedOrigin, currentUrl(), keysOn);
             if (why != null) { r.Clear(); return "Not filled: " + why + "."; }
             var script = FillScript(pinnedOrigin, S(r, "username"), S(r, "password"));
+            var totp = S(r, "totp"); var submit = B(r, "submit");   // 1.23: the login's 2FA code (if it has one) and Instant login (Keys' own decision)
             r.Clear();
             string res; try { res = await run(script); } catch { res = null; } finally { script = null; }
-            if (res == null) return "The page didn't let Hallow Browser fill it.";
-            if (res.Contains("filled")) return "Filled " + (item.Username.Length > 0 ? item.Username : item.Title) + ".";
+            if (res == null) { totp = null; return "The page didn't let Hallow Browser fill it."; }
+            if (res.Contains("filled"))
+            {
+                var done = "Filled " + (item.Username.Length > 0 ? item.Username : item.Title);
+                if (totp.Length > 0)
+                {
+                    // a 2FA box on this same page gets the code now; otherwise it goes into the next page of the same site (within 2 minutes)
+                    var tr = await KeysFill.Run(run, pinnedOrigin, "totp", new Dictionary<string, object> { { "totp", totp } }); totp = null;
+                    if (KeysFill.Int(tr, "filled") > 0) done += " and the 2FA code"; else if (totpLater != null) totpLater();
+                }
+                if (submit && KeysFill.InstantOk(true, pinnedOrigin, currentUrl()))
+                {
+                    var ir = await KeysFill.Run(run, pinnedOrigin, "instant", null);
+                    if (KeysFill.Flag(ir, "submitted")) return done + " and signed in (Instant login).";
+                }
+                return done + ".";
+            }
+            totp = null;
             if (res.Contains("origin")) return "Not filled: the page changed to another site.";
             return "No login form found on this page.";
         }

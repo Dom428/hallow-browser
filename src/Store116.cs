@@ -121,15 +121,23 @@ namespace HallowBrowser
         {
             var sp = new StackPanel();
             sp.Children.Add(Ui.Label("Add from Chrome Web Store"));
-            sp.Children.Add(Ui.Muted("Paste the extension's store link (chromewebstore.google.com/detail/...) or its 32-letter ID - or open the extension's page in the store and click \"Add to Hallow Browser\". The browser fetches it from Google's update server only when you do, checks its signature and ID, and shows what it asks for before adding it.", 12, 6));
-            var box = new TextBox { MinWidth = 420, Padding = new Thickness(8, 5, 8, 5) }; box.SetResourceReference(Control.BackgroundProperty, "FieldBg"); box.SetResourceReference(Control.ForegroundProperty, "Text");
+            sp.Children.Add(Ui.Muted("Paste the extension's store link or its 32-letter ID - or click \"Add to Hallow Browser\" on its store page. You see what it asks for before it's added.", 12, 8));
+            // 1.23: the themed field (rounded, Field brush, focus ring) with a placeholder; the Add button sits level with it
+            var box = new TextBox { Style = Ui.S("Field"), MinWidth = 420, Height = 32, VerticalContentAlignment = VerticalAlignment.Center, Tag = "Paste a store link or extension ID" };
             Action go = () => { var id = WebStore.IdFrom(box.Text); if (id == null) { Toast("That isn't a Chrome Web Store link or extension ID.", 5); return; } box.Text = ""; var _ = AddFromStore(id, false); };
             box.KeyDown += (a, b) => { if (b.Key == System.Windows.Input.Key.Enter) go(); };
             AutomationName(box, "Chrome Web Store link or extension ID");
-            sp.Children.Add(Ui.Row(box, Ui.Btn("Add", go, true, "plus", "Fetch it from the Chrome Web Store and check it")));
-            sp.Children.Add(Ui.Switch("Check store extensions for updates once a day", "Asks Google's update server about your store extensions only (their IDs and versions). A newer version is shown here for your OK, with what it asks for.", S.StoreUpdates, on => { S.StoreUpdates = on; S.Save(); }));
-            sp.Children.Add(Ui.Row(Ui.Btn("Check for updates now", () => { var _ = CheckStoreUpdates(false); }, false, "rotate")));
-            sp.Children.Add(Ui.Muted("What extensions can't do in Hallow Browser: talk to desktop apps (native messaging - password managers that need their desktop app won't connect), Google sign-in for extensions (chrome.identity), control pages through chrome.debugger, manage other extensions, and permission prompts for optional permissions. Side panels open in Hallow's sidebar instead (Hallow's bridge). They don't run in private windows, and store sync of their settings isn't there. Each extension below says whether it works fully, works with Hallow's bridge, or is better used in Chrome (\"Open in Chrome\").", 11.5, 6));
+            var add = Ui.Btn("Add", go, true, "plus", "Fetch it from the Chrome Web Store and check it"); add.VerticalAlignment = VerticalAlignment.Center; add.Height = 32; add.Margin = new Thickness(8, 0, 0, 0);
+            var addRow = Ui.Row(box, add); addRow.Margin = new Thickness(0, 0, 0, 12); sp.Children.Add(addRow);
+            sp.Children.Add(Ui.Switch("Check store extensions for updates once a day", "Only your store extensions' IDs and versions are sent. A newer version waits here for your OK.", S.StoreUpdates, on => { S.StoreUpdates = on; S.Save(); }));
+            sp.Children.Add(Ui.Row(Ui.Btn("Check for updates now", () => { var _ = CheckStoreUpdates(false); }, false, "arrows-rotate")));   // 1.23: an icon that exists ("rotate" didn't)
+            sp.Children.Add(Quiet.More("What works and what doesn't",
+                "The browser fetches an extension from Google's update server only when you ask, and checks its signature and ID before showing what it asks for.",
+                "Extensions can't talk to desktop apps (native messaging - password managers that need their desktop app won't connect).",
+                "No Google sign-in for extensions (chrome.identity), no control of pages through chrome.debugger, no managing other extensions, and no permission prompts for optional permissions.",
+                "Side panels open in Hallow's sidebar instead (Hallow's bridge).",
+                "Extensions don't run in private windows, and store sync of their settings isn't there.",
+                "Each extension below says whether it works fully, works with Hallow's bridge, or is better used in Chrome (\"Open in Chrome\")."));
             return Ui.Card(sp);
         }
         static void AutomationName(FrameworkElement e, string n) { System.Windows.Automation.AutomationProperties.SetName(e, n); }

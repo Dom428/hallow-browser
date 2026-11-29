@@ -46,6 +46,17 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.23: 2FA codes, cards and contact info from Hallow Keys
+
+The key in the address bar now does more than logins - all through the same direct channel to Hallow Keys (no extension needed), and only when you pick something:
+
+- **2FA codes.** Fill a login that has a 2FA key and its code goes into the site's 2FA box on the next page by itself (same site, within 2 minutes, like the Keys extension). Or pick **Fill 2FA code** in the key menu any time. No 2FA box on the page? The code is copied instead and cleared from the clipboard after 30 seconds.
+- **Cards.** On https checkout pages the key (and a small "Fill a card from Hallow Keys" chip under the card box) offers your cards. One click fills the number, name and expiry; the security code only on a second, separate click (**Fill the security code**). Never on http pages, never into another site's frame.
+- **Contact info.** Name, email, phone and address boxes are filled from the Identity item you pick - only when you pick it.
+- **Instant login.** If Hallow Keys has Instant login on for that login, the sign-in form is sent too - only on https, on the login's own site, in the page itself (not a frame) and only when the page has exactly one password box.
+- Hallow Keys' **Autofill and autosave** switches are respected: whatever Keys has turned off isn't offered, and the key menu says so.
+- **Settings > Extensions** tidied up: the store link box has the proper rounded field with a hint, the Add button sits level with it, "Check for updates now" has its icon back, and the details are behind a quiet **What works and what doesn't**. Every password box in the browser now has the same rounded field look.
+
 ## What's new in 1.22.2: full version numbers
 
 Update prompts show the full version number (e.g. v1.4.1).

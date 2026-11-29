@@ -16,7 +16,7 @@ using Microsoft.Web.WebView2.Wpf;
 
 namespace HallowBrowser
 {
-    public static class Panels
+    public static partial class Panels
     {
         static Popup open;
         static Popup Show(UIElement target, UIElement child, double width)
@@ -110,15 +110,15 @@ namespace HallowBrowser
 
         // ---------------------------------------------------------------- Hallow Keys (the key in the address bar)
         public static KeysFlyoutState LastKeys;
-        public class KeysFlyoutState { public Tab Tab; public string Origin; public List<KeysItem> Items; public Popup Popup; }
+        public class KeysFlyoutState { public Tab Tab; public string Origin; public List<KeysItem> Items; public Popup Popup; public StackPanel Panel; }
         // the click on the key: the page's origin is pinned now
         public static KeysFlyoutState Keys(BrowserWindow w, UIElement at)
         {
             var t = w.Active; if (t == null) return null;
             var st = new KeysFlyoutState { Tab = t, Origin = Omni.Origin(t.Url), Items = t.KeysItems ?? new List<KeysItem>() };
-            var sp = new StackPanel(); sp.Children.Add(Head("Hallow Keys"));
+            var sp = new StackPanel(); sp.Children.Add(Head("Hallow Keys")); st.Panel = sp;
             var pkRows = w.PasskeyFlyoutRows(t, () => st.Popup);   // 1.15: passkey autofill
-            if ((t.KeysLocked || st.Items.Count == 0) && (pkRows.Count == 0 || t.KeysLocked))
+            if ((t.KeysLocked || (st.Items.Count == 0 && !w.KeysAnything(t))) && (pkRows.Count == 0 || t.KeysLocked))
             {
                 var m = Ui.Muted(t.KeysLocked ? "Hallow Keys is locked. Unlock it, then click the key again." : "No logins for this site.", 12); m.Margin = new Thickness(12, 0, 12, 8); sp.Children.Add(m);
             }
@@ -129,8 +129,9 @@ namespace HallowBrowser
                 row.Click += async (a, b) => { st.Popup.IsOpen = false; var msg = await Pick(w, st, item); w.Toast(msg, 4); };
                 sp.Children.Add(row);
             }
+            if (!t.KeysLocked) KeysMenu123(w, st, sp);   // 1.23: the security code, 2FA codes, cards, contact info
             foreach (var pr in pkRows) sp.Children.Add(pr);
-            var note = Ui.Muted("Fills only on " + (st.Origin ?? "this page") + ", only when you pick a login.", 10.5); note.Margin = new Thickness(12, 6, 12, 6); sp.Children.Add(note);
+            var note = Ui.Muted("Fills only on " + (st.Origin ?? "this page") + ", only when you pick something.", 10.5); note.Margin = new Thickness(12, 6, 12, 6); sp.Children.Add(note);
             st.Popup = at != null && PresentationSource.FromVisual(at) != null ? Show(at, sp, 340) : null;
             LastKeys = st;
             return st;
@@ -138,9 +139,10 @@ namespace HallowBrowser
         // the click on a login
         public static Task<string> Pick(BrowserWindow w, KeysFlyoutState st, KeysItem item)
         {
-            var t = st.Tab;
+            var t = st.Tab; t.TotpNext = null;   // 1.23: a new fill replaces a code that was waiting
             return KeysLink.Fill(item, true, st.Origin, () => t.Core != null ? t.Core.Source : t.Url, w.S.KeysOn,
-                script => t.Core == null ? Task.FromResult<string>(null) : t.Core.ExecuteScriptAsync(script));
+                script => t.Core == null ? Task.FromResult<string>(null) : t.Core.ExecuteScriptAsync(script),
+                () => { var u = t.Core != null ? t.Core.Source : t.Url; t.TotpNext = new TotpNext { Id = item.Id, Url = u, Title = item.Username.Length > 0 ? item.Username : item.Title, Until = DateTime.Now.AddSeconds(KeysFill.TotpSeconds) }; });   // 1.23: its 2FA code goes into the next page
         }
 
         // ---------------------------------------------------------------- Hallow Shield: its own popup in a small window under the button

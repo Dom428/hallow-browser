@@ -22,6 +22,13 @@ namespace HallowBrowser
         public ImageSource Favicon;
         public List<KeysItem> KeysItems;      // Hallow Keys logins for this page (titles/usernames only)
         public bool KeysLocked;
+        // 1.23: 2FA codes, cards and contact info from Hallow Keys (titles and hints only - never a number, code or address)
+        public List<KeysItem> KeysTotp;       // logins for this site that have a 2FA code
+        public List<KeysCard> KeysCards;      // cards (https pages with a card form)
+        public List<KeysCard> KeysContacts;   // Identity items (https pages with a contact form)
+        public List<string> KeysOff = new List<string>();   // what Hallow Keys has turned off (its own Autofill and autosave switches)
+        public TotpNext TotpNext;             // after a login with a 2FA code: its code goes into the next page of the same site (2 minutes)
+        public CvcPending CvcPending;         // a card was filled: its security code waits for a second click
         public Stopwatch OpenTimer;           // new-tab speed (perf)
         public string PendingUrl;             // where to go once the WebView is ready
         public string HttpsBlocked;           // 1.4: the http address the "not secure - continue?" page is about (while it shows)

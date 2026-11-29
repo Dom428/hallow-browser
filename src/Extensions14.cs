@@ -226,8 +226,11 @@ namespace HallowBrowser
             extList = new StackPanel(); col.Children.Add(extList);
             col.Children.Add(Ui.Card(new StackPanel { Children = {
                 Ui.Label("Not from the store?"),
-                Ui.Muted("Click \"Load unpacked...\" and pick a folder with manifest.json in it (an extension's source or release zip, unzipped). Load a newer folder the same way to update it - it replaces the old copy and keeps the extension's data.", 12, 6),
-                Ui.Muted("Not everything works: the page engine leaves out some extension APIs (for example native messaging, and permission prompts for optional permissions), and extensions don't run in private windows. Only load extensions you trust - they can read and change the pages you open.", 11.5, 0) } }));
+                Ui.Muted("Click \"Load unpacked...\" and pick a folder with manifest.json in it. Only load extensions you trust - they can read and change the pages you open.", 12, 6),
+                Quiet.More("What works and what doesn't",
+                    "Pick an extension's source folder or its release zip, unzipped.",
+                    "Load a newer folder the same way to update it - it replaces the old copy and keeps the extension's data.",
+                    "Not everything works: the page engine leaves out some extension APIs (for example native messaging, and permission prompts for optional permissions), and extensions don't run in private windows.") } }));
             RefreshExtList();
             var sv = new ScrollViewer { Content = col, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
             sv.SetResourceReference(Control.BackgroundProperty, "Bg");

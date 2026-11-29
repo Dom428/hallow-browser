@@ -1,0 +1,242 @@
+// Hallow Browser 1.23 - filling 2FA codes, cards and contact info from Hallow Keys (the same field rules as the Hallow Keys extension).
+// The browser runs this ONLY in a tab's top frame, ONLY after you picked something in its own key menu (or, for a 2FA code, right
+// after you filled a login that has one, on the next page of the same site within 2 minutes). Each run is a fresh copy with the
+// values for that one call; nothing stays in the page. HK_ORIGIN / HK_ACTION / HK_DATA are put in by the browser.
+(function (HK_ORIGIN, HK_ACTION, HK_DATA) {
+  'use strict';
+  try {
+    if (window.top !== window || location.origin !== HK_ORIGIN) return JSON.stringify({ r: 'origin' });
+    const secure = location.protocol === 'https:';
+    function visible(el) {
+      if (!el || el.disabled || el.readOnly) return false;
+      if (el.type === 'hidden') return false;
+      const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false;
+      for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+        const s = getComputedStyle(e);
+        if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse' || parseFloat(s.opacity) < 0.1) return false;
+      }
+      return true;
+    }
+    const typeOf = c => (c.getAttribute('type') || '').toLowerCase();
+    const userTypes = ['text', 'email', 'tel', ''];
+    function labelText(el) {
+      let t = '';
+      try { if (el.id) { const l = document.querySelector('label[for="' + CSS.escape(el.id) + '"]'); if (l) t += ' ' + l.textContent; } } catch (e) { }
+      const p = el.closest && el.closest('label'); if (p) t += ' ' + p.textContent;
+      const lb = el.getAttribute('aria-labelledby'); if (lb) lb.split(/\s+/).forEach(id => { const x = document.getElementById(id); if (x) t += ' ' + x.textContent; });
+      return t;
+    }
+    function desc(el) { return [el.getAttribute('name'), el.id, el.getAttribute('placeholder'), el.getAttribute('aria-label'), el.getAttribute('data-testid'), labelText(el)].join(' ').toLowerCase().replace(/\s+/g, ' '); }
+    function ac(el) { return (el.getAttribute('autocomplete') || '').toLowerCase().split(/\s+/).filter(t => t && !/^section-/.test(t) && !['shipping', 'billing', 'home', 'work', 'mobile', 'fax', 'pager', 'on'].includes(t)); }
+    const passwords = () => [...document.querySelectorAll('input[type=password]')].filter(visible);
+    function loginUsers() {
+      const all = [...document.querySelectorAll('input')]; const set = new Set();
+      for (const p of passwords()) {
+        const scope = p.form ? [...p.form.querySelectorAll('input')] : all; const i = scope.indexOf(p);
+        for (let j = i - 1; j >= 0; j--) { const c = scope[j]; if (userTypes.includes(typeOf(c)) && visible(c) && !cardField(c)) { set.add(c); break; } if (c.type === 'password') break; }
+        set.add(p);
+      }
+      return set;
+    }
+    // ---- 2FA code boxes
+    const otpRe = /one.?time|\botp|totp|2fa|mfa|two.?factor|verification.?code|verify.?code|auth\w*.?code|passcode|sms.?code|login.?code/i;
+    function otpFields() {
+      const login = loginUsers();
+      const vis = [...document.querySelectorAll('input')].filter(i => ['text', 'tel', 'number', ''].includes(typeOf(i)) && !login.has(i) && !cardField(i) && visible(i));
+      const one = vis.find(i => ac(i).includes('one-time-code') && i.maxLength !== 1);
+      if (one) return [one];
+      const groups = new Map();
+      for (const i of vis.filter(x => x.maxLength === 1)) { const k = i.form || (i.parentElement && i.parentElement.parentElement) || document.body; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); }
+      for (const g of groups.values()) if (g.length >= 4 && g.length <= 8) return g;
+      const named = vis.find(i => i.maxLength !== 1 && otpRe.test([i.name, i.id, i.placeholder, i.getAttribute('aria-label') || '', i.getAttribute('autocomplete') || ''].join(' ')));
+      return named ? [named] : [];
+    }
+    // ---- cards
+    const rx = {
+      cvc: /\b(cvc2?|cvv2?|csc|cid|cvn)\b|security.?(code|number)|card.?(code|verification)|verification.?(value|number)/,
+      number: /card.?(number|no\b|num)|\bcc.?(number|num|no)\b|ccnum|cardnumber|credit.?card.?(number|no)?$|kartennummer|num[eé]ro.?(de.?)?carte|\bpan\b/,
+      name: /card.?holder|name.?on.?(the.?)?card|\bcc.?name|holder.?name|card.?name|cardholder|nombre.?(del.?)?titular/,
+      month: /exp\w*.?(month|mon|mm)\b|(card|cc).?(month|mm)\b|exp.?m\b|\bmm\b|\bmonth\b/,
+      year: /exp\w*.?(year|yr|yy)|(card|cc).?(year|yy)|exp.?y\b|\byy(yy)?\b|\byear\b/,
+      exp: /expir|exp.?date|\bexp\b|mm.?\/?.?yy|valid.?(thru|through|until|to)|cc.?exp|card.?exp|ablauf/
+    };
+    function looksMonthSelect(el) { if (el.tagName !== 'SELECT') return false; const o = [...el.options].map(x => (x.value + ' ' + x.text).toLowerCase()); return o.length >= 12 && o.length <= 14 && o.filter(t => /\b(0?[1-9]|1[0-2])\b|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec/.test(t)).length >= 12; }
+    function looksYearSelect(el) { if (el.tagName !== 'SELECT') return false; const y = new Date().getFullYear(); return [...el.options].filter(x => { const n = parseInt(x.value || x.text, 10); return (n >= y - 1 && n <= y + 25) || (n >= (y % 100) - 1 && n <= (y % 100) + 25 && /^\d{2}$/.test((x.value || x.text).trim())); }).length >= 4; }
+    function cardField(el) {
+      if (!el || !el.tagName) return null;
+      const t = typeOf(el); if (el.tagName === 'INPUT' && !['text', 'tel', 'number', 'password', ''].includes(t)) return null;
+      const a = ac(el);
+      if (a.includes('cc-number')) return 'number'; if (a.includes('cc-csc')) return 'cvc'; if (a.includes('cc-exp')) return 'exp';
+      if (a.includes('cc-exp-month')) return 'month'; if (a.includes('cc-exp-year')) return 'year';
+      if (a.includes('cc-name') || a.includes('cc-given-name') || a.includes('cc-family-name')) return 'name';
+      if (a.some(x => ['username', 'current-password', 'new-password', 'email', 'one-time-code', 'name', 'given-name', 'family-name', 'tel', 'postal-code'].includes(x))) return null;
+      const d = desc(el); if (!d.trim()) return null;
+      if (rx.cvc.test(d)) return 'cvc';
+      if (rx.number.test(d)) return 'number';
+      if (rx.name.test(d)) return 'name';
+      if (/(exp|valid|card|cc)/.test(d) || el.tagName === 'SELECT') {
+        if (rx.month.test(d) && !rx.year.test(d)) return 'month';
+        if (rx.year.test(d) && !rx.month.test(d)) return 'year';
+      }
+      if (rx.exp.test(d)) return 'exp';
+      if (looksMonthSelect(el) && /exp|card|cc|month/.test(d)) return 'month';
+      if (looksYearSelect(el) && /exp|card|cc|year/.test(d)) return 'year';
+      return null;
+    }
+    function cardForm() {
+      const nums = [...document.querySelectorAll('input')].filter(i => visible(i) && cardField(i) === 'number');
+      if (!nums.length) return null;
+      const all = [...(nums[0].form || document).querySelectorAll('input,select')].filter(visible);
+      const f = { number: [], name: [], exp: [], month: [], year: [], cvc: [] };
+      for (const el of all) { const k = cardField(el); if (k) f[k].push(el); }
+      return f.number.length ? f : null;
+    }
+    // ---- contact info (addresses / identities)
+    const idRx = [
+      ['email', /e.?mail/], ['tel', /phone|\btel\b|mobile|telefon/],
+      ['given', /first.?name|\bfname\b|given|forename|vorname|pr[eé]nom/], ['family', /last.?name|\blname\b|surname|family.?name|nachname/],
+      ['address2', /address.?(line)?.?2\b|addr.?2|apartment|suite|\bapt\b|address2|street2/], ['address1', /address.?(line)?.?1\b|addr.?1|street|address1|stra(ss|ß)e|\baddress\b/],
+      ['city', /\bcity\b|\btown\b|locality|suburb|\bort\b|ville/], ['state', /\bstate\b|province|region|county/],
+      ['postcode', /post.?code|\bzip\b|zip.?code|postal|\bplz\b/], ['country', /country|\bland\b|pays/],
+      ['name', /full.?name|your.?name|^\s*name\b|\bname\s*$|recipient/]
+    ];
+    const idAc = { 'name': 'name', 'given-name': 'given', 'family-name': 'family', 'email': 'email', 'tel': 'tel', 'tel-national': 'tel', 'street-address': 'address', 'address-line1': 'address1', 'address-line2': 'address2', 'address-level2': 'city', 'address-level1': 'state', 'postal-code': 'postcode', 'country': 'country', 'country-name': 'country' };
+    function idField(el) {
+      if (!el || !el.tagName) return null;
+      const t = typeOf(el);
+      if (el.tagName === 'INPUT' && !['text', 'email', 'tel', ''].includes(t)) return null;
+      if (cardField(el)) return null;
+      const a = ac(el);
+      for (const x of a) if (idAc[x]) return idAc[x];
+      if (a.some(x => ['username', 'current-password', 'new-password', 'one-time-code', 'off', 'organization'].includes(x))) return null;
+      if (t === 'email') return 'email';
+      if (t === 'tel') return 'tel';
+      const d = desc(el); if (!d.trim()) return null;
+      if (/user|login|company|organi[sz]ation|business|search|coupon|promo|captcha|card|holder/.test(d)) return null;
+      for (const [k, r] of idRx) if (r.test(d)) return el.tagName === 'TEXTAREA' && (k === 'address1') ? 'address' : k;
+      return null;
+    }
+    function idForm() {
+      const login = loginUsers();
+      const all = [...document.querySelectorAll('input,select,textarea')].filter(el => visible(el) && !login.has(el));
+      const f = {}; let kinds = 0;
+      for (const el of all) { const k = idField(el); if (!k) continue; if (!f[k]) { f[k] = []; kinds++; } f[k].push(el); }
+      return kinds >= 2 ? f : null;
+    }
+    // ---- values set the way typing would (frameworks listen for input / change)
+    function setValue(el, v) {
+      if (el.tagName === 'SELECT') { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return; }
+      const proto = Object.getPrototypeOf(el); const d = Object.getOwnPropertyDescriptor(proto, 'value') || Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    function choose(sel, test) { const o = [...sel.options].find(x => !x.disabled && test((x.value || '').trim().toLowerCase(), (x.text || '').trim().toLowerCase())); if (!o) return false; setValue(sel, o.value); return true; }
+    const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+    const countries = { gb: ['united kingdom', 'uk', 'great britain', 'britain', 'england', 'scotland', 'wales', 'northern ireland', 'gbr'], us: ['united states', 'united states of america', 'usa', 'us', 'america'], ca: ['canada', 'can'], au: ['australia', 'aus'], nz: ['new zealand', 'nzl'],
+      ie: ['ireland', 'irl', 'eire'], de: ['germany', 'deutschland', 'deu'], fr: ['france', 'fra'], es: ['spain', 'españa', 'espana', 'esp'], it: ['italy', 'italia', 'ita'], nl: ['netherlands', 'the netherlands', 'holland', 'nederland', 'nld'], be: ['belgium', 'belgique', 'belgië', 'bel'],
+      pt: ['portugal', 'prt'], se: ['sweden', 'sverige', 'swe'], no: ['norway', 'norge', 'nor'], dk: ['denmark', 'danmark', 'dnk'], fi: ['finland', 'suomi', 'fin'], pl: ['poland', 'polska', 'pol'], at: ['austria', 'österreich', 'aut'], ch: ['switzerland', 'schweiz', 'suisse', 'che'] };
+    function countryCode(s) { s = (s || '').trim().toLowerCase().replace(/\./g, ''); if (!s) return null; if (countries[s]) return s; for (const k in countries) if (countries[k].includes(s)) return k; return null; }
+    function chooseCountry(sel, country) { const want = countryCode(country), name = (country || '').trim().toLowerCase(); return choose(sel, (v, t) => (name && (t === name || v === name)) || (want && (countryCode(v) === want || countryCode(t) === want))); }
+
+    function fillTotp(code) {
+      const boxes = otpFields(); if (!boxes.length || !code) return 0;
+      if (boxes.length === 1) { setValue(boxes[0], code); return 1; }
+      for (let i = 0; i < boxes.length && i < code.length; i++) setValue(boxes[i], code[i]);
+      return boxes.length;
+    }
+    function fillCard(c, onlyCvc) {
+      const f = cardForm(); if (!f) return { filled: 0 };
+      let n = 0;
+      if (onlyCvc) { if (c.cvc) for (const el of f.cvc) { setValue(el, c.cvc); n++; } return { filled: n, needCvc: false }; }
+      const digits = (c.number || '').replace(/\D/g, '');
+      if (digits && f.number.length > 1) { let at = 0; for (const el of f.number) { const len = el.maxLength > 0 && el.maxLength < 10 ? el.maxLength : 4; setValue(el, digits.substr(at, len)); at += len; n++; } }
+      else if (digits) { setValue(f.number[0], digits); n++; }
+      if (c.holder) for (const el of f.name) { setValue(el, c.holder); n++; }
+      const mm = c.expMonth, yyyy = c.expYear;
+      if (mm && yyyy) {
+        const yy = yyyy.slice(-2), mi = parseInt(mm, 10);
+        for (const el of f.exp) {
+          if (el.tagName === 'SELECT') { if (choose(el, (v, t) => v.replace(/\s/g, '').includes(mm + '/' + yy) || t.replace(/\s/g, '').includes(mm + '/' + yy))) n++; continue; }
+          const hint = ((el.getAttribute('placeholder') || '') + ' ' + desc(el)).toLowerCase();
+          const v = /yyyy/.test(hint) || (el.maxLength >= 7 && el.maxLength < 10 && !/yy\b/.test(hint)) ? mm + '/' + yyyy : el.maxLength === 4 ? mm + yy : /mm\s?-\s?yy/.test(hint) ? mm + '-' + yy : (/mm \/ yy/.test(hint) ? mm + ' / ' + yy : mm + '/' + yy);
+          setValue(el, v); n++;
+        }
+        for (const el of f.month) {
+          if (el.tagName === 'SELECT') { if (choose(el, (v, t) => parseInt(v, 10) === mi || parseInt(t, 10) === mi || t.startsWith(months[mi - 1]) || v.startsWith(months[mi - 1]))) n++; }
+          else { setValue(el, el.maxLength === 1 ? String(mi) : mm); n++; }
+        }
+        for (const el of f.year) {
+          if (el.tagName === 'SELECT') { if (choose(el, (v, t) => v === yyyy || t === yyyy || v === yy || t === yy || v.endsWith(yyyy))) n++; }
+          else { setValue(el, el.maxLength === 2 || /\byy\b/.test(desc(el) + ' ' + (el.getAttribute('placeholder') || '').toLowerCase()) && !/yyyy/.test((el.getAttribute('placeholder') || '').toLowerCase()) ? yy : yyyy); n++; }
+        }
+      }
+      return { filled: n, needCvc: f.cvc.length > 0 };
+    }
+    function fillIdentity(d) {
+      const f = idForm(); if (!f) return { filled: 0 };
+      let n = 0;
+      const put = (k, v) => { if (!v || !f[k]) return; for (const el of f[k]) { if (el.tagName === 'SELECT') { if (k === 'country' ? chooseCountry(el, v) : choose(el, (a, b) => a === v.toLowerCase() || b === v.toLowerCase())) n++; } else { setValue(el, v); n++; } } };
+      put('given', d.given); put('family', d.family); put('name', d.name); put('email', d.email); put('tel', d.tel);
+      const oneLine = (d.address || '').split('\n').map(x => x.trim()).filter(Boolean).join(', ');
+      if (f.address) for (const el of f.address) { setValue(el, el.tagName === 'TEXTAREA' ? d.address : oneLine); n++; }
+      if (f.address1 && !f.address2) put('address1', oneLine); else { put('address1', d.address1); put('address2', d.address2); }
+      put('city', d.city); put('postcode', d.postcode); put('country', d.country);
+      return { filled: n };
+    }
+    // Instant login (Hallow Keys allowed it for this login on its own https site): send the form - top frame only, and only when the whole
+    // page has exactly one visible password box
+    function instantSubmit() {
+      if (!secure) return false;
+      const pw = passwords(); if (pw.length !== 1) return false; const p = pw[0];
+      const isSubmit = x => visible(x) && (x.tagName === 'BUTTON' ? (x.getAttribute('type') || 'submit').toLowerCase() === 'submit' : (x.type || '').toLowerCase() === 'submit');
+      const f = p.form;
+      if (f) { const b = [...f.querySelectorAll('button,input[type=submit]')].find(isSubmit); try { if (f.requestSubmit) f.requestSubmit(b || undefined); else if (b) b.click(); else f.submit(); return true; } catch (e) { return false; } }
+      const box = p.parentElement; const b = box && [...box.querySelectorAll('button,input[type=submit]')].find(visible);
+      if (b) { b.click(); return true; }
+      return false;
+    }
+    // the small "Hallow Keys" chip under a focused card or contact box: it only opens the browser's own key menu (nothing is filled from the page)
+    function chips(kinds, dark, accent) {
+      if (!/^#[0-9a-f]{6}$/i.test(accent || '')) accent = null;
+      if (window.__hallowKeysChips) { const o = window.__hallowKeysChips; o.kinds = kinds; o.dark = dark; o.accent = accent; return 0; }
+      const st = window.__hallowKeysChips = { kinds: kinds, dark: dark, accent: accent };
+      let host = null;
+      const hide = () => { if (host) { host.remove(); host = null; } };
+      const show = (el, kind) => {
+        hide(); host = document.createElement('div'); host.setAttribute('data-hallow-keys', 'chip');
+        const r = el.getBoundingClientRect();
+        host.style.cssText = 'position:fixed;z-index:2147483647;left:' + Math.max(0, r.left) + 'px;top:' + (r.bottom + 4) + 'px;';
+        const sh = host.attachShadow({ mode: 'closed' });
+        const dark = st.dark;
+        const bg = dark ? '#1d2027' : '#ffffff', fg = dark ? '#e8eaf0' : '#1d2027', line = dark ? '#343946' : '#d7dbe3', acc = st.accent || (dark ? '#f08a3c' : '#c05a10');
+        sh.innerHTML = '<style>button{all:initial;display:flex;align-items:center;gap:8px;font:600 12.5px "Segoe UI",system-ui,sans-serif;color:' + fg + ';background:' + bg + ';border:1px solid ' + line + ';border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18)}button:hover{border-color:' + acc + '}button:focus-visible{outline:2px solid ' + acc + ';outline-offset:1px}i{width:8px;height:8px;border-radius:4px;background:' + acc + '}</style>' +
+          '<button type="button" title="Opens Hallow Browser\'s key menu"><i></i>' + (kind === 'card' ? 'Fill a card from Hallow Keys' : 'Fill contact info from Hallow Keys') + '</button>';
+        sh.querySelector('button').addEventListener('mousedown', e => e.preventDefault());
+        sh.querySelector('button').addEventListener('click', e => { if (!e.isTrusted) return; hide(); try { chrome.webview.postMessage('hallow:keychip\t' + kind); } catch (x) { } });
+        document.documentElement.appendChild(host);
+      };
+      const onBox = e => {
+        const el = e.target; if (!el || !el.tagName || el === host) return;
+        const k = st.kinds.indexOf('card') >= 0 && cardField(el) ? 'card' : st.kinds.indexOf('identity') >= 0 && idField(el) && idForm() ? 'identity' : null;
+        if (k && visible(el)) show(el, k); else hide();
+      };
+      document.addEventListener('focusin', onBox, true);
+      document.addEventListener('mousedown', onBox, true);   // a click into a box (also when the window doesn't have the keyboard yet)
+      document.addEventListener('scroll', hide, true);
+      return 1;
+    }
+
+    let out;
+    switch (HK_ACTION) {
+      // what the page has (no values): password boxes, a 2FA box, a card form (https only), a contact form (https only)
+      case 'probe': { const cf = secure ? cardForm() : null; out = { r: 'ok', pw: passwords().length, otp: otpFields().length, card: !!cf, cvc: !!(cf && cf.cvc.length), identity: secure && !!idForm() }; break; }
+      case 'totp': out = { r: 'ok', filled: fillTotp(HK_DATA.totp) }; break;
+      case 'card': out = secure ? Object.assign({ r: 'ok' }, fillCard(HK_DATA, HK_DATA.onlyCvc === true)) : { r: 'http' }; break;
+      case 'identity': out = secure ? Object.assign({ r: 'ok' }, fillIdentity(HK_DATA)) : { r: 'http' }; break;
+      case 'instant': out = { r: 'ok', submitted: instantSubmit() }; break;
+      case 'chips': out = { r: 'ok', on: chips(HK_DATA.kinds || [], HK_DATA.dark === true, HK_DATA.accent) }; break;
+      default: out = { r: 'unknown' };
+    }
+    HK_DATA = null;
+    return JSON.stringify(out);
+  } catch (e) { HK_DATA = null; return JSON.stringify({ r: 'error' }); }
+})

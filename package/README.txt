@@ -9,6 +9,14 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.23 - 2FA CODES, CARDS AND CONTACT INFO FROM HALLOW KEYS
+- 2FA codes: after filling a login with a 2FA key, its code goes into the next page's 2FA box (same site, 2 minutes);
+  or "Fill 2FA code" in the key menu. No 2FA box? The code is copied and cleared after 30 seconds.
+- Cards on https checkout pages: number, name and expiry on one click, the security code only on a second click.
+- Contact info from the Identity item you pick. Instant login when Hallow Keys allows it.
+- Hallow Keys' own Autofill and autosave switches are respected.
+- Settings > Extensions tidied up (a proper store link box, the update icon, details behind "What works and what doesn't").
+
 WHAT'S NEW IN 1.22.2
 - Update prompts show the full version number (e.g. v1.4.1).
 
