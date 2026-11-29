@@ -374,7 +374,7 @@ namespace HallowBrowser
         public UIElement[] CastSettings()
         {
             var items = new List<UIElement>();
-            items.Add(Ui.Muted("Casting isn't available in Hallow Browser: the page engine (Microsoft's WebView2) has Chromium's Presentation API but nothing behind it - it never finds a Chromecast or TV (measured: \"No screens found\") and has no Cast dialog.", 12, 8));
+            items.Add(Ui.Muted("Casting isn't available in Hallow Browser: the page engine has a Presentation API but nothing behind it - it never finds a Chromecast or TV (measured: \"No screens found\") and has no Cast dialog.", 12, 8));
             items.Add(Ui.Muted("What works instead: \"Open in Edge to cast\" (the menu, Ctrl+K or the button below) opens the current tab in Microsoft Edge, which comes with Windows - then Edge's menu > More tools > Cast media to device. Your Hallow sign-ins aren't in Edge, so you may have to sign in there.", 11.5, 8));
             items.Add(Ui.Row(Ui.Btn("Open this tab in Edge to cast", () => OpenInEdgeToCast(Tabs.Where(x => Omni.IsWeb(x.Url)).OrderByDescending(x => x.LastActive).FirstOrDefault()), false, "tv")));
             return items.ToArray();

@@ -19,15 +19,15 @@ using Microsoft.Web.WebView2.Core;
 
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
-[assembly: AssemblyDescription("A fast Chromium browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.22.0.0")]
-[assembly: AssemblyFileVersion("1.22.0.0")]
+[assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
+[assembly: AssemblyVersion("1.22.1.0")]
+[assembly: AssemblyFileVersion("1.22.1.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.22";
+        public const string Version = "1.22.1";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -269,8 +269,9 @@ namespace HallowBrowser
             var win = new Window { Title = "Hallow Browser", Width = 520, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterScreen, ResizeMode = ResizeMode.NoResize, Icon = Ui.AppIcon() };
             win.SetResourceReference(Window.BackgroundProperty, "Panel"); win.SetResourceReference(Window.ForegroundProperty, "Text"); Ui.DarkTitle(win);
             var sp = new StackPanel { Margin = new Thickness(24) };
-            sp.Children.Add(Ui.T("Hallow Browser needs Microsoft Edge WebView2", 17, true, null, 8));
-            sp.Children.Add(Ui.Muted("Hallow Browser shows pages with Microsoft's WebView2 runtime, which comes with Windows 11 - but it isn't on this PC. Hallow Browser never downloads it by itself: get the \"Evergreen Bootstrapper\" or \"Evergreen Standalone Installer\" from Microsoft's page, run it, then start Hallow Browser again.", 12.5, 16));
+            sp.Children.Add(Ui.T("Hallow Browser needs its page engine", 17, true, null, 8));
+            sp.Children.Add(Ui.Muted("Hallow Browser shows pages with a page engine that comes with Windows 11 - but it isn't on this PC. Hallow Browser never downloads it by itself: get the \"Evergreen Bootstrapper\" or \"Evergreen Standalone Installer\" from Microsoft's page, run it, then start Hallow Browser again.", 12.5, 8));
+            sp.Children.Add(Ui.Muted("Details: the Microsoft Edge WebView2 Runtime isn't installed.", 11, 16));
             sp.Children.Add(Ui.Row(Ui.Btn("Open Microsoft's WebView2 page", () => { try { Process.Start(Engine.RuntimePage); } catch { } }, true, "up-right-from-square"), Ui.Btn("Close", win.Close)));
             win.Content = sp; app.Run(win);
         }
@@ -427,7 +428,7 @@ namespace HallowBrowser
                     shotW("share-clean-link" + wsfx, width, w => w.SnapExtras("share-clean"));
                     shotW("ask-claude" + wsfx, width, w => w.SnapAi());
                     s.AiOn = false; AiKey.SnapHas = null;
-                    foreach (var q in new[] { Tuple.Create("settings-privacy-119", "cookie banners"), Tuple.Create("settings-ask-claude", "Ask Claude") })
+                    foreach (var q in new[] { Tuple.Create("settings-privacy-119", "cookie banners"), Tuple.Create("settings-ask-claude", "Assistant") })
                     {
                         if (q.Item1 == "settings-ask-claude") { s.AiOn = true; AiKey.SnapHas = true; }
                         var sw = new BrowserWindow(s, true) { Width = width, Height = 800 }; sw.SnapFill("news", false, false); sw.SettingsQuery = q.Item2;
@@ -435,6 +436,14 @@ namespace HallowBrowser
                         Snap.Save(sw, Path.Combine(dir, q.Item1 + wsfx + sfx + ".png"), width, 800); sw.Close();
                         s.AiOn = false; AiKey.SnapHas = null;
                     }
+                }
+                // 1.22.1: Settings > Advanced > About, with what powers the browser - at 1280 and 900 px
+                foreach (var width in new[] { 1280.0, 900.0 })
+                {
+                    s.VerticalTabs = false; s.VTabsCollapsed = false;
+                    var aw = new BrowserWindow(s, true) { Width = width, Height = 1100 }; aw.SnapFill("news", false, false); aw.SettingsQuery = "Advanced";
+                    aw.ContentGrid.Children.Add(Panels.SettingsPage(aw));
+                    Snap.Save(aw, Path.Combine(dir, "settings-about" + (width < 1000 ? "-900" : "") + sfx + ".png"), width, 1100); aw.Close();
                 }
                 // 1.20: the extension bridge - an extension's side panel in the sidebar (and one with the gap note), the verdicts on
                 // hallow://extensions and the store card, Open in Chrome in the tab's menu, the private-window question, the pinned

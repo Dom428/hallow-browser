@@ -203,7 +203,7 @@ namespace HallowBrowser
         {
             if (snap) return;
             try { await (Engine.Starting ?? Engine.Create(S)); }
-            catch (Exception e) { Toast("The page engine (Microsoft Edge WebView2) didn't start: " + e.Message, 15); return; }
+            catch (Exception e) { Toast("The page engine didn't start. Details: WebView2: " + e.Message, 15); return; }
             if (Private) await PrivateShieldAsync();
             else LoadSpaces();
             if (moved != null) Adopt(moved, 0);
@@ -319,7 +319,7 @@ namespace HallowBrowser
             if (folder == null) { ShieldState = "missing"; ShieldNote = "Hallow Shield's files are missing - reinstall Hallow Browser."; return; }
             if (privateRules == null) privateRules = await Task.Run(() => ShieldHost.LoadRules(folder));
             Fallback = privateRules; ShieldState = "fallback";
-            ShieldNote = "In private windows Shield runs as its network-only fallback (" + privateRules.Count + " block rules; no cosmetic filtering or per-site settings) - WebView2 doesn't run browser extensions in InPrivate profiles.";
+            ShieldNote = "In private windows Shield runs as its network-only fallback (" + privateRules.Count + " block rules; no cosmetic filtering or per-site settings) - the page engine doesn't run extensions in private windows.";
         }
     }
 }

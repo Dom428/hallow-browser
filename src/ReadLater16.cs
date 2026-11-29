@@ -111,7 +111,7 @@ namespace HallowBrowser
             readBtn = NativeButton("book-bookmark", "Reading list - pages you saved for later (Ctrl+Shift+D)", "reading");
             notesBtn = NativeButton("note-sticky", "Notes - a short note for the page you're on", "notes");
             railList.Children.Add(readBtn); railList.Children.Add(notesBtn);
-            aiBtn = w.S.AiOn && !w.Private && !w.AppMode ? NativeButton("comments", "Ask Claude - with your own Anthropic API key; a page is sent only when you click \"Use this page\"", "claude") : null;   // 1.19
+            aiBtn = w.S.AiOn && !w.Private && !w.AppMode ? NativeButton("comments", "Assistant - an AI chat with your own API key; a page is sent only when you click \"Use this page\"", "claude") : null;   // 1.19
             if (aiBtn != null) railList.Children.Add(aiBtn);
             var sep = new Border { Height = 1, Margin = new Thickness(10, 4, 10, 4) }; sep.SetResourceReference(Border.BackgroundProperty, "LineDim"); railList.Children.Add(sep);
             RefreshNativeButtons();
@@ -169,7 +169,7 @@ namespace HallowBrowser
             if (nativeView != null) viewBox.Children.Remove(nativeView);
             nativeView = NativeOpen == "reading" ? ReadingView() : NativeOpen == "claude" ? w.AiView119() : NotesView();   // 1.19: Ask Claude
             viewBox.Children.Add(nativeView);
-            headTitle.Text = NativeOpen == "reading" ? "Reading list" : NativeOpen == "claude" ? "Ask Claude" : "Notes";
+            headTitle.Text = NativeOpen == "reading" ? "Reading list" : NativeOpen == "claude" ? "Assistant" : "Notes";
         }
         bool showAllRead;
         FrameworkElement ReadingView()

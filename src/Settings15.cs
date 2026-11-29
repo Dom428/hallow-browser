@@ -57,11 +57,11 @@ namespace HallowBrowser
         public UIElement[] DownloadSettings()
         {
             var items = new List<UIElement>();
-            items.Add(Ui.Switch("Check downloads with Microsoft Defender", "When a download finishes, Defender scans that one file (its own command-line scanner, at the lowest priority) and the downloads list shows Clean or Threat found. Defender's real-time protection keeps working either way.", S.DownloadScan, on => { S.DownloadScan = on; S.Save(); }));
+            items.Add(Ui.Switch("Check downloads for viruses", "When a download finishes, Windows' built-in protection scans that one file (at the lowest priority) and the downloads list shows Clean or Threat found. Windows' real-time protection keeps working either way.", S.DownloadScan, on => { S.DownloadScan = on; S.Save(); }));
             items.Add(Ui.Switch("Open magnet links in Hallow Torrents", "On by default when Hallow Torrents is installed: a magnet link on a page goes straight to Hallow Torrents, whatever app Windows has for magnet links (like qBittorrent). Off: Windows decides, as before.", !S.MagnetsToWindows, on => { S.MagnetsToWindows = !on; S.Save(); }));
             items.Add(Ui.Muted("While a game runs, downloads together use at most", 12, 6));
             items.Add(Ui.Chips(BrowserSettings.DlLimitChoices.Select(k => new KeyValuePair<int, string>(k, DownloadLimit.Name(k))).ToList(), S.DownloadGameKBps, v => { S.DownloadGameKBps = v; S.Save(); }));
-            items.Add(Ui.Muted("Honestly: WebView2 has no speed setting for downloads (and its network emulation only slows some of them), so the browser pauses and resumes each download many times a second to hold the speed. It works for downloads in Hallow Browser only, not other apps or the game's own updates.", 11.5, 8));
+            items.Add(Ui.Muted("Honestly: the page engine has no speed setting for downloads (and its network emulation only slows some of them), so the browser pauses and resumes each download many times a second to hold the speed. It works for downloads in Hallow Browser only, not other apps or the game's own updates.", 11.5, 8));
             items.Add(Ui.Row(Ui.Btn("All downloads", () => NewTab(Omni.DownloadsUrl, true), false, "download"), Ui.Btn("Open the Downloads folder", () => { try { System.Diagnostics.Process.Start(Engine.Downloads()); } catch { } }, false, "folder-open")));
             return items.ToArray();
         }
@@ -72,7 +72,7 @@ namespace HallowBrowser
             items.Add(Ui.Switch("Tab previews", "Hover a tab to see a small picture of it (taken while it's on screen, kept in memory only).", S.TabPreviews, on => { S.TabPreviews = on; S.Save(); foreach (var t in Tabs) t.Header.ToolTip = on ? null : t.Title; }));
             items.Add(Ui.Switch("Mouse gestures", "Hold the right mouse button on a page and drag: left = back, right = forward, down then right = close the tab. Off by default.", S.Gestures, on => { S.Gestures = on; S.Save(); GesturesChanged(); }));
             items.Add(Ui.Switch("Pop out a playing video when I switch tabs", "The video keeps playing in a small window on top; it comes back when you return to its tab. Off by default.", S.AutoPip, on => { S.AutoPip = on; S.Save(); }));
-            items.Add(Ui.Muted("The music button in the toolbar lists every tab playing audio or video, in every window, with play / pause and next. Windows' media controls (and Hallow Mixer and Overlay) see them too - WebView2 tells Windows itself, under the engine's name \"msedgewebview2\".", 11.5, 0));
+            items.Add(Ui.Muted("The music button in the toolbar lists every tab playing audio or video, in every window, with play / pause and next. Windows' media controls (and Hallow Mixer and Overlay) see them too (Windows lists them under the page engine's process name, \"msedgewebview2\").", 11.5, 0));
             return items.ToArray();
         }
 

@@ -110,7 +110,7 @@ namespace HallowBrowser
             if (a != null && !w.AppMode) C(a.Pinned ? "Unpin tab" : "Pin tab", null, "thumbtack", () => w.SetPinnedTab(a, !a.Pinned));
             if (a != null && Omni.IsWeb(a.Url)) C("Copy clean link (without tracking parameters)", null, "link", () => w.CopyCleanLink(a));
             if (a != null && OpenIn.CanOpen(a.Url) && w.OpenInId != null) C(w.OpenInLabel + " (this page in " + OpenIn.Name(w.OpenInId) + ")", null, "globe", () => w.OpenInBrowser(a, null, w.MenuButton));   // 1.20
-            if (S.AiOn && !w.Private && !w.AppMode) C("Ask Claude (AI sidebar)", null, "comments", () => w.Side.ShowNative("claude"));
+            if (S.AiOn && !w.Private && !w.AppMode) C("Ask the assistant (AI sidebar)", null, "comments", () => w.Side.ShowNative("claude"));
             T("Decline cookie banners", S.CookieDecline, v => S.CookieDecline = v, () => BrowserWindow.ConsentChangedAll());
             T("Clean links when I copy the address", S.CleanCopy, v => S.CleanCopy = v, null);
             C("Group tabs...", null, "layer-group", () => w.GroupTabsFlyout(null));
@@ -129,7 +129,7 @@ namespace HallowBrowser
             T("Search suggestions (sends what you type to " + Omni.EngineName(S.Search) + ")", S.SearchSuggest, v => S.SearchSuggest = v, null);
             T("Mouse gestures", S.Gestures, v => S.Gestures = v, w.GesturesChanged);
             T("Pop out a playing video when I switch tabs", S.AutoPip, v => S.AutoPip = v, null);
-            T("Check downloads with Microsoft Defender", S.DownloadScan, v => S.DownloadScan = v, null);
+            T("Check downloads for viruses", S.DownloadScan, v => S.DownloadScan = v, null);
             T("Offer to save logins in Hallow Keys", S.SaveLogins, v => S.SaveLogins = v, null);
             C("Find in page", "Ctrl+F", "magnifying-glass", w.ShowFind);
             C("Print...", "Ctrl+P", "star", () => { if (a != null && a.Core != null) a.Core.ShowPrintUI(); });

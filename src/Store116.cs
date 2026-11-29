@@ -83,8 +83,8 @@ namespace HallowBrowser
             var prof = NormalProfile; if (prof == null) return "The page engine isn't ready yet - try again in a moment.";
             CoreWebView2BrowserExtension ext;
             try { ext = await prof.AddBrowserExtensionAsync(dest); }
-            catch (Exception e) { return "WebView2 didn't load it (" + e.Message + "). Some extensions use APIs WebView2 doesn't have."; }
-            if (ext.Id != id) { try { await ext.RemoveAsync(); } catch { } return "WebView2 loaded it as " + ext.Id + ", not " + id + " - not kept."; }
+            catch (Exception e) { return "The page engine didn't load it. Some extensions use APIs Hallow Browser doesn't have. Details: " + e.Message; }
+            if (ext.Id != id) { try { await ext.RemoveAsync(); } catch { } return "The page engine loaded it as " + ext.Id + ", not " + id + " - not kept."; }
             foreach (var old in S.Extensions.Where(x => x.Id == ext.Id).ToList()) { S.Extensions.Remove(old); if (ExtStore.Ours(old.Folder) && !string.Equals(old.Folder, dest, StringComparison.OrdinalIgnoreCase)) try { Directory.Delete(old.Folder, true); } catch { } }
             m.Id = ext.Id; m.Folder = dest; m.Source = "Chrome Web Store"; m.Enabled = true; m.Store = true; m.Checked = DateTime.Now.ToString("s", CultureInfo.InvariantCulture);
             S.Extensions.Add(m); S.Save(); ExtUiChanged();
@@ -129,7 +129,7 @@ namespace HallowBrowser
             sp.Children.Add(Ui.Row(box, Ui.Btn("Add", go, true, "plus", "Fetch it from the Chrome Web Store and check it")));
             sp.Children.Add(Ui.Switch("Check store extensions for updates once a day", "Asks Google's update server about your store extensions only (their IDs and versions). A newer version is shown here for your OK, with what it asks for.", S.StoreUpdates, on => { S.StoreUpdates = on; S.Save(); }));
             sp.Children.Add(Ui.Row(Ui.Btn("Check for updates now", () => { var _ = CheckStoreUpdates(false); }, false, "rotate")));
-            sp.Children.Add(Ui.Muted("What WebView2 extensions can't do: talk to desktop apps (native messaging - password managers that need their desktop app won't connect), Google sign-in for extensions (chrome.identity), control pages through chrome.debugger, manage other extensions, and permission prompts for optional permissions. Side panels open in Hallow's sidebar instead (Hallow's bridge). They don't run in private windows, and store sync of their settings isn't there. Each extension below says whether it works fully, works with Hallow's bridge, or is better used in Chrome (\"Open in Chrome\").", 11.5, 6));
+            sp.Children.Add(Ui.Muted("What extensions can't do in Hallow Browser: talk to desktop apps (native messaging - password managers that need their desktop app won't connect), Google sign-in for extensions (chrome.identity), control pages through chrome.debugger, manage other extensions, and permission prompts for optional permissions. Side panels open in Hallow's sidebar instead (Hallow's bridge). They don't run in private windows, and store sync of their settings isn't there. Each extension below says whether it works fully, works with Hallow's bridge, or is better used in Chrome (\"Open in Chrome\").", 11.5, 6));
             return Ui.Card(sp);
         }
         static void AutomationName(FrameworkElement e, string n) { System.Windows.Automation.AutomationProperties.SetName(e, n); }
@@ -154,7 +154,7 @@ namespace HallowBrowser
             {
                 var warn = Ui.T(WebStore.GapWarning, 12.5, true, "Text", 6); warn.TextWrapping = TextWrapping.Wrap; warn.MaxWidth = 520; var wi = Ui.Icon("triangle-exclamation", 13, "AmberText"); wi.Margin = new Thickness(0, 2, 8, 0); wi.VerticalAlignment = VerticalAlignment.Top;
                 sp.Children.Add(Ui.Row(wi, warn));
-                sp.Children.Add(Ui.Label("Missing in Hallow Browser (WebView2):")); foreach (var g in p.Gaps) sp.Children.Add(Ui.Muted("• " + g, 12, 2));
+                sp.Children.Add(Ui.Label("Missing in Hallow Browser:")); foreach (var g in p.Gaps) sp.Children.Add(Ui.Muted("• " + g, 12, 2));
             }
             var add = Ui.Btn(p.Update ? "Update" : "Add extension", () => { var _ = ConfirmPending().ContinueWith(r => Dispatcher.BeginInvoke(new Action(() => { if (r.Result != null) Toast(r.Result, 8); }))); }, true, "plus");
             sp.Children.Add(Ui.Row(add, Ui.Btn("Cancel", CancelPending, false, "xmark")));

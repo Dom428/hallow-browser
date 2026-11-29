@@ -49,7 +49,7 @@ namespace HallowBrowser.Tests
 
             // Claude in Chrome: a manifest written by hand from its published permissions (sidePanel, debugger, nativeMessaging, tabGroups ...)
             var claude = ExtCompat.Of(M(BrowserWindow.SnapClaudeManifest), ExtCompat.ClaudeId);
-            Ok(claude.Level == ExtCompat.Chrome && claude.AskClaude && claude.Known != null && claude.Known.Contains("Ask Claude"), "1.20 verdict: Claude in Chrome - Use Open in Chrome, pointing to Hallow's Ask Claude");
+            Ok(claude.Level == ExtCompat.Chrome && claude.AskClaude && claude.Known != null && claude.Known.Contains("assistant sidebar"), "1.20 verdict: Claude in Chrome - Use Open in Chrome, pointing to Hallow's assistant");
             Ok(claude.Reasons.Count >= 3 && claude.Reasons[0].StartsWith("chrome.debugger") && claude.Reasons[1].StartsWith("side panel") && claude.Reasons[2].StartsWith("native messaging"), "1.20 verdict: Claude's reasons - debugger, side panel, native messaging first (" + string.Join(" | ", claude.Reasons.Take(3)) + ")");
             var claudeBare = ExtCompat.Of(M("{\"manifest_version\":3,\"permissions\":[\"storage\"]}"), ExtCompat.ClaudeId);
             Ok(claudeBare.Level == ExtCompat.Chrome && claudeBare.Keys.Contains("debugger") && claudeBare.Keys.Contains("sidePanel") && claudeBare.Keys.Contains("nativeMessaging"), "1.20 verdict: Claude's ID alone is enough (a changed manifest still gets the honest answer)");

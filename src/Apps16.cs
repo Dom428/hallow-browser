@@ -297,7 +297,7 @@ namespace HallowBrowser
         {
             if (snap || App == null) return;
             try { await (Engine.Starting ?? Engine.Create(S)); }
-            catch (Exception e) { Toast("The page engine (Microsoft Edge WebView2) didn't start: " + e.Message, 15); return; }
+            catch (Exception e) { Toast("The page engine didn't start. Details: WebView2: " + e.Message, 15); return; }
             Engine.WriteNewTab(S, Program.AccentHex);
             NewTab(App.Url, true); AppsOpened++;
             tick.Start(); Tick(true); WriteStatus();

@@ -98,7 +98,7 @@ namespace HallowBrowser
             if (onlyIfEmpty && SiteIcons.Count() > 0) { res.Skipped = "the logo cache isn't empty"; return res; }
             if (bookmarkUrls == null || bookmarkUrls.Count == 0) { res.Skipped = "no bookmarks"; return res; }
             var chromium = (profiles ?? new List<FoundProfile>()).Where(p => p.Kind == "chromium").ToList();
-            if (chromium.Count == 0) { res.Skipped = "no Chromium browser on this PC"; return res; }
+            if (chromium.Count == 0) { res.Skipped = "no Chrome, Edge or Brave on this PC"; return res; }
             var tmp = TempDir();
             try
             {

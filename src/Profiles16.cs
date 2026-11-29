@@ -412,7 +412,7 @@ namespace HallowBrowser
             word = SpellRules.Word(word); if (word == null) return;
             if (!S.SpellWords.Contains(word)) { S.SpellWords.Add(word); S.Save(); }
             Engine.WriteSpellWords(S);
-            Toast("“" + word + "” is in your dictionary from the next start of Hallow Browser (WebView2 can't add a word while it runs).", 6);
+            Toast("“" + word + "” is in your dictionary from the next start of Hallow Browser (the page engine can't add a word while it runs).", 6);
         }
 
         // ---- Settings > Profiles
@@ -479,7 +479,7 @@ namespace HallowBrowser
             foreach (var l in langs) choices.Add(new KeyValuePair<string, string>(l, SpellRules.LanguageName(l)));
             if (store.SpellLanguage != null && !langs.Contains(store.SpellLanguage)) choices.Add(new KeyValuePair<string, string>(store.SpellLanguage, SpellRules.LanguageName(store.SpellLanguage)));
             items.Add(Ui.Chips(choices, store.SpellLanguage ?? "", v => { var s2 = ProfileStore.Load(); s2.SpellLanguage = v == "" ? null : v; s2.Save(); Program.Profiles = s2; Toast("The spell check language changes when Hallow Browser next starts (all its windows closed).", 5); }));
-            items.Add(Ui.Muted("Honestly: WebView2 checks spelling with Windows' own spell checker - nothing is downloaded by the browser. It ignores Chromium's dictionary list, so the language is the engine's language: picking one also changes the language pages are asked for (Accept-Language) and of the right-click menu. Only languages Windows has spelling for are offered (" + (langs.Count == 0 ? "none found" : string.Join(", ", langs)) + "); add more in Windows Settings > Time & language > Language - Windows gets them from Microsoft.", 11.5, 8));
+            items.Add(Ui.Muted("Honestly: the page engine checks spelling with Windows' own spell checker - nothing is downloaded by the browser. It has no dictionary list of its own, so the language is the engine's language: picking one also changes the language pages are asked for (Accept-Language) and of the right-click menu. Only languages Windows has spelling for are offered (" + (langs.Count == 0 ? "none found" : string.Join(", ", langs)) + "); add more in Windows Settings > Time & language > Language - Windows gets them from Microsoft.", 11.5, 8));
             var wl = new WrapPanel();
             Action fill = null;
             fill = () =>

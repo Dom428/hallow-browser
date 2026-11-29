@@ -240,7 +240,7 @@ namespace HallowBrowser
             Engine.Mark("window");
             if (snap) return;
             try { await (Engine.Starting ?? Engine.Create(S)); }
-            catch (Exception e) { Toast("The page engine (Microsoft Edge WebView2) didn't start: " + e.Message, 15); return; }
+            catch (Exception e) { Toast("The page engine didn't start. Details: WebView2: " + e.Message, 15); return; }
             Engine.WriteNewTab(S, Program.AccentHex);
             RefreshNewTabData();   // 1.3: tiles and the Hallow strip (in the background)
             // 1.2: the current workspace's session (session.json is always the current workspace's); its groups and split come back too

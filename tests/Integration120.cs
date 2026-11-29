@@ -171,7 +171,7 @@ namespace HallowBrowser.Tests
                 var ps = J(Cmd("test-xb-pending " + side + " " + sideDir));
                 Ok(S(ps, "level") == "verdict:1" && (S(ps, "text") ?? "").Contains("Works with Hallow's bridge") && !(S(ps, "text") ?? "").Contains("probably won't work"), "the store card for a side-panel extension: Works with Hallow's bridge (no \"won't work\" warning)");
                 var pa = J(Cmd("test-xb-pending-press verdict:askclaude " + ClaudeId + " " + claudeDir));
-                Ok(B(pa, "settingsTab") && S(pa, "settingsQuery") == "Ask Claude", "Claude's \"Ask Claude in Hallow's sidebar\" (Ask Claude off): opens Settings at Ask Claude");
+                Ok(B(pa, "settingsTab") && S(pa, "settingsQuery") == "Assistant", "Claude's \"Ask Claude in Hallow's sidebar\" (Ask Claude off): opens Settings at Ask Claude");
                 Cmd("test-settings AiOn=true");
                 var pa2 = J(Cmd("test-xb-pending-press verdict:askclaude " + ClaudeId + " " + claudeDir));
                 Ok(S(pa2, "native") == "claude", "... with Ask Claude on: opens Hallow's Ask Claude sidebar");

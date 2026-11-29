@@ -65,27 +65,27 @@ namespace HallowBrowser
         public const int Full = 0, Bridge = 1, Chrome = 2;
         public static readonly string[] Titles = { "Works fully", "Works with Hallow's bridge", "Use Open in Chrome" };
         public const string ClaudeId = "fcoeoabgfenejglbffodgkkbkcdhcgfn";   // Claude in Chrome (Anthropic) on the Chrome Web Store
-        public const string ClaudeKnown = "Claude in Chrome acts on pages through chrome.debugger, lives in Chrome's side panel and talks to the Claude desktop app through native messaging. WebView2 has neither the debugger nor native messaging, so even with Hallow's side panel it can't do its job here. Use it in Chrome (\"Open in Chrome\"), and for chatting about a page use Hallow's own Ask Claude sidebar.";
+        public const string ClaudeKnown = "Claude in Chrome acts on pages through chrome.debugger, lives in Chrome's side panel and talks to the Claude desktop app through native messaging. Hallow Browser has neither the debugger nor native messaging, so even with Hallow's side panel it can't do its job here. Use it in Chrome (\"Open in Chrome\"), and for chatting about a page use Hallow's own assistant sidebar.";
         // what WebView2 extensions don't have (1.16's list, in the words used here); the side panel is bridged, the rest isn't
         static readonly string[][] HardList = {
-            new[] { "debugger", "chrome.debugger (controlling pages, like automation) - WebView2 has no debugger API for extensions" },
-            new[] { "nativeMessaging", "native messaging (talking to a desktop app) - WebView2 can't connect an extension to a desktop app" },
-            new[] { "identity", "Google sign-in for extensions (chrome.identity) - not in WebView2" },
-            new[] { "management", "managing other extensions (chrome.management) - not in WebView2" },
-            new[] { "tabGroups", "tab groups (chrome.tabGroups) - not in WebView2" },
-            new[] { "offscreen", "hidden helper pages (chrome.offscreen) - not in WebView2" },
-            new[] { "tabCapture", "recording a tab (chrome.tabCapture) - not in WebView2" },
-            new[] { "desktopCapture", "recording the screen (chrome.desktopCapture) - not in WebView2" },
-            new[] { "pageCapture", "saving pages as MHTML (chrome.pageCapture) - not in WebView2" },
-            new[] { "gcm", "push messages from Google (chrome.gcm) - not in WebView2" },
-            new[] { "ttsEngine", "being a text-to-speech voice (chrome.ttsEngine) - not in WebView2" },
-            new[] { "enterprise.platformKeys", "enterprise keys - not in WebView2" },
-            new[] { "webAuthenticationProxy", "passkey proxying - not in WebView2" },
-            new[] { "documentScan", "scanners (chrome.documentScan) - not in WebView2" },
-            new[] { "printing", "printers (chrome.printing) - not in WebView2" } };
-        public const string SideReasonBridge = "side panel (chrome.sidePanel) - not in WebView2, so Hallow opens its panel page in Hallow's sidebar instead";
+            new[] { "debugger", "chrome.debugger (controlling pages, like automation) - Hallow Browser has no debugger API for extensions" },
+            new[] { "nativeMessaging", "native messaging (talking to a desktop app) - Hallow Browser can't connect an extension to a desktop app" },
+            new[] { "identity", "Google sign-in for extensions (chrome.identity) - not in Hallow Browser" },
+            new[] { "management", "managing other extensions (chrome.management) - not in Hallow Browser" },
+            new[] { "tabGroups", "tab groups (chrome.tabGroups) - not in Hallow Browser" },
+            new[] { "offscreen", "hidden helper pages (chrome.offscreen) - not in Hallow Browser" },
+            new[] { "tabCapture", "recording a tab (chrome.tabCapture) - not in Hallow Browser" },
+            new[] { "desktopCapture", "recording the screen (chrome.desktopCapture) - not in Hallow Browser" },
+            new[] { "pageCapture", "saving pages as MHTML (chrome.pageCapture) - not in Hallow Browser" },
+            new[] { "gcm", "push messages from Google (chrome.gcm) - not in Hallow Browser" },
+            new[] { "ttsEngine", "being a text-to-speech voice (chrome.ttsEngine) - not in Hallow Browser" },
+            new[] { "enterprise.platformKeys", "enterprise keys - not in Hallow Browser" },
+            new[] { "webAuthenticationProxy", "passkey proxying - not in Hallow Browser" },
+            new[] { "documentScan", "scanners (chrome.documentScan) - not in Hallow Browser" },
+            new[] { "printing", "printers (chrome.printing) - not in Hallow Browser" } };
+        public const string SideReasonBridge = "side panel (chrome.sidePanel) - not built in, so Hallow opens its panel page in Hallow's sidebar instead";
         public const string SideReasonChrome = "side panel (chrome.sidePanel) - Hallow can open its panel page in the sidebar, but that alone isn't enough here";
-        public const string OAuthReason = "Google sign-in for extensions (an \"oauth2\" key, chrome.identity) - not in WebView2";
+        public const string OAuthReason = "Google sign-in for extensions (an \"oauth2\" key, chrome.identity) - not in Hallow Browser";
 
         static IEnumerable<string> Strs(Dictionary<string, object> m, string k) { object o; return m != null && m.TryGetValue(k, out o) && o is System.Collections.IEnumerable && !(o is string) ? ((System.Collections.IEnumerable)o).OfType<string>() : Enumerable.Empty<string>(); }
         static Dictionary<string, object> Obj(Dictionary<string, object> d, string k) { object o; return d != null && d.TryGetValue(k, out o) ? o as Dictionary<string, object> : null; }
@@ -107,7 +107,7 @@ namespace HallowBrowser
             foreach (var h in HardList) if (req.Contains(h[0])) { hard.Add(h[1]); c.Keys.Add(h[0]); }
             if (m != null && m.ContainsKey("oauth2") && !req.Contains("identity")) { hard.Add(OAuthReason); c.Keys.Add("oauth2"); }
             foreach (var h in HardList) if (opt.Contains(h[0]) && !req.Contains(h[0])) c.Notes.Add("It may ask later for " + h[1].Split(new[] { " - " }, StringSplitOptions.None)[0] + " - that part won't work in Hallow.");
-            object mv; if (m != null && m.TryGetValue("manifest_version", out mv) && mv is int && (int)mv == 2) c.Notes.Add("Manifest V2: Chromium is retiring these extensions, so it may stop loading after an engine update.");
+            object mv; if (m != null && m.TryGetValue("manifest_version", out mv) && mv is int && (int)mv == 2) c.Notes.Add("Manifest V2: these older extensions are being retired, so it may stop loading after an engine update.");
             bool known = id == ClaudeId;
             if (known) { c.AskClaude = true; c.Known = ClaudeKnown; }
             if (hard.Count > 0 || known)
@@ -341,11 +341,11 @@ namespace HallowBrowser
             badge.SetResourceReference(Border.BorderBrushProperty, "LineDim"); badge.SetResourceReference(Border.BackgroundProperty, "PanelHi");
             sp.Children.Add(badge);
             Func<string, double, double, TextBlock> line = (s, size, bottom) => { var tb = Ui.Muted(s, size, bottom); tb.TextWrapping = TextWrapping.Wrap; tb.MaxWidth = 640; tb.HorizontalAlignment = HorizontalAlignment.Left; return tb; };
-            if (c.Level == ExtCompat.Full) sp.Children.Add(line("It asks only for extension features WebView2 has.", 11.5, 0));
+            if (c.Level == ExtCompat.Full) sp.Children.Add(line("It asks only for extension features Hallow Browser has.", 11.5, 0));
             if (c.Level == ExtCompat.Chrome && card) { var w2 = line(WebStore.GapWarning, 12, 2); w2.SetResourceReference(TextBlock.ForegroundProperty, "Text"); w2.Margin = new Thickness(0, 6, 0, 2); sp.Children.Add(w2); }
             if (c.Reasons.Count > 0)
             {
-                var lbl = line(c.Level == ExtCompat.Chrome ? "Missing in Hallow Browser (WebView2):" : "Bridged by Hallow:", 11.5, 2); lbl.Margin = new Thickness(0, 6, 0, 2); sp.Children.Add(lbl);
+                var lbl = line(c.Level == ExtCompat.Chrome ? "Missing in Hallow Browser:" : "Bridged by Hallow:", 11.5, 2); lbl.Margin = new Thickness(0, 6, 0, 2); sp.Children.Add(lbl);
                 foreach (var r in c.Reasons) sp.Children.Add(line("\u2022 " + r, 11.5, 1));
             }
             foreach (var n in c.Notes) { var nl = line(n, 11, 1); nl.Margin = new Thickness(0, 4, 0, 0); sp.Children.Add(nl); }
@@ -359,7 +359,7 @@ namespace HallowBrowser
             }
             if (c.AskClaude)
             {
-                var b = Ui.Btn("Ask Claude in Hallow's sidebar", AskClaudeFromVerdict, false, "comments", S.AiOn ? "Opens Hallow's own Ask Claude panel" : "Ask Claude is off - opens its settings (your own Anthropic API key)"); b.Tag = "verdict:askclaude"; b.Margin = new Thickness(0, 0, 6, 4); btns.Children.Add(b);
+                var b = Ui.Btn("Use the assistant in Hallow's sidebar", AskClaudeFromVerdict, false, "comments", S.AiOn ? "Opens Hallow's own assistant panel" : "The assistant is off - opens its settings (your own API key)"); b.Tag = "verdict:askclaude"; b.Margin = new Thickness(0, 0, 6, 4); btns.Children.Add(b);
             }
             if (btns.Children.Count > 0) sp.Children.Add(btns);
             return sp;
@@ -367,8 +367,8 @@ namespace HallowBrowser
         public Tab LastWebTab() { return Tabs.Where(x => OpenIn.CanOpen(x.Url)).OrderByDescending(x => x.LastActive).FirstOrDefault(); }
         public void AskClaudeFromVerdict()
         {
-            if (Private || AppMode) { Toast("Ask Claude isn't in private or app windows.", 4); return; }
-            if (S.AiOn) Side.ShowNative("claude"); else OpenSettingsAt("Ask Claude");
+            if (Private || AppMode) { Toast("The assistant isn't in private or app windows.", 4); return; }
+            if (S.AiOn) Side.ShowNative("claude"); else OpenSettingsAt("Assistant");
         }
 
         // ---- side panels
@@ -600,7 +600,7 @@ namespace HallowBrowser
             else
             {
                 sp.Children.Add(Ui.T("Claude", 15, true, "Text", 4));
-                var m = Ui.Muted("(The extension's own panel page would be here - its parts that act on pages can't work in WebView2.)", 11.5, 10); m.TextWrapping = TextWrapping.Wrap; sp.Children.Add(m);
+                var m = Ui.Muted("(The extension's own panel page would be here - its parts that act on pages can't work in Hallow Browser.)", 11.5, 10); m.TextWrapping = TextWrapping.Wrap; sp.Children.Add(m);
             }
             var g = new Grid(); g.SetResourceReference(Panel.BackgroundProperty, "Bg"); g.Children.Add(sp);
             return g;
@@ -637,12 +637,12 @@ namespace HallowBrowser
             var sp = new StackPanel { Margin = new Thickness(10, 8, 10, 8) };
             var keys = c.Keys.Where(k => k != "sidePanel").Select(k => k == "nativeMessaging" ? "native messaging" : k == "oauth2" || k == "identity" ? "Google sign-in" : "chrome." + k).Distinct().ToList();
             var ic = Ui.Icon("triangle-exclamation", 11, "AmberText"); ic.Margin = new Thickness(0, 2, 6, 0); ic.VerticalAlignment = VerticalAlignment.Top;
-            var t = Ui.T(x.Name + " needs " + (keys.Count == 0 ? "Chrome features" : string.Join(", ", keys.Take(3))) + " - not in WebView2, so its panel may not work here.", 11.5, false, "Text"); t.TextWrapping = TextWrapping.Wrap;
+            var t = Ui.T(x.Name + " needs " + (keys.Count == 0 ? "Chrome features" : string.Join(", ", keys.Take(3))) + " - not in Hallow Browser, so its panel may not work here.", 11.5, false, "Text"); t.TextWrapping = TextWrapping.Wrap;
             var row = new DockPanel(); DockPanel.SetDock(ic, System.Windows.Controls.Dock.Left); row.Children.Add(ic); row.Children.Add(t); sp.Children.Add(row);
             var bs = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
             var id = w.OpenInId;
             if (id != null) { var b = Ui.Btn("Open this page in " + OpenIn.Short(id), () => w.OpenInBrowser(w.Active != null && OpenIn.CanOpen(w.Active.Url) ? w.Active : w.LastWebTab(), null, w.MenuButton), false, "globe"); b.Tag = "note:openin"; b.Margin = new Thickness(0, 0, 6, 0); bs.Children.Add(b); }
-            if (c.AskClaude) { var b = Ui.Btn("Ask Claude instead", w.AskClaudeFromVerdict, false, "comments"); b.Tag = "note:askclaude"; bs.Children.Add(b); }
+            if (c.AskClaude) { var b = Ui.Btn("Ask the assistant instead", w.AskClaudeFromVerdict, false, "comments"); b.Tag = "note:askclaude"; bs.Children.Add(b); }
             if (bs.Children.Count > 0) sp.Children.Add(bs);
             var border = new Border { Child = sp, BorderThickness = new Thickness(0, 0, 0, 1), Tag = "gapnote" };
             border.SetResourceReference(Border.BackgroundProperty, "PanelHi"); border.SetResourceReference(Border.BorderBrushProperty, "LineDim");

@@ -170,7 +170,7 @@ namespace HallowBrowser
                 ScansRun++;
                 d.Scan = x.Result.Item1; d.ScanNote = x.Result.Item2;
                 if (d.Record != null) { d.Record.Scan = d.Scan; d.Record.ScanNote = d.ScanNote; DownloadHistory.Save(); }
-                if (d.Scan == "threat") Toast("Microsoft Defender found a threat in " + d.Name + " (" + d.ScanNote + "). Defender deals with it - don't open the file.", 10);
+                if (d.Scan == "threat") Toast("Windows' built-in protection found a threat in " + d.Name + " (" + d.ScanNote + "). It deals with it - don't open the file.", 10);
                 Panels.RefreshDownloads(this); RefreshDownloadsPage();
             })));
         }
@@ -220,7 +220,7 @@ namespace HallowBrowser
         FrameworkElement DownloadsPage()
         {
             var col = new StackPanel { MaxWidth = 860, Margin = new Thickness(28, 26, 28, 40), HorizontalAlignment = HorizontalAlignment.Center };
-            col.Children.Add(Ui.PageHead("download", "Downloads", "Everything you downloaded in Hallow Browser (private windows' downloads aren't listed). " + (S.DownloadScan ? "Microsoft Defender checks each file when it's done." : "Defender checks are off (Settings > Downloads).")));
+            col.Children.Add(Ui.PageHead("download", "Downloads", "Everything you downloaded in Hallow Browser (private windows' downloads aren't listed). " + (S.DownloadScan ? "Each file is checked for viruses when it's done." : "Virus checks are off (Settings > Downloads).")));
             col.Children.Add(Ui.Row(Ui.Btn("Open the Downloads folder", () => { try { Process.Start(Engine.Downloads()); } catch { } }, false, "folder-open"),
                 Ui.Btn("Clear the list", () => { DownloadHistory.Clear(); RefreshDownloadsPage(); }, false, "broom")));
             dlPageList = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; col.Children.Add(dlPageList);
@@ -314,9 +314,9 @@ namespace HallowBrowser
             if (scan == null || scan == "off") return null;
             string icon = scan == "clean" ? "circle-check" : scan == "threat" ? "shield-virus" : scan == "scanning" ? "arrows-rotate" : "triangle-exclamation";
             string fg = scan == "clean" ? "GreenText" : scan == "threat" ? "Red" : scan == "scanning" ? "Muted" : "AmberText";
-            string text = scan == "clean" ? "Defender: clean" : scan == "threat" ? "Defender: threat found" : scan == "scanning" ? "Defender is checking..." : "Not checked";
+            string text = scan == "clean" ? "Virus check: clean" : scan == "threat" ? "Virus check: threat found" : scan == "scanning" ? "Checking for viruses..." : "Not checked";
             var b = Ui.Row(Ui.Icon(icon, 10, fg), Ui.T(" " + text, 11, scan == "threat", fg));
-            b.ToolTip = scan == "threat" ? "Microsoft Defender found " + (note ?? "a threat") + " - it quarantines or removes it as your Defender settings say." : scan == "error" ? "Defender couldn't check it: " + (note ?? "unknown") : scan == "clean" ? "Microsoft Defender scanned this file and found nothing." : null;
+            b.ToolTip = scan == "threat" ? "Windows' built-in protection found " + (note ?? "a threat") + " - it quarantines or removes it as your Windows Security settings say." : scan == "error" ? "Couldn't check it for viruses. Details: " + (note ?? "unknown") : scan == "clean" ? "Checked for viruses - nothing found." : null;
             return b;
         }
         public static void ShowInFolder(string file)

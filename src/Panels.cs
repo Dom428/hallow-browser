@@ -283,10 +283,10 @@ namespace HallowBrowser
         {
             var S = w.S;
             var col = new StackPanel { MaxWidth = 760, Margin = new Thickness(28, 26, 28, 40), HorizontalAlignment = HorizontalAlignment.Center };
-            // 1.22: a plain page title (the app's icon, "Settings") and a muted line with the version and engine
+            // 1.22: a plain page title (the app's icon, "Settings") and a muted line with the version (1.22.1: the engine is in About)
             var h = Ui.Row(new Image { Source = Ui.AppIcon(), Width = 28, Height = 28, Margin = new Thickness(0, 0, 12, 0) }, Ui.T("Settings", 26, true, "Text"));
             col.Children.Add(h);
-            var sub = Ui.Muted("Hallow Browser " + Program.Version + "  -  engine: Microsoft Edge WebView2 " + (Engine.RuntimeVersion ?? "?"), 12, 18); sub.Margin = new Thickness(0, 6, 0, 18); col.Children.Add(sub);
+            var sub = Ui.Muted("Hallow Browser " + Program.Version, 12, 18); sub.Margin = new Thickness(0, 6, 0, 18); col.Children.Add(sub);
             var cards = new List<Tuple<string, Border>>();   // 1.7: every card with its title, laid out in sections at the end
             Func<string, UIElement[], Border> card = (title, items) => { var sp = new StackPanel(); sp.Children.Add(Ui.Title(title)); foreach (var i in items) sp.Children.Add(i); var b = Ui.Card(sp, 20); cards.Add(Tuple.Create(title, b)); return b; };
             Action save = () => S.Save();
@@ -299,7 +299,7 @@ namespace HallowBrowser
             col.Children.Add(card("Downloads", w.DownloadSettings()));                  // 1.5
             col.Children.Add(card("Tab previews, gestures and media", w.TabsMediaSettings()));   // 1.5
             col.Children.Add(card("Translate pages", w.TranslateSettings()));             // 1.7
-            col.Children.Add(card("Ask Claude (AI sidebar)", w.AiSettings119()));          // 1.19: optional, off by default
+            col.Children.Add(card("Assistant (AI sidebar)", w.AiSettings119()));          // 1.19: optional, off by default
             col.Children.Add(card("Cast to a TV", w.CastSettings()));                     // 1.7
             col.Children.Add(card("Open in another browser", w.OpenInSettings120()));     // 1.20: Chrome / Brave / Edge
 
@@ -318,11 +318,11 @@ namespace HallowBrowser
                 Ui.Switch("Block third-party cookies", "Sites can't follow you around with cookies from other sites. Applies after a restart.", S.BlockThirdPartyCookies, on => { S.BlockThirdPartyCookies = on; save(); }),
                 Ui.Switch("Ask sites not to track or sell my data", "Sends Global Privacy Control (Sec-GPC) and Do Not Track.", S.DoNotTrack, on => { S.DoNotTrack = on; save(); }),
                 w.CookieSwitch119(), w.CleanCopySwitch119(),   // 1.19
-                Ui.Switch("Strict tracking prevention", "Microsoft's tracking prevention on Strict instead of Balanced (may break some sites).", S.StrictTracking, on => { S.StrictTracking = on; save(); w.ApplyPageColors(); }),
+                Ui.Switch("Strict tracking prevention", "The engine's tracking prevention on Strict instead of Balanced (may break some sites).", S.StrictTracking, on => { S.StrictTracking = on; save(); w.ApplyPageColors(); }),
                 Ui.Switch("Clear browsing data when I close the browser", null, S.ClearOnExit, on => { S.ClearOnExit = on; save(); }),
                 Ui.Switch("Keep a history of the pages I visit", "Only on this PC (in the profile folder), so Ctrl+K can find them again. At most 5,000 pages.", S.KeepHistory, on => { S.KeepHistory = on; save(); }),
                 Ui.Row(Ui.Btn("Clear browsing data now...", () => ClearData(w), false, "broom"), Ui.Btn("Clear history", () => w.ClearHistory(), false, "clock-rotate-left")),
-                Ui.Muted("The page engine is Microsoft's WebView2 runtime, which has its own diagnostic data settings (Windows Settings > Privacy > Diagnostics). Hallow Browser has no server and sends nothing anywhere.", 11.5, 0) }));
+                Ui.Muted("The page engine comes with Windows and follows its diagnostic data settings (Windows Settings > Privacy > Diagnostics). Hallow Browser has no server and sends nothing anywhere.", 11.5, 0) }));
 
             col.Children.Add(card("Site logos", w.LogoSettings()));   // 1.14
             // 1.4: HTTPS-only and secure DNS, site settings, extensions, private windows, the game corner
@@ -340,7 +340,7 @@ namespace HallowBrowser
                 Ui.Muted("Follow Hallow = the light / dark mode picked in Hallow Toolkit (theme.json), or Windows' when that says \"Same as Windows\".", 11.5, 10),
                 Ui.Muted("Pages", 12, 6),
                 Ui.Chips(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("follow", "Follow the browser"), new KeyValuePair<string, string>("dark", "Dark when the site allows"), new KeyValuePair<string, string>("auto", "Like Windows"), new KeyValuePair<string, string>("light", "Light") }, S.PageColors, v => { S.PageColors = v; save(); w.ApplyPageColors(); }),
-                Ui.Switch("Make pages dark", "Even sites without a dark look of their own (Chromium's own automatic dark mode). Choose per site with the padlock, or in Site settings.", S.ForceDark, on => { if (on != S.ForceDark) w.ToggleForceDark(); }),   // 1.5
+                Ui.Switch("Make pages dark", "Even sites without a dark look of their own (the engine's own automatic dark mode). Choose per site with the padlock, or in Site settings.", S.ForceDark, on => { if (on != S.ForceDark) w.ToggleForceDark(); }),   // 1.5
                 Ui.Switch("Use the Hallow accent", "The colour picked in Hallow Toolkit (theme.json), live.", S.UseHallowAccent, on => { S.UseHallowAccent = on; save(); Program.ReloadTheme(); }) }));
 
             col.Children.Add(card("Accessibility", w.AccessibilitySettings()));   // 1.9: UI scale, high contrast, animations, keyboard
@@ -356,7 +356,7 @@ namespace HallowBrowser
                 Ui.Muted("Bandwidth limiter: a download cap for each tab and panel", 12, 6),
                 Ui.Chips(BrowserSettings.BandwidthChoices.Select(k => new KeyValuePair<int, string>(k, k == 0 ? "Off" : k >= 1024 ? k / 1024 + " MB/s" : k + " KB/s")).ToList(), S.BandwidthKBps, v => { S.BandwidthKBps = v; save(); w.Tick(true); }),
                 Ui.Switch("Only while a game runs", "Off = always.", S.BandwidthGameOnly, on => { S.BandwidthGameOnly = on; save(); w.Tick(true); }),
-                Ui.Muted("Honestly: WebView2 can't throttle the whole browser. The cap uses the engine's network emulation (DevTools) in every tab and panel separately - five busy tabs can use five times the cap - and it doesn't cover the engine's own traffic or other apps.", 11.5, 0) }));
+                Ui.Muted("Honestly: the page engine can't throttle the whole browser. The cap uses the engine's network emulation (DevTools) in every tab and panel separately - five busy tabs can use five times the cap - and it doesn't cover the engine's own traffic or other apps.", 11.5, 0) }));
 
             col.Children.Add(card("Memory saver and battery", w.MemorySettings()));   // 1.6
             col.Children.Add(card("Sounds and ambience", w.VibeSettings()));         // 1.6
@@ -373,9 +373,9 @@ namespace HallowBrowser
                 Ui.Row(Ui.Btn("Shield settings", () => OpenShieldSettings(w), true, "shield-halved"), Ui.Btn("Check for a Shield update", () => { w.Toast("Checking...", 2); Task.Run(() => ShieldHost.CheckForUpdate()).ContinueWith(r => w.Dispatcher.BeginInvoke(new Action(() => w.Toast(r.Result ?? "Shield is up to date.", 5)))); }, false, "arrows-rotate")),
                 new Border { Height = 8 },
                 Ui.Muted("Twitch ads are handled by the browser itself, also in private windows: Settings > Gaming > Twitch ads.", 11.5, 6),
-                Ui.Switch("Get new Shield versions between browser updates", "From Shield's own GitHub release, checked against GitHub's sha256.", S.ShieldAutoUpdate, on => { S.ShieldAutoUpdate = on; save(); }),
+                Ui.Switch("Get new Shield versions between browser updates", "From Shield's own release page, checked against its published sha256.", S.ShieldAutoUpdate, on => { S.ShieldAutoUpdate = on; save(); }),
                 Ui.Switch("Share Shield's counts with Hallow Hub and Remote", "Blocked today / this week and cookie banners answered go to %APPDATA%\\HallowShield\\status.json on this PC (the file Shield's family bridge writes) about every 5 minutes. Counts only - never a site.", S.ShareShieldCounts, on => { S.ShareShieldCounts = on; save(); if (on) { var _ = w.RelayShield(); } }),
-                Ui.Muted(w.ShieldCounts ? "\"Blocked on this page\" works: Shield is loaded with the feedback permission it asks for (WebView2 has no permission prompt, so the browser grants it in its own copy of Shield)." : "", 11, 0) }));
+                Ui.Muted(w.ShieldCounts ? "\"Blocked on this page\" works: Shield is loaded with the feedback permission it asks for (the page engine has no permission prompt, so the browser grants it in its own copy of Shield)." : "", 11, 0) }));
 
             col.Children.Add(card("Hallow Keys", new UIElement[] {
                 Ui.Switch("Fill logins from Hallow Keys", "A key shows in the address bar when Keys has a login for the page. Nothing is filled until you click it and pick a login, and only on that exact site.", S.KeysOn, on => { S.KeysOn = on; save(); }) }.Concat(w.KeysSaveSettings()).Concat(w.PasskeySettings()).ToArray()));   // 1.5: saving logins; 1.15: passkeys
@@ -383,10 +383,17 @@ namespace HallowBrowser
             col.Children.Add(card("About", new UIElement[] {
                 Ui.Muted("Hallow Browser " + Program.Version + " - a Chromium browser on Microsoft Edge WebView2 (runtime " + (Engine.RuntimeVersion ?? "?") + ", SDK " + Program.SdkVersion + ").", 12, 4),
                 Ui.Muted("Hallow Browser never makes itself your default browser. To use it for links, choose it in Windows: Settings > General > Default browser takes you there.", 12, 8),
-                Ui.Row(Ui.Btn("Check for updates", () => { w.Toast("Checking...", 2); Task.Run(() => Updater.Latest()).ContinueWith(r => w.Dispatcher.BeginInvoke(new Action(() => { if (Updater.IsNewer(r.Result)) { w.Update = r.Result; w.Toast("Hallow Browser " + r.Result.Version.ToString(2) + " is out - open the menu to update.", 6); } else w.Toast(r.Result == null ? "GitHub couldn't be reached." : "You have the newest version.", 4); }))); }, false, "arrows-rotate"),
+                Ui.Row(Ui.Btn("Check for updates", () => { w.Toast("Checking...", 2); Task.Run(() => Updater.Latest()).ContinueWith(r => w.Dispatcher.BeginInvoke(new Action(() => { if (Updater.IsNewer(r.Result)) { w.Update = r.Result; w.Toast("Hallow Browser " + r.Result.Version.ToString(2) + " is out - open the menu to update.", 6); } else w.Toast(r.Result == null ? "The update server couldn't be reached." : "You have the newest version.", 4); }))); }, false, "arrows-rotate"),
                         Ui.Btn("Open data folder", () => { try { Process.Start(BrowserSettings.Dir); } catch { } }, false, "folder-open")),
                 new Border { Height = 8 },
-                Ui.Muted("Credits: Microsoft Edge WebView2 SDK (Microsoft.Web.WebView2 " + Program.SdkVersion + ", BSD-style licence, redistributed as allowed); Hallow Shield's lists (see its LISTS-LICENSE); icons Font Awesome Free (CC BY 4.0).", 11, 0) }));
+                // 1.22.1: everything that powers the browser, named here (everyday screens use Hallow's own words)
+                Ui.Label("What powers Hallow Browser"),
+                Ui.Muted("Page engine: Microsoft Edge WebView2 (Chromium-based, comes with Windows) and its SDK, Microsoft.Web.WebView2 " + Program.SdkVersion + " (BSD-style licence, redistributed as allowed).", 11, 3),
+                Ui.Muted("Download virus checks: Microsoft Defender's command-line scanner (MpCmdRun), part of Windows.", 11, 3),
+                Ui.Muted("Assistant (optional, off by default): Anthropic's Claude API, with your own API key.", 11, 3),
+                Ui.Muted("Translate pages (optional): your own LibreTranslate server, or DeepL or Google Cloud Translation with your own key. Sponsor skipping (optional): SponsorBlock (CC BY-NC-SA 4.0).", 11, 3),
+                Ui.Muted("Store extensions: the Chrome Web Store (Google's update server). Updates for the browser and Shield: GitHub releases, checked against GitHub's sha256.", 11, 3),
+                Ui.Muted("Blocking: Hallow Shield and its lists (see its LISTS-LICENSE). Icons: Font Awesome Free (CC BY 4.0).", 11, 0) }));
 
             // 1.7: sections, section links and search (SettingsPage17.cs)
             foreach (var c in cards) col.Children.Remove(c.Item2);

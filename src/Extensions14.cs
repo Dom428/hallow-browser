@@ -59,7 +59,7 @@ namespace HallowBrowser
                 if (!File.Exists(mf)) { error = "There's no manifest.json in that folder. Pick the folder that has the extension's manifest.json in it (unzip a downloaded .zip or .crx first)."; return null; }
                 var d = js.Deserialize<Dictionary<string, object>>(File.ReadAllText(mf));
                 object mv; int ver = d != null && d.TryGetValue("manifest_version", out mv) && mv is int ? (int)mv : 0;
-                if (ver != 2 && ver != 3) { error = "That manifest.json isn't a Chromium extension manifest (manifest_version 2 or 3)."; return null; }
+                if (ver != 2 && ver != 3) { error = "That manifest.json isn't a browser extension manifest (manifest_version 2 or 3)."; return null; }
                 var def = Str(d, "default_locale");
                 var name = Msg(folder, def, Str(d, "name")); if (string.IsNullOrWhiteSpace(name)) { error = "The extension has no name."; return null; }
                 var action = Obj(d, "action") ?? Obj(d, "browser_action") ?? Obj(d, "page_action");
@@ -150,7 +150,7 @@ namespace HallowBrowser
             try { dest = await Task.Run(() => ExtStore.CopyIn(src, m.Name)); } catch (Exception e) { return "The folder couldn't be copied: " + e.Message; }
             CoreWebView2BrowserExtension ext;
             try { ext = await p.AddBrowserExtensionAsync(dest); }
-            catch (Exception e) { try { Directory.Delete(dest, true); } catch { } return "WebView2 didn't load it (" + e.Message + "). Some extensions use APIs WebView2 doesn't have."; }
+            catch (Exception e) { try { Directory.Delete(dest, true); } catch { } return "The page engine didn't load it. Some extensions use APIs Hallow Browser doesn't have. Details: " + e.Message; }
             if (ext.Id == ShieldId) { try { Directory.Delete(dest, true); } catch { } return "That's Hallow Shield - it's built in already."; }
             foreach (var old in S.Extensions.Where(x => x.Id == ext.Id).ToList()) { S.Extensions.Remove(old); if (ExtStore.Ours(old.Folder) && old.Folder != dest) try { Directory.Delete(old.Folder, true); } catch { } }   // the same extension again: a newer copy
             m.Id = ext.Id; m.Folder = dest; m.Source = Path.GetFullPath(src); m.Enabled = true;
@@ -167,7 +167,7 @@ namespace HallowBrowser
         public async Task RemoveExt(UserExtension x)
         {
             var p = NormalProfile;
-            if (p != null) try { var e = (await p.GetBrowserExtensionsAsync()).FirstOrDefault(h => h.Id == x.Id); if (e != null) await e.RemoveAsync(); } catch (Exception ex) { Toast("WebView2 didn't remove it: " + ex.Message, 5); return; }
+            if (p != null) try { var e = (await p.GetBrowserExtensionsAsync()).FirstOrDefault(h => h.Id == x.Id); if (e != null) await e.RemoveAsync(); } catch (Exception ex) { Toast("Couldn't remove it. Details: " + ex.Message, 5); return; }
             S.Extensions.Remove(x); S.Save();
             if (ExtStore.Ours(x.Folder)) try { Directory.Delete(x.Folder, true); } catch { }   // only the browser's own copy (never your original folder)
             ExtUiChanged(); Toast(x.Name + " removed.", 3);
@@ -219,7 +219,7 @@ namespace HallowBrowser
         FrameworkElement ExtensionsPage()
         {
             var col = new StackPanel { MaxWidth = 820, Margin = new Thickness(28, 26, 28, 40), HorizontalAlignment = HorizontalAlignment.Center };
-            col.Children.Add(Ui.PageHead("puzzle-piece", "Extensions", "Chromium extensions you load yourself run in every normal window (not in private windows). Their buttons are under the puzzle piece in the toolbar."));
+            col.Children.Add(Ui.PageHead("puzzle-piece", "Extensions", "Chrome extensions you load yourself run in every normal window (not in private windows). Their buttons are under the puzzle piece in the toolbar."));
             var tools = Ui.Row(Ui.Btn("Load unpacked...", PickUnpacked, false, "folder-open", "Pick an extension's folder (the one with manifest.json)"));
             tools.Margin = new Thickness(0, 0, 0, 14); col.Children.Add(tools);
             col.Children.Add(StoreBox()); col.Children.Add(new Border { Height = 12 });   // 1.16
@@ -227,7 +227,7 @@ namespace HallowBrowser
             col.Children.Add(Ui.Card(new StackPanel { Children = {
                 Ui.Label("Not from the store?"),
                 Ui.Muted("Click \"Load unpacked...\" and pick a folder with manifest.json in it (an extension's source or release zip, unzipped). Load a newer folder the same way to update it - it replaces the old copy and keeps the extension's data.", 12, 6),
-                Ui.Muted("Not everything works: WebView2 leaves out some extension APIs (for example native messaging, and permission prompts for optional permissions), and extensions don't run in private windows. Only load extensions you trust - they can read and change the pages you open.", 11.5, 0) } }));
+                Ui.Muted("Not everything works: the page engine leaves out some extension APIs (for example native messaging, and permission prompts for optional permissions), and extensions don't run in private windows. Only load extensions you trust - they can read and change the pages you open.", 11.5, 0) } }));
             RefreshExtList();
             var sv = new ScrollViewer { Content = col, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
             sv.SetResourceReference(Control.BackgroundProperty, "Bg");

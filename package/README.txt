@@ -9,6 +9,9 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.22.1 - CLEANER WORDING
+- Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > Advanced > About.
+
 WHAT'S NEW IN 1.22 - A CLEANER, CALMER LOOK
 - A cleaner, calmer look matching Hallow Hub: soft buttons without outlines, one accent button per screen, quiet choice pills,
   cards without frames, text tabs in Settings, plain page titles, slim scroll bars and a flat new tab page. Light and dark both.
