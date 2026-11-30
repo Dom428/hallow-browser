@@ -298,7 +298,7 @@
       document.addEventListener('focusout', e => { if (!e.isTrusted || e.target !== cur) return; clearTimeout(blurT); blurT = setTimeout(() => { if (cur && document.activeElement !== cur) gone(); }, 150); }, true);
       document.addEventListener('keydown', e => {
         if (!e.isTrusted || e.target !== cur) return;
-        if (e.key === 'Escape') post({ e: 'esc' }); else if (e.key === 'ArrowDown') post({ e: 'down' }); else if (e.key === 'Tab') gone();
+        if (e.key === 'Escape') post({ e: 'esc' }); else if (e.key === 'ArrowDown') post({ e: 'down' }); else if (e.key === 'ArrowUp') post({ e: 'up' }); else if (e.key === 'Tab') gone();   // 1.27: arrow up = the list's last row
       }, true);
       const moved = () => { if (!cur || raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!cur) return; if (!cur.isConnected || !visible(cur)) { gone(); return; } post({ e: 'move', r: box(cur), s: seq }); }); };
       window.addEventListener('scroll', moved, true); window.addEventListener('resize', moved);

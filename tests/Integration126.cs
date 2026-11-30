@@ -80,7 +80,7 @@ namespace HallowBrowser.Tests
         }
 
         // ---- a small HTTPS server that sees the Host header
-        class Tls
+        internal class Tls
         {
             public int Port; TcpListener l; readonly X509Certificate2 cert; volatile bool stop;
             public Func<string, string, byte[]> Route;   // (host, path) -> html
@@ -111,10 +111,10 @@ namespace HallowBrowser.Tests
                 catch { }
             }
         }
-        static byte[] Page(string title, string body) { return Encoding.UTF8.GetBytes("<!doctype html><html><head><meta charset=utf-8><title>" + title + "</title><style>body{font:14px Segoe UI;margin:24px;background:#f4f5f7;color:#222}label{display:block;margin:10px 0 4px}input,select{font:14px Segoe UI;padding:6px;width:280px}button{font:14px Segoe UI;padding:6px 14px;margin-top:12px}</style></head><body><h1>" + title + "</h1>" + body + "</body></html>"); }
-        const string LoginForm = "<form id=f action='/otp.html' method=get><label for=u>Email</label><input id=u name=username autocomplete=username><label for=p>Password</label><input id=p name=password type=password autocomplete=current-password><button id=go type=submit>Sign in</button></form>";
+        internal static byte[] Page(string title, string body) { return Encoding.UTF8.GetBytes("<!doctype html><html><head><meta charset=utf-8><title>" + title + "</title><style>body{font:14px Segoe UI;margin:24px;background:#f4f5f7;color:#222}label{display:block;margin:10px 0 4px}input,select{font:14px Segoe UI;padding:6px;width:280px}button{font:14px Segoe UI;padding:6px 14px;margin-top:12px}</style></head><body><h1>" + title + "</h1>" + body + "</body></html>"); }
+        internal const string LoginForm = "<form id=f action='/otp.html' method=get><label for=u>Email</label><input id=u name=username autocomplete=username><label for=p>Password</label><input id=p name=password type=password autocomplete=current-password><button id=go type=submit>Sign in</button></form>";
         const string HiddenForm = "<form id=f action='/done.html' method=get><label>Password</label><input id=hu name=username style='opacity:0;position:absolute;left:30px;top:200px'><div style='height:60px'></div><input id=p name=password type=password autocomplete=current-password><button id=go type=submit>Sign in</button></form>";
-        const string SignupForm = "<form id=f action='/done.html' method=get><label for=u>Email</label><input id=u name=email type=email autocomplete=username><label for=p>New password</label><input id=p type=password autocomplete=new-password><label for=p2>Confirm password</label><input id=p2 type=password autocomplete=new-password><button id=go type=submit>Create account</button></form>";
+        internal const string SignupForm = "<form id=f action='/done.html' method=get><label for=u>Email</label><input id=u name=email type=email autocomplete=username><label for=p>New password</label><input id=p type=password autocomplete=new-password><label for=p2>Confirm password</label><input id=p2 type=password autocomplete=new-password><button id=go type=submit>Create account</button></form>";
         const string OtpForm = "<form id=f action='/done.html' method=get><label for=otp>Code from your app</label><input id=otp name=otp autocomplete=one-time-code inputmode=numeric><button type=submit>Verify</button></form>";
         const string CardForm = "<form id=cf><label for=cn>Name on card</label><input id=cn autocomplete=cc-name><label for=cc>Card number</label><input id=cc autocomplete=cc-number><label for=ce>Expiry (MM/YY)</label><input id=ce autocomplete=cc-exp placeholder='MM / YY'><label for=cv>Security code</label><input id=cv autocomplete=cc-csc></form>";
         const string AddressForm = "<form id=af><label for=fn>Full name</label><input id=fn autocomplete=name><label for=em>Email</label><input id=em type=email autocomplete=email><label for=te>Phone</label><input id=te type=tel autocomplete=tel><label for=a1>Address line 1</label><input id=a1 autocomplete=address-line1><label for=pc>Postcode</label><input id=pc autocomplete=postal-code></form>";

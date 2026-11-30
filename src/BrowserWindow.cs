@@ -149,7 +149,7 @@ namespace HallowBrowser
             var inBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 4, 0) }; Grid.SetColumn(inBar, 2);
             zoomChip = new Button { Style = Ui.S("Tool"), Width = double.NaN, Height = 24, Padding = new Thickness(6, 0, 6, 0), Visibility = Visibility.Collapsed, ToolTip = "Zoom - click for 100%" };
             zoomChip.Click += (a, b) => SetZoom(1.0);
-            keyBtn = Ui.Tool("key", "Fill a login from Hallow Keys", () => Panels.Keys(this, keyBtn), 13); keyBtn.Height = 24; keyBtn.Width = 28; keyBtn.Visibility = Visibility.Collapsed;
+            keyBtn = Ui.Tool("key", "Fill a login from Hallow Keys", OpenKeyMenu, 13); keyBtn.Height = 24; keyBtn.Width = 28; keyBtn.Visibility = Visibility.Collapsed;
             inBar.Children.Add(zoomChip); inBar.Children.Add(keyBtn);
             BuildAddressExtras(inBar);   // 1.2: reader mode, bookmark star
             BuildTranslateButton(inBar);   // 1.7
@@ -482,7 +482,7 @@ namespace HallowBrowser
             if (t.View != null) { content.Children.Remove(t.View); try { t.View.Dispose(); } catch { } t.View = null; }
             if (t.Page != null) { content.Children.Remove(t.Page); t.Page = null; }
             if (t.ReaderView != null) { content.Children.Remove(t.ReaderView); t.ReaderView = null; }
-            DropCrashView(t); if (PendingLogin != null && PendingLogin.Tab == t) ClearLogin(); if (t.MediaSeen || t.Audible) Dispatcher.BeginInvoke(new Action(UpdateMediaButtons));   // 1.5
+            DropCrashView(t); if (PendingLogin != null && PendingLogin.Tab == t) ClearLogin(); Learn127TabClosed(t); if (t.MediaSeen || t.Audible) Dispatcher.BeginInvoke(new Action(UpdateMediaButtons));   // 1.5
             if (Tabs.Count == 0) { if (BrowserSettings.TestDir != null && BrowserSettings.Offscreen) { NewTab(Omni.NewTabUrl, true); } else { Close(); return; } }
             else if (Active == t) Activate(Tabs[Math.Min(i, Tabs.Count - 1)]);
             RenderStrip(); LayoutSplit(); Changed();
@@ -543,7 +543,7 @@ namespace HallowBrowser
             Func<Tab> T = () => { Tab x; return owner.TryGetValue(c, out x) ? x : null; };
             c.SourceChanged += (a, b) => { var x = T(); if (x == null || x.HttpsBlocked != null) return; if (c.Source == "about:blank" && !x.Ready && x.Url != null && x.Url != "about:blank") return; x.Url = c.Source; if (x == Active) UpdateBar(); Changed(); };
             c.DocumentTitleChanged += (a, b) => { var x = T(); if (x == null) return; x.Title = c.DocumentTitle; if (string.IsNullOrWhiteSpace(x.Title)) x.Title = Omni.HostOf(x.Url) ?? "Tab"; if (Omni.IsNewTab(x.Url)) x.Title = "New tab"; x.TitleBlock.Text = x.Title; if (!S.TabPreviews) x.Header.ToolTip = x.Title; if (x == Active) UpdateTitle(); if (!Private && History != null && Omni.IsWeb(x.Url)) History.SetTitle(x.Url, x.Title); Changed(); };
-            c.NavigationStarting += (a, b) => { var x = T(); if (x == null) return; x.MediaSeen = x.Audible; ApplyDark(x, c, b.Uri); x.Loading = true; x.KeysItems = null; x.KeysLocked = false; x.KeysTotp = null; x.KeysCards = null; x.KeysContacts = null; x.KeysScan = false; x.KeysOff = new List<string>(); Kf126NavStarting(x); PasskeyGone(x, null); if (!Omni.IsNewTab(b.Uri)) x.Favicon = null; x.Readable = false; x.ProbedUrl = null; if (x.ReaderOn) ReaderOff(x); SetTabIcon(x); if (x == Active) UpdateBar(); };
+            c.NavigationStarting += (a, b) => { var x = T(); if (x == null) return; x.MediaSeen = x.Audible; ApplyDark(x, c, b.Uri); x.Loading = true; x.KeysItems = null; x.KeysLocked = false; x.KeysTotp = null; x.KeysCards = null; x.KeysContacts = null; x.KeysScan = false; x.KeysOff = new List<string>(); Kf126NavStarting(x); Learn127NavStarting(x); PasskeyGone(x, null); if (!Omni.IsNewTab(b.Uri)) x.Favicon = null; x.Readable = false; x.ProbedUrl = null; if (x.ReaderOn) ReaderOff(x); SetTabIcon(x); if (x == Active) UpdateBar(); };
             c.WebMessageReceived += (a, b) => { if (T() == null) return; string m = null; try { m = b.TryGetWebMessageAsString(); } catch { } if (m == "hallow:focus") ViewFocused(T()); else if (m != null && m.StartsWith("hallow:nt-")) NewTabMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:https-")) HttpsMessage(T(), m); else if (m != null && m.StartsWith("hallow:login\t")) OnLoginMessage(T(), c, b.Source, m.Substring(13)); else if (m != null && m.StartsWith("hallow:keychip\t")) OnKeyChip(T(), b.Source, m.Substring(15)); else if (m != null && m.StartsWith("hallow:kf\t")) OnKf(T(), c, b.Source, m.Substring(10)); else if (m != null && m.StartsWith("hallow:login-user\t")) OnLoginUserStep(T(), b.Source, m.Substring(18)); else if (m != null && m.StartsWith("hallow:cws\t")) StoreMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:pk\t")) OnPasskeyMessage(T(), c, null, b.Source, m.Substring(10)); else if (m != null && m.StartsWith("hallow:gesture\t")) OnGesture(T(), m.Substring(15)); else if (m == "hallow:media-play") { var x = T(); if (x != null && !x.MediaSeen) { x.MediaSeen = true; UpdateMediaButtons(); } } };
             c.NavigationCompleted += (a, b) =>
             {

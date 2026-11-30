@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.26.1.0")]
-[assembly: AssemblyFileVersion("1.26.1.0")]
+[assembly: AssemblyVersion("1.27.0.0")]
+[assembly: AssemblyFileVersion("1.27.0.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.26.1";
+        public const string Version = "1.27";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -304,10 +304,40 @@ namespace HallowBrowser
             s.LiveChannels = new List<string> { "twitch:hallowgg", "youtube:@HallowGaming" };
             // 1.1: every picture in both looks (dark = the names as before, light = "-light")
             var only126 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "126";   // developer: just 1.26's pictures
+            var only127 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "127";   // developer: just 1.27's pictures
             foreach (var light in new[] { false, true })
             {
                 SnapLight = light; LoadTheme(Application.Current);
                 var sfx = light ? "-light" : "";
+                // 1.27: the learn-as-you-go prompt (after a sign-in, from the key menu, added), the strong password from Hallow Keys and
+                // Settings > Passwords with all of Keys' switches (Keys 2.23's "prefs"), a locked Keys and an older Keys - at 1280 and 900 px
+                foreach (var width in new[] { 1280.0, 900.0 })
+                {
+                    var wsfx = width < 1000 ? "-900" : "";
+                    foreach (var l7 in new[] { "ask", "menu", "added" })
+                    {
+                        var ll = l7; s.VerticalTabs = false; s.VTabsCollapsed = false;
+                        var lw = new BrowserWindow(s, true) { Width = width, Height = 800 }; lw.SnapFill("news", false, false); lw.SnapLearn127(ll);
+                        Snap.Save(lw, Path.Combine(dir, "learn-" + ll + wsfx + sfx + ".png"), width, 800); lw.Close();
+                    }
+                    var gw = new BrowserWindow(s, true) { Width = width, Height = 800 }; gw.SnapFill("news", false, false); gw.SnapKf126("genkeys");
+                    Snap.Save(gw, Path.Combine(dir, "suggest-gen-keys" + wsfx + sfx + ".png"), width, 800); gw.Close();
+                    var allows = new Dictionary<string, KeysAllow> {
+                        { "settings-passwords", new KeysAllow { State = "ready", FromPrefs = true, Logins = true, Totp = true, Cards = true, Contacts = false, Instant = false, SaveNew = true, SaveUpdate = true } },
+                        { "settings-passwords-locked", new KeysAllow { State = "locked", FromPrefs = true, Logins = true, Totp = true, Cards = false, Contacts = false, Instant = false, SaveNew = true, SaveUpdate = true } },
+                        { "settings-passwords-olderkeys", new KeysAllow { State = "ready", Logins = true, Cards = true, Contacts = false } } };
+                    foreach (var al in allows)
+                    {
+                        KeysLink.SnapAllowed = al.Value;
+                        var pw7 = new BrowserWindow(s, true) { Width = width, Height = 1100 }; pw7.SnapFill("news", false, false);
+                        pw7.ContentGrid.Children.Add(Panels.SettingsPage(pw7));
+                        foreach (var ci in pw7.SettingsPg.Cards) if (ci.Title != "Passwords") ci.Card.Visibility = Visibility.Collapsed;
+                        foreach (var hd in pw7.SettingsPg.Heads) if (hd.Key != "Privacy & security") hd.Value.Visibility = Visibility.Collapsed;
+                        Snap.Save(pw7, Path.Combine(dir, al.Key + wsfx + sfx + ".png"), width, 1100); pw7.Close();
+                    }
+                    KeysLink.SnapAllowed = null;
+                }
+                if (only127) continue;
                 // 1.26: the inline suggestion list (logins, locked, 2FA, cards, the security code, a strong password), the save / update
                 // prompt and Settings > Passwords - each at 1280 and 900 px (made-up names, nothing contacted)
                 foreach (var width in new[] { 1280.0, 900.0 })
@@ -324,7 +354,7 @@ namespace HallowBrowser
                         var kk = k7; var svw = new BrowserWindow(s, true) { Width = width, Height = 800 }; svw.SnapFill("news", false, false); svw.SnapSave126(kk);
                         Snap.Save(svw, Path.Combine(dir, "save-" + kk + wsfx + sfx + ".png"), width, 800); svw.Close();
                     }
-                    KeysLink.SnapAllowed = new KeysAllow { State = "ready", Logins = true, Cards = true, Contacts = false };
+                    KeysLink.SnapAllowed = new KeysAllow { State = "ready", FromPrefs = true, Logins = true, Totp = true, Cards = true, Contacts = false, Instant = false, SaveNew = true, SaveUpdate = true };   // 1.27: Keys' own switches
                     var pwin = new BrowserWindow(s, true) { Width = width, Height = 1000 }; pwin.SnapFill("news", false, false);
                     pwin.ContentGrid.Children.Add(Panels.SettingsPage(pwin));
                     foreach (var ci in pwin.SettingsPg.Cards) if (ci.Title != "Passwords") ci.Card.Visibility = Visibility.Collapsed;   // only the Passwords card (and its section)

@@ -9,6 +9,18 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.27 - HALLOW KEYS' GENERATOR, ITS SWITCHES, LEARN AS YOU GO (with Hallow Keys 2.23)
+- "Use a strong password" now comes from Hallow Keys with your own generator settings (length, kinds or a
+  passphrase); after you save the login, Keys keeps it in its generator history. Older / locked Keys: made on
+  this PC as before.
+- Settings > Privacy & security > Passwords shows all of Hallow Keys' switches (logins, 2FA codes, cards, contact
+  info, Instant login, offers to save / update) - straight from Keys, even while it's locked.
+- Learn as you go: for a login in Keys without a website, the browser asks "Add example.com to <login>?" - Add /
+  Not now / Never for this login - after you sign in with its password or when you click the key. Then "Fill it".
+  Its own prompt, https pages only, never in frames, at most once per page load.
+- The suggestion list stays under its box when you move or resize the window, hides while the box is scrolled
+  away, and arrow up / down, Enter, Tab and Escape work in it.
+
 WHAT'S NEW IN 1.26 - REAL INLINE AUTOFILL WITH HALLOW KEYS
 - Click into a username, password, 2FA code, card or address box: a small Hallow Keys list opens under it - pick a
   login (or the 2FA code, a card, your contact info) and it's filled. Cards: the security code on a second pick.

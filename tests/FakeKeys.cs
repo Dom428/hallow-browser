@@ -20,6 +20,8 @@ namespace HallowBrowser.Tests
         public const string User = "tester", Pass = "fake-PW-123";
         // 1.5: what the browser asked Keys to save (made-up test logins only; kept in this test process's memory)
         public readonly List<Tuple<string, string, string>> Saved = new List<Tuple<string, string, string>>();
+        // 1.27: answer Hallow Keys 2.23's new requests (generate, prefs, learn as you go) - off = an older Keys ("Not a web page" / unknown)
+        public bool New223; public string GenAnswer = "Made-up-Keys-Generated-PW-127"; public Dictionary<string, object> NoSite;
         volatile bool stop; Thread th;
         static readonly JavaScriptSerializer js = new JavaScriptSerializer();
 
@@ -58,9 +60,18 @@ namespace HallowBrowser.Tests
             var type = m.ContainsKey("type") ? m["type"] as string : ""; var url = m.ContainsKey("url") ? m["url"] as string : "";
             lock (Log) Log.Add(type + " " + url);
             if (type == "status") return js.Serialize(new Dictionary<string, object> { { "ok", true }, { "running", true }, { "locked", Locked } });
+            // 1.27: Hallow Keys 2.23's "prefs" (answered locked or not) and "generate" (unlocked only) - only when the test says it's a 2.23
+            if (New223 && type == "prefs") return js.Serialize(new Dictionary<string, object> { { "ok", true }, { "running", true }, { "locked", Locked }, { "logins", true }, { "totp", true }, { "cards", false }, { "contacts", false }, { "instantLogin", false }, { "saveNew", true }, { "saveUpdate", false } });
             if (Locked) return "{\"ok\":false,\"running\":true,\"locked\":true,\"msg\":\"Hallow Keys is locked\"}";
+            if (New223 && type == "generate") return js.Serialize(new Dictionary<string, object> { { "ok", true }, { "password", GenAnswer } });
+            if (New223 && type == "add-website") { lock (Log) Log.Add("add-website " + (m.ContainsKey("action") ? m["action"] : "") + " top=" + (m.ContainsKey("top") ? m["top"] : "")); return js.Serialize(new Dictionary<string, object> { { "ok", true }, { "state", "added" }, { "id", "t9" }, { "title", "Made-up forum" }, { "site", "learn.example" }, { "url", "https://learn.example" } }); }
             bool match = KeysDomain.Matches(SavedUrl, url);
-            if (type == "match") return js.Serialize(new Dictionary<string, object> { { "ok", true }, { "items", match ? new object[] { new Dictionary<string, object> { { "id", "t1" }, { "title", "Test login" }, { "username", User }, { "totp", false } } } : new object[0] } });
+            if (type == "match")
+            {
+                var mr = new Dictionary<string, object> { { "ok", true }, { "items", match ? new object[] { new Dictionary<string, object> { { "id", "t1" }, { "title", "Test login" }, { "username", User }, { "totp", false } } } : new object[0] } };
+                if (New223 && NoSite != null && m.ContainsKey("learn") && m["learn"] is bool && (bool)m["learn"]) mr["nosite"] = NoSite;
+                return js.Serialize(mr);
+            }
             if (type == "fill")
             {
                 if (!match || (m.ContainsKey("id") ? m["id"] as string : "") != "t1") return "{\"ok\":false,\"msg\":\"That login isn't for this site\"}";

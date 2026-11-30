@@ -10,7 +10,7 @@
 //    A page faking that message can at most open the list for its own site.
 //  - locked: "Unlock Hallow Keys" (opens Keys); Keys' Autofill switches off, Keys not running, nothing for the site: no list.
 //  - new-password / sign-up boxes: "Use a strong password" - made on this PC with Hallow Keys' default recipe (20 characters,
-//    upper, lower, digits, symbols, no look-alikes; Keys' channel has no generator request), filled into the box and its "confirm"
+//    upper, lower, digits, symbols, no look-alikes; 1.27: Hallow Keys 2.23's "generate" first, see Keys127.cs), filled into the box and its "confirm"
 //    box when you pick it; when the form is sent, the usual "Save to Hallow Keys?" offers to keep it.
 //  - Settings > Passwords: the list on / off, "Fill logins automatically when there's exactly one match" (OFF by default; https only,
 //    once per page load, never signs in by itself), strong password suggestions, what Hallow Keys allows, Open Hallow Keys.
@@ -52,7 +52,7 @@ namespace HallowBrowser
     // Keys' answer to a match for the list: ok / off / locked / none (not running)
     public class KfAnswer { public string State = "none", Msg; public List<KeysItem> Logins = new List<KeysItem>(); public List<KeysCard> Items = new List<KeysCard>(); }
     // what Hallow Keys allows (Settings > Passwords): State = off / locked / ready; null = couldn't tell
-    public class KeysAllow { public string State; public bool? Logins, Cards, Contacts; }
+    public partial class KeysAllow { public string State; public bool? Logins, Cards, Contacts; }
 
     // ---- the rules (unit-tested)
     public static class KeysInline
@@ -69,7 +69,7 @@ namespace HallowBrowser
                 if (json == null || json.Length > 2000) return null;
                 var d = js.Deserialize<Dictionary<string, object>>(json); if (d == null) return null;
                 object o; var m = new KfMsg { E = d.TryGetValue("e", out o) ? o as string : null, Kind = d.TryGetValue("k", out o) ? o as string : null };
-                if (m.E != "focus" && m.E != "blur" && m.E != "esc" && m.E != "down" && m.E != "move") return null;
+                if (m.E != "focus" && m.E != "blur" && m.E != "esc" && m.E != "down" && m.E != "up" && m.E != "move") return null;   // 1.27: "up" (arrow up: the last row)
                 if (m.E == "focus" && Array.IndexOf(Kinds, m.Kind) < 0) return null;
                 if (d.TryGetValue("s", out o) && o != null) { int s; if (int.TryParse(Convert.ToString(o, System.Globalization.CultureInfo.InvariantCulture), out s)) m.Seq = s; }
                 if (m.E == "focus" || m.E == "move")
@@ -120,9 +120,23 @@ namespace HallowBrowser
             if (zoom <= 0 || double.IsNaN(zoom)) zoom = 1;
             var x = m.L * zoom; var below = (m.T + m.H) * zoom + 4; var above = m.T * zoom - popH - 4;
             x = Math.Max(0, Math.Min(x, Math.Max(0, viewW - popW)));
-            var y = below + popH <= viewH || above < 0 ? below : above;
+            // 1.27: when it fits on neither side, the side with more room (1.26 always went below, over the box near the bottom)
+            var y = below + popH <= viewH ? below : above >= 0 ? above : (viewH - below >= m.T * zoom - 4 ? below : 0);
             y = Math.Max(0, Math.Min(y, Math.Max(0, viewH - 24)));
             return new Point(x, y);
+        }
+        // 1.27: is the box still in the view? (scrolled out of sight = the list hides until it's back)
+        public static bool InView(KfMsg m, double zoom, double viewW, double viewH)
+        {
+            if (zoom <= 0 || double.IsNaN(zoom)) zoom = 1;
+            return m != null && (m.T + m.H) * zoom > 0 && m.T * zoom < viewH && (m.L + m.W) * zoom > 0 && m.L * zoom < viewW;
+        }
+        // 1.27: the list's width: the box's width on screen (page zoom counted), 260-360, never wider than the view
+        public static double Width(KfMsg m, double zoom, double viewW)
+        {
+            if (zoom <= 0 || double.IsNaN(zoom)) zoom = 1;
+            var w = Math.Max(260, Math.Min(360, m == null ? 300 : m.W * zoom));
+            return viewW > 0 ? Math.Max(200, Math.Min(w, viewW - 8)) : w;
         }
         // ---- a strong password: Hallow Keys' default recipe (Tools.Generator: 20 characters from four sets without look-alikes,
         // each set at least once, every character drawn uniformly from Windows' cryptographic random numbers)
@@ -183,6 +197,7 @@ namespace HallowBrowser
         // switched-off kind; the made-up address is never filled). 2FA codes, Instant login and autosave can only be seen per request.
         public static KeysAllow Allowed()
         {
+            var p = Prefs(); if (p != null) return p;   // 1.27: Hallow Keys 2.23+ says it directly ("prefs"); the probe below is for older ones
             var a = new KeysAllow { State = State() };
             if (a.State != "ready") return a;
             Func<string, bool?> on = kind =>
@@ -201,7 +216,8 @@ namespace HallowBrowser
     public partial class BrowserWindow
     {
         public static int KfShown, KfFills, KfAutoFills, KfGenFills, KfRefused; public static string KfLastWhy;   // tests (never a value)
-        public class KfState { public Tab Tab; public string Origin, Url, Kind, Head, Note; public KfMsg Msg; public List<KfRow> Rows = new List<KfRow>(); public DateTime ShownAt; public StackPanel Panel; public bool Locked; }
+        public static string KfLastGen;   // 1.27 tests: where the last strong password came from ("keys" / "local (why)") - never the password
+        public class KfState { public Tab Tab; public string Origin, Url, Kind, Head, Note, GenFrom; public KfMsg Msg; public List<KfRow> Rows = new List<KfRow>(); public DateTime ShownAt; public StackPanel Panel; public bool Locked; }
         public KfState Kf;   // the list that's open (or being made)
         Popup kfPop; bool kfHooked; readonly Queue<DateTime> kfRecent = new Queue<DateTime>();
 
@@ -212,9 +228,9 @@ namespace HallowBrowser
             var m = KeysInline.Parse(json); json = null;
             if (m == null) return;
             var mine = Kf != null && Kf.Tab == t;
-            if (m.E == "blur") { if (mine && !KfMouseOver()) KfClose(); return; }
+            if (m.E == "blur") { if (mine && !KfMouseOver() && !KfKeyboardIn()) KfClose(); return; }   // 1.27: not while you're in the list with the arrow keys
             if (m.E == "esc") { if (mine) KfClose(); return; }
-            if (m.E == "down") { if (mine) KfFocusRows(); return; }
+            if (m.E == "down" || m.E == "up") { if (mine) KfFocusRows(m.E == "up"); return; }
             if (m.E == "move") { if (mine && Kf.Msg != null && Kf.Msg.Seq == m.Seq) { Kf.Msg.L = m.L; Kf.Msg.T = m.T; Kf.Msg.W = m.W; Kf.Msg.H = m.H; Kf.ShownAt = DateTime.Now; KfPlace(); } return; }
             if (t != Active) return;
             if (!KeysInline.RateOk(kfRecent, DateTime.Now)) { KfRefused++; KfLastWhy = "too many lists at once"; return; }
@@ -233,10 +249,14 @@ namespace HallowBrowser
             var fst = new Panels.KeysFlyoutState { Tab = t, Origin = origin, Items = new List<KeysItem>() };
             if (m.Kind == "newpw")
             {
-                var pw = KeysInline.Generate();
+                // 1.27: Hallow Keys' own generator settings ("generate"); 1.26's recipe on this PC when Keys is older, locked or not running
+                var g = await GenFor127(t, url);
+                string now0; try { now0 = c.Source; } catch { now0 = null; }
+                if (Kf != st || t.Core != c || Omni.Origin(now0) != origin) return;
+                var pw = g.Password; st.GenFrom = g.From; KfLastGen = g.From + (g.Why != null ? " (" + g.Why + ")" : "");
                 st.Head = "Hallow Keys - new password";
                 st.Rows.Add(new KfRow { Icon = "lock", Title = "Use a strong password", Sub = pw, Mono = true, Kind = "gen", Go = () => KfFillGen(fst, pw) });
-                st.Note = "Made on this PC. Hallow Keys offers to save it when you send the form.";
+                st.Note = g.From == "keys" ? "From Hallow Keys, with your generator settings. It offers to save it when you send the form." : "Made on this PC. Hallow Keys offers to save it when you send the form.";
                 KfShow(st); return;
             }
             var kind = m.Kind == "otp" || m.Kind == "login" ? "login" : m.Kind;
@@ -283,7 +303,8 @@ namespace HallowBrowser
         {
             var st = Kf; if (st == null || i < 0 || i >= st.Rows.Count) return "nothing to pick";
             if (!KeysInline.ClickOk(st.ShownAt, DateTime.Now)) { KfRefused++; KfLastWhy = "a click right as the list appeared"; return "ignored: the list had only just appeared"; }
-            var r = st.Rows[i]; KfClose();
+            var r = st.Rows[i]; var kb = KfKeyboardIn(); KfClose();
+            if (kb && st.Tab.View != null) st.Tab.View.Focus();   // 1.27: picked with Enter - back to the page, where you were typing
             string msg; try { msg = await r.Go(); } catch { msg = "Something went wrong - nothing was filled."; }
             if (msg != null && !msg.StartsWith("Filled") && !msg.StartsWith("Opening")) Toast(msg, 5);
             return msg;
@@ -383,10 +404,13 @@ namespace HallowBrowser
             Kf = null;
             if (kfPop != null) { var p = kfPop; kfPop = null; p.IsOpen = false; p.Child = null; }
         }
-        void KfFocusRows()
+        bool KfKeyboardIn() { return kfPop != null && kfPop.IsOpen && kfPop.Child != null && kfPop.Child.IsKeyboardFocusWithin; }
+        // arrow down / up in the box: into the list (first / last row); then up / down move (round), Enter picks, Escape goes back to the box
+        void KfFocusRows(bool last = false)
         {
             if (kfPop == null || !kfPop.IsOpen || Kf == null || Kf.Panel == null) return;
-            var b = Kf.Panel.Children.OfType<Button>().FirstOrDefault(); if (b != null) Keyboard.Focus(b);
+            var rows = Kf.Panel.Children.OfType<Button>().ToList();
+            var b = last ? rows.LastOrDefault() : rows.FirstOrDefault(); if (b != null) Keyboard.Focus(b);
         }
         void KfShow(KfState st)
         {
@@ -396,23 +420,40 @@ namespace HallowBrowser
             if (!kfHooked)
             {
                 kfHooked = true;
-                Deactivated += (a, b) => { if (!KfMouseOver()) KfClose(); };
-                LocationChanged += (a, b) => KfClose(); SizeChanged += (a, b) => KfClose();
+                Deactivated += (a, b) => { if (!KfMouseOver() && !KfKeyboardIn()) KfClose(); };
+                // 1.27: moving or resizing the window keeps the list under its box (1.26 closed it); minimising closes it
+                LocationChanged += (a, b) => KfPlace(); SizeChanged += (a, b) => KfPlace();
+                StateChanged += (a, b) => { if (WindowState == WindowState.Minimized) KfClose(); else KfPlace(); };
             }
-            var f = Ui.Flyout(st.Panel, KfWidth(st));
-            f.PreviewKeyDown += (a, e) => { if (e.Key == Key.Escape) { e.Handled = true; var t = st.Tab; KfClose(); if (t.View != null) t.View.Focus(); } };
+            double z0 = 1; try { z0 = st.Tab.View.ZoomFactor; } catch { }
+            var f = Ui.Flyout(st.Panel, KeysInline.Width(st.Msg, z0, st.Tab.View.ActualWidth));
+            f.PreviewKeyDown += (a, e) =>
+            {
+                if (e.Key == Key.Escape || e.Key == Key.Tab) { e.Handled = true; var t = st.Tab; KfClose(); if (t.View != null) t.View.Focus(); }   // 1.27: Tab too - back to the page
+                else if (e.Key == Key.Up || e.Key == Key.Down)
+                {
+                    // 1.27: round the rows (directional navigation alone also wanders onto the head / note text)
+                    var rows = st.Panel.Children.OfType<Button>().ToList(); if (rows.Count == 0) return;
+                    var i = rows.FindIndex(x => x.IsKeyboardFocusWithin); i = i < 0 ? 0 : (i + (e.Key == Key.Down ? 1 : rows.Count - 1)) % rows.Count;
+                    Keyboard.Focus(rows[i]); e.Handled = true;
+                }
+            };
             KeyboardNavigation.SetDirectionalNavigation(st.Panel, KeyboardNavigationMode.Cycle);
             kfPop = new Popup { Child = f, PlacementTarget = st.Tab.View, Placement = PlacementMode.Relative, AllowsTransparency = true, StaysOpen = true, PopupAnimation = PopupAnimation.None };
-            KfPlace(); kfPop.IsOpen = true;
+            kfPop.IsOpen = true; KfPlace();
         }
-        static double KfWidth(KfState st) { return Math.Max(260, Math.Min(360, st.Msg == null ? 300 : st.Msg.W)); }
         void KfPlace()
         {
             var st = Kf; if (kfPop == null || st == null || st.Msg == null || st.Tab.View == null) return;
             var v = st.Tab.View; double zoom = 1; try { zoom = v.ZoomFactor; } catch { }
-            var ch = kfPop.Child as FrameworkElement; if (ch != null) ch.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            var ch = kfPop.Child as FrameworkElement;
+            if (ch != null) { ch.Width = KeysInline.Width(st.Msg, zoom, v.ActualWidth); ch.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity)); }
+            // 1.27: the box scrolled out of the view - the list hides until it's back (1.26 left it pinned to the view's edge)
+            var shown = KeysInline.InView(st.Msg, zoom, v.ActualWidth, v.ActualHeight);
             var p = KeysInline.Place(st.Msg, zoom, v.ActualWidth, v.ActualHeight, ch == null ? 300 : ch.DesiredSize.Width, ch == null ? 120 : ch.DesiredSize.Height);
-            kfPop.HorizontalOffset = p.X; kfPop.VerticalOffset = p.Y;
+            // the same offset again doesn't move a popup whose window moved: nudge it so WPF places it afresh
+            kfPop.HorizontalOffset = p.X + 0.01; kfPop.HorizontalOffset = p.X; kfPop.VerticalOffset = p.Y;
+            if (kfPop.IsOpen != shown) kfPop.IsOpen = shown;
         }
         // the list's look: a small label, the rows (title + muted second line), a quiet note; the unlock row is the one accent action
         public static StackPanel KfPanel(KfState st, Action<int> pick)
@@ -461,28 +502,24 @@ namespace HallowBrowser
             items.Add(Ui.Muted("Your passwords live in Hallow Keys; the browser asks it directly (no extension needed) and never stores them.", 12, 8));
             items.Add(Ui.Switch("Suggest logins under the box I click", "A small Hallow Keys list opens under username, password, 2FA code, card and contact boxes. It's the browser's own list - the page can't see it - and nothing goes into the page until you pick something.", S.KeysInline, on => { S.KeysInline = on; S.Save(); if (!on) KfClose(); }));
             items.Add(Ui.Switch("Fill logins automatically when there's exactly one match", "Off by default. Only on secure (https) pages, once per page load, never in frames or hidden boxes, and it never signs in by itself.", S.KeysFillOnLoad, on => { S.KeysFillOnLoad = on; S.Save(); }));
-            items.Add(Ui.Switch("Suggest a strong password in sign-up boxes", "20 random characters made on this PC (Hallow Keys' default recipe). After you send the form, \"Save to Hallow Keys?\" offers to keep it.", S.KeysSuggestGen, on => { S.KeysSuggestGen = on; S.Save(); }));
+            items.Add(Ui.Switch("Suggest a strong password in sign-up boxes", "Made by Hallow Keys with your own generator settings (Hallow Keys 2.23 or newer, unlocked); otherwise 20 random characters made on this PC. After you send the form, \"Save to Hallow Keys?\" offers to keep it.", S.KeysSuggestGen, on => { S.KeysSuggestGen = on; S.Save(); }));
             items.Add(new Border { Height = 8 });
             items.Add(Ui.Label("What Hallow Keys allows"));
             var box = new StackPanel { Margin = new Thickness(0, 0, 0, 8) }; box.Tag = "keys-allow";
             Action<KeysAllow> show = a =>
             {
                 box.Children.Clear();
-                Action<string, bool?, string> line = (what, on, sub) =>
+                // 1.27: every switch from Hallow Keys 2.23's "prefs" (KeysLearn.AllowLines); older Keys: 1.26's three lines
+                foreach (var ln in KeysLearn.AllowLines(a))
                 {
+                    var what = ln.Item1; var on = ln.Item2; var sub = ln.Item3;
                     var ic = Ui.Icon(on == true ? "circle-check" : on == false ? "ban" : "circle-info", 12, on == true ? "Green" : "Muted"); ic.Margin = new Thickness(0, 2, 10, 0); ic.VerticalAlignment = VerticalAlignment.Top;
-                    var tx = new StackPanel(); tx.Children.Add(Ui.T(what, 12.5, false, "Text")); if (sub != null) tx.Children.Add(Ui.Muted(sub, 11));
+                    var tx = new StackPanel(); var tt = Ui.T(what, 12.5, false, "Text"); tt.TextWrapping = TextWrapping.Wrap; tx.Children.Add(tt);
+                    if (sub != null) { var sb = Ui.Muted(sub, 11); sb.TextWrapping = TextWrapping.Wrap; tx.Children.Add(sb); }
                     var r = new Grid { Margin = new Thickness(0, 0, 0, 6) }; r.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) }); r.ColumnDefinitions.Add(new ColumnDefinition());
                     r.Children.Add(ic); Grid.SetColumn(tx, 1); r.Children.Add(tx); box.Children.Add(r);
-                };
-                if (a == null) { line("Asking Hallow Keys...", null, null); return; }
-                if (a.State == "off") { line("Hallow Keys isn't running", null, "Start it to fill logins, 2FA codes, cards and contact info."); return; }
-                if (a.State == "locked") { line("Hallow Keys is locked", null, "Unlock it to see what it allows."); return; }
-                Func<bool?, string> word = b => b == true ? "on" : b == false ? "off in Hallow Keys" : "couldn't tell";
-                line("Logins: " + word(a.Logins), a.Logins, null);
-                line("Cards: " + word(a.Cards), a.Cards, "Secure (https) checkout pages only");
-                line("Contact info: " + word(a.Contacts), a.Contacts, null);
-                line("2FA codes, Instant login and offers to save", null, "Hallow Keys checks these on every request (Hallow Keys > Autofill and autosave).");
+                }
+                if (a != null && a.FromPrefs) { var n = Ui.Muted("Change these in Hallow Keys > Autofill and autosave. Hallow Keys checks them itself on every request.", 11); n.TextWrapping = TextWrapping.Wrap; n.Margin = new Thickness(22, 2, 0, 0); box.Children.Add(n); }
             };
             Action refresh = () =>
             {
@@ -499,6 +536,7 @@ namespace HallowBrowser
         // ---- --snap: the list under a made-up sign-in / checkout page, the save prompt (made-up names, nothing real)
         public void SnapKf126(string what)
         {
+            var keysGen = what == "genkeys"; if (keysGen) what = "gen";   // 1.27: the strong password from Hallow Keys' generator settings
             var t = Active; t.Url = what == "card" || what == "cvc" ? "https://shop.example/checkout" : what == "otp" ? "https://shop.example/verify" : what == "gen" ? "https://shop.example/join" : "https://shop.example/sign-in"; UpdateBar();
             var light = Look.IsLight;
             var page = new Grid { Tag = "mock" }; Grid.SetColumnSpan(page, 3);
@@ -525,6 +563,7 @@ namespace HallowBrowser
                 case "gen": st.Head = "Hallow Keys - new password"; st.Rows.Add(new KfRow { Icon = "lock", Title = "Use a strong password", Sub = "q7#Vm2!xPa9-Rk4@Ws8e", Mono = true, Kind = "gen", Go = none }); st.Note = "Made on this PC. Hallow Keys offers to save it when you send the form."; break;
                 default: st.Head = "Hallow Keys"; st.Rows.Add(new KfRow { Icon = "key", Title = "player@example.com", Sub = "Hallow Shop", Kind = "login", Go = none }); st.Rows.Add(new KfRow { Icon = "key", Title = "alt.player@example.com", Sub = "Hallow Shop (second account)", Kind = "login", Go = none }); st.Note = "Fills only on shop.example, only when you pick one."; break;
             }
+            if (keysGen) { st.Rows[0].Sub = "Cobalt-Lantern-Orbit-Meadow-Tide7"; st.Note = "From Hallow Keys, with your generator settings. It offers to save it when you send the form."; }
             var fl = Ui.Flyout(KfPanel(st, i => { }), 320);
             fl.HorizontalAlignment = HorizontalAlignment.Center; fl.VerticalAlignment = VerticalAlignment.Top; fl.Tag = "mock"; Grid.SetColumnSpan(fl, 3);
             // under the first box: 60 (top) + title 38 + label 31 (+ the email row on the sign-up page) + the box 34 + 4

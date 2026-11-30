@@ -102,7 +102,13 @@ namespace HallowBrowser
             if (login.Item1.Length == 0 && KeysInline.UserStepOk(t.UserStepOrigin, t.UserStepUntil, origin, DateTime.Now)) login = Tuple.Create(t.UserStep ?? "", login.Item2);   // 1.26: the username from the page before
             t.UserStep = null; t.UserStepOrigin = null;
             if (!await Task.Run(() => KeysLink.RunningSoon())) { LastLoginNote = "Keys isn't running"; return; }
-            var state = await Task.Run(() => KeysLink.SaveCheck(url, login.Item1, login.Item2));
+            // 1.27: learn as you go - for the tab's own https page (once per page load) Keys may say the password belongs to a login without a website
+            string tabUrl0; try { tabUrl0 = c.Source; } catch { tabUrl0 = t.Url; }
+            var learn = KeysLearn.WhyNot(S.KeysOn, Private, url, tabUrl0, t.LearnShownUrl) == null;
+            KeysNoSite ns = null; var l0 = login;
+            var state = await Task.Run(() => { KeysNoSite n; var s0 = KeysLink.SaveCheck(url, l0.Item1, l0.Item2, learn, out n); ns = n; return s0; });
+            l0 = null;
+            if (ns != null && LearnFromSignIn(t, url, origin, host, login, state, ns)) { login = null; LastLoginNote = "learn offered (" + state + ")"; return; }
             if (state != "new" && state != "update" && state != "locked") { LastLoginNote = "Keys says: " + state; login = null; return; }
             ClearLogin();
             PendingLogin = new LoginOffer { Tab = t, Url = url, Origin = origin, Host = host, User = login.Item1, Pass = login.Item2, State = state };

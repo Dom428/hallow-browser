@@ -28,7 +28,7 @@ only Twitch's own servers are contacted, it works in private windows, and channe
 that work on the **real** twitch.tv (1.10 had only been tested against a fake one, and an ad could play). 1.12 is **ready to be your
 default browser**: it registers with Windows like Chrome and Brave (links, .html, .pdf, .svg...), opens links and files from
 Windows as a new tab in the open window, and Settings > General > Default browser shows your current default and takes you to
-the one place in Windows where you choose it. 1.12.1 fixes a **white Twitch player**. 1.13 brings a **cleaner main menu** (a short top level with submenus, Settings always in reach and a gear on the toolbar), a real **History page** (Ctrl+H) and **imports that put bookmarks where your old browser had them**. 1.14 puts **site logos everywhere** - every bookmark, history row, tile and suggestion shows the site's own icon (or a coloured letter), never a plain globe. 1.14.2 fixes an **ad that got through on Twitch and left a white player**, and adds **Report a Twitch problem** (Ctrl+Shift+F12). 1.15 hands **passkeys to Hallow Keys**: save and use passkeys from your vault, with Hallow Keys' prompt under the address bar. 1.15.1 tidies the **new tab page** (fits small windows, real Steam game names, Shield's own count, no duplicate tiles) and makes **Google** the default search for new installs. 1.16 **adds extensions from the Chrome Web Store** (on your click, signature-checked, permissions shown first). 1.16.1 **keeps Twitch playing during ads**: more ad-free backup streams, a lower quality for the break if needed, the dark cover only as the last resort. 1.16.2 fixes **"Sign in with Google"** (and Microsoft, Apple, GitHub): Hallow's privacy features leave sign-in pages alone, and an **extension can no longer close the whole browser**. 1.16.3 fixes **the white Twitch player** for good: it was a broken channel extension drawn over the video, now hidden. 1.25 makes the **new tab page yours**: backgrounds (your game art too), a 12 / 24-hour clock, your search engine, shortcuts you edit and drag, and widgets (games, Hallow status, notes, weather when you turn it on...). 1.26 brings **real inline autofill**: a Hallow Keys list under the box you click (logins, 2FA codes, cards, contact info) that the page can't see, an opt-in fill on page load, strong passwords for sign-ups and smarter offers to save. 1.26.1 gives the program the right version number, so Windows and the update check see 1.26. It runs on **Microsoft Edge WebView2** - the Evergreen
+the one place in Windows where you choose it. 1.12.1 fixes a **white Twitch player**. 1.13 brings a **cleaner main menu** (a short top level with submenus, Settings always in reach and a gear on the toolbar), a real **History page** (Ctrl+H) and **imports that put bookmarks where your old browser had them**. 1.14 puts **site logos everywhere** - every bookmark, history row, tile and suggestion shows the site's own icon (or a coloured letter), never a plain globe. 1.14.2 fixes an **ad that got through on Twitch and left a white player**, and adds **Report a Twitch problem** (Ctrl+Shift+F12). 1.15 hands **passkeys to Hallow Keys**: save and use passkeys from your vault, with Hallow Keys' prompt under the address bar. 1.15.1 tidies the **new tab page** (fits small windows, real Steam game names, Shield's own count, no duplicate tiles) and makes **Google** the default search for new installs. 1.16 **adds extensions from the Chrome Web Store** (on your click, signature-checked, permissions shown first). 1.16.1 **keeps Twitch playing during ads**: more ad-free backup streams, a lower quality for the break if needed, the dark cover only as the last resort. 1.16.2 fixes **"Sign in with Google"** (and Microsoft, Apple, GitHub): Hallow's privacy features leave sign-in pages alone, and an **extension can no longer close the whole browser**. 1.16.3 fixes **the white Twitch player** for good: it was a broken channel extension drawn over the video, now hidden. 1.25 makes the **new tab page yours**: backgrounds (your game art too), a 12 / 24-hour clock, your search engine, shortcuts you edit and drag, and widgets (games, Hallow status, notes, weather when you turn it on...). 1.26 brings **real inline autofill**: a Hallow Keys list under the box you click (logins, 2FA codes, cards, contact info) that the page can't see, an opt-in fill on page load, strong passwords for sign-ups and smarter offers to save. 1.26.1 gives the program the right version number, so Windows and the update check see 1.26. 1.27 uses **Hallow Keys 2.23**: strong passwords from your own generator settings, all of Keys' switches in Settings, and **learn as you go** ("Add example.com to <login>?" for logins without a website). It runs on **Microsoft Edge WebView2** - the Evergreen
 runtime that already comes with Windows 11 - so pages render exactly like in Edge and Chrome, and the browser itself is small (a
 ~1.5 MB app plus Microsoft's WebView2 DLLs).
 
@@ -45,6 +45,33 @@ Desktop shortcuts. Or install it from [Hallow Setup](https://github.com/Dom428/h
 Hallow Browser **never makes itself your default browser**. It registers as a browser you *can* pick, so if you want it for links,
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
+
+## What's new in 1.27: Hallow Keys' own generator, its switches, and learn as you go
+
+With **Hallow Keys 2.23** the browser uses three new requests on the same Hallow Keys channel (older Keys keep working as in 1.26):
+
+- **Strong passwords from your own generator settings.** "Use a strong password" in sign-up / new-password boxes now asks Hallow Keys
+  for one, made with *your* Password generator settings (length and kinds, or a passphrase). When you then save the login, Hallow Keys
+  records it in its generator history ("site - saved from Hallow Browser"). With an older, locked or closed Keys the browser makes one
+  on this PC as before (20 characters); the list says which.
+- **All of Hallow Keys' switches in Settings > Privacy & security > Passwords**: logins, 2FA codes, cards, contact info, Instant login,
+  offers to save new logins and to update changed passwords - straight from Hallow Keys (even while it's locked). Older Keys: 1.26's view.
+- **Learn as you go.** A login in Hallow Keys without a website (many come from imports) never fills. When Hallow Keys says one belongs
+  to the page - after you sign in with its password, or when you click the key in the address bar - the browser asks, in its own prompt
+  under the address bar (not part of the page): **"Add example.com to <login>?" - Add / Not now / Never for this login**. After Add,
+  **Fill it** fills it right away, and it fills on that site from then on. After a sign-in you can also **Save as a new login instead**.
+  Only on secure (https) pages, only the tab's own page (never a frame, never the suggestion list's messages, never private windows),
+  at most once per page load; if the tab went to another site before you click Add, nothing is added. Hallow Keys checks it all again
+  (and never offers a login whose own name says another site - a look-alike page). Turn it off in Hallow Keys > Autofill and autosave.
+- **The suggestion list, tidied:** it stays under its box when you move or resize the window (1.26 closed it), hides while the box is
+  scrolled out of sight, goes to the side with more room near the bottom of the page, follows page zoom for its width, closes when the
+  window is minimised, and arrow up / down, Enter, Tab and Escape all work in it (arrow up from the box goes to the last row).
+
+Tests: 1.27 adds (unit) Keys' `nosite` answer, when the browser may ask and answer, the prompt's words, `generate` / `prefs` answers and their
+fallbacks against a stand-in, and the list's placing math; (integration `v127`) the real flows against Hallow Keys 2.23's own pipe code with
+a made-up vault - Keys' password and passphrase, its generator history after a save, locked fallback, all seven switches, learn as you go
+from the key menu and after a sign-in (Add + Fill it, Not now, Never, Save as a new login instead, the tab moving to another site, a
+look-alike page, frames, the list's messages, http) - and the fallbacks against Hallow Keys 2.22's own pipe code.
 
 ## What's new in 1.26: real inline autofill with Hallow Keys
 
