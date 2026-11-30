@@ -684,7 +684,9 @@ namespace HallowBrowser
         // ================================================================ Hallow Keys: show the key when Keys has logins for this page
         async Task CheckKeys(Tab t, CoreWebView2 c, int attempt)
         {
-            if (!S.KeysOn || !KeysLink.Running()) return;
+            if (!S.KeysOn) return;
+            if (!KeysLink.Running()) { await CheckKeysNotOpen(t, c, attempt); return; }   // 1.28.1: Keys installed but not open - the list's "Open Hallow Keys" and the key
+            t.KeysNotOpen = false;
             var url = t.Url;
             if (attempt == 0) await KfWatch(c, url);   // 1.26: the page tells the browser which box you click into (for its own suggestion list)
             // 1.23: what the page has (password boxes, a 2FA box, a card or contact form - no values), in its top frame
@@ -723,10 +725,10 @@ namespace HallowBrowser
             lockIcon.Data = Icons.Get(t.Internal ? "gear" : secure ? "lock" : Omni.IsWeb(t.Url) ? "lock-open" : "magnifying-glass");
             lockIcon.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, secure ? "Green" : Omni.IsWeb(t.Url) && u != null && u.Scheme == "http" ? "Amber" : "Muted");
             var pkShow = PasskeyKeyShows(t);   // 1.15: passkey autofill
-            var keyShow = (S.KeysOn && (KeysAnything(t) || t.KeysLocked)) || pkShow;   // 1.23: also 2FA codes, cards, contact info
+            var keyShow = KeysOpen.KeyShows(S.KeysOn, KeysAnything(t), t.KeysLocked, t.KeysNotOpen) || pkShow;   // 1.23: also 2FA codes, cards, contact info; 1.28.1: Keys not open
             keyBtn.Visibility = keyShow ? Visibility.Visible : Visibility.Collapsed;
             keyBtn.Opacity = KeysAnything(t) || (pkShow && t.PasskeyCond.Items.Count > 0) ? 1 : 0.5;
-            keyBtn.ToolTip = pkShow && t.PasskeyCond.Items.Count > 0 ? "Sign in with a passkey from Hallow Keys (" + t.PasskeyCond.Items.Count + ")" : t.KeysLocked || pkShow ? "Hallow Keys is locked" : t.KeysItems != null && t.KeysItems.Count > 0 ? "Fill a login from Hallow Keys (" + t.KeysItems.Count + ")" : "Fill from Hallow Keys";
+            keyBtn.ToolTip = pkShow && t.PasskeyCond.Items.Count > 0 ? "Sign in with a passkey from Hallow Keys (" + t.PasskeyCond.Items.Count + ")" : t.KeysNotOpen && !t.KeysLocked && !pkShow ? "Hallow Keys isn't open - click to open it" : t.KeysLocked || pkShow ? "Hallow Keys is locked" : t.KeysItems != null && t.KeysItems.Count > 0 ? "Fill a login from Hallow Keys (" + t.KeysItems.Count + ")" : "Fill from Hallow Keys";
             UpdatePasskeyPrompt();
             ((System.Windows.Shapes.Path)keyBtn.Content).SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "AccentBrush");
             UpdateBarPower(t); UpdateTranslateButton(t); UpdateBar18(t); UpdateTwitchButton(t); UpdateZoom(); UpdateTitle(); UpdatePageActions(t); UpdateShieldBadge();   // 1.18

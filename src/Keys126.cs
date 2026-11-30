@@ -8,7 +8,8 @@
 //    ignored (a page can't slide it under your pointer). Frames never get a list.
 //  - the page's part (keys-fill.js "watch") only says "a box of this kind is focused, here" - no values, real focus / clicks only.
 //    A page faking that message can at most open the list for its own site.
-//  - locked: "Unlock Hallow Keys" (opens Keys); Keys' Autofill switches off, Keys not running, nothing for the site: no list.
+//  - locked: "Unlock Hallow Keys" (opens Keys); Keys' Autofill switches off, nothing for the site: no list. Keys not running: no list
+//    in 1.26 - 1.28; 1.28.1: "Hallow Keys isn't open" with "Open Hallow Keys" when it's installed (Keys1281.cs).
 //  - new-password / sign-up boxes: "Use a strong password" - made on this PC with Hallow Keys' default recipe (20 characters,
 //    upper, lower, digits, symbols, no look-alikes; 1.27: Hallow Keys 2.23's "generate" first, see Keys127.cs), filled into the box and its "confirm"
 //    box when you pick it; when the form is sent, the usual "Save to Hallow Keys?" offers to keep it.
@@ -192,7 +193,7 @@ namespace HallowBrowser
         }
         // the login itself, after the pick (Keys checks the page again)
         public static Dictionary<string, object> AskFill(string pageUrl, string id) { return Ask(new Dictionary<string, object> { { "type", "fill" }, { "url", pageUrl }, { "id", id } }); }
-        public static void OpenKeys() { Ask(new Dictionary<string, object> { { "type", "open" } }, 3000); }
+        public static void OpenKeys() { StartKeys(); }   // 1.28.1: also starts it when it isn't running (1.26 - 1.28 only asked a running Keys)
         // Settings > Passwords: what Keys allows - its state, and its Logins / Cards / Contact info switches (Keys answers "off" for a
         // switched-off kind; the made-up address is never filled). 2FA codes, Instant login and autosave can only be seen per request.
         public static KeysAllow Allowed()
@@ -217,7 +218,8 @@ namespace HallowBrowser
     {
         public static int KfShown, KfFills, KfAutoFills, KfGenFills, KfRefused; public static string KfLastWhy;   // tests (never a value)
         public static string KfLastGen;   // 1.27 tests: where the last strong password came from ("keys" / "local (why)") - never the password
-        public class KfState { public Tab Tab; public string Origin, Url, Kind, Head, Note, GenFrom; public KfMsg Msg; public List<KfRow> Rows = new List<KfRow>(); public DateTime ShownAt; public StackPanel Panel; public bool Locked; }
+        public class KfState { public Tab Tab; public string Origin, Url, Kind, Head, Note, GenFrom; public KfMsg Msg; public List<KfRow> Rows = new List<KfRow>(); public DateTime ShownAt; public StackPanel Panel; public bool Locked;
+            public string Tip; public Action OnTip; public int Wait; }   // 1.28.1: the Start with Windows tip; Wait = the wait for Keys this list belongs to (0 = none)
         public KfState Kf;   // the list that's open (or being made)
         Popup kfPop; bool kfHooked; readonly Queue<DateTime> kfRecent = new Queue<DateTime>();
 
@@ -261,6 +263,7 @@ namespace HallowBrowser
             }
             var kind = m.Kind == "otp" || m.Kind == "login" ? "login" : m.Kind;
             var a = await Task.Run(() => KeysLink.MatchFor(url, kind));
+            var notOpen = a.State == "none" && await Task.Run(() => KeysOpen.ListState(a.State, KeysLink.RunningSoon(), KeysLink.Installed) == "notopen");   // 1.28.1
             string now; try { now = c.Source; } catch { now = null; }
             if (Kf != st || t.Core != c || Omni.Origin(now) != origin) return;
             if (a.State == "locked")
@@ -270,6 +273,7 @@ namespace HallowBrowser
                 st.Rows.Add(new KfRow { Icon = "lock-open", Title = "Unlock Hallow Keys", Sub = "Your logins show here after you unlock it", Accent = true, Kind = "unlock", Go = () => KfUnlock(st) });
                 KfShow(st); return;
             }
+            if (notOpen && (m.Kind == "login" || m.Kind == "otp")) { KfNotOpen(st); return; }   // 1.28.1: "Hallow Keys isn't open" - "Open Hallow Keys"
             if (a.State != "ok") { KfLastWhy = a.State == "off" ? (a.Msg ?? "off in Hallow Keys") : "Hallow Keys isn't running"; Kf = null; return; }
             if (m.Kind == "login")
             {
@@ -366,20 +370,13 @@ namespace HallowBrowser
             }
             return msg;
         }
-        // locked: open Keys; once it's unlocked the page is looked at again (click the box again for the list)
+        // locked: open Keys; once it's unlocked the page is looked at again and (1.28.1) the list comes back with your logins while the box
+        // is still focused (Keys1281.cs: KfWaitForKeys - at most 2 minutes; 1.26 - 1.28: "click the box again")
         async Task<string> KfUnlock(KfState st)
         {
-            var t = st.Tab;
             await Task.Run(() => KeysLink.OpenKeys());
-            var _ = Task.Run(async () =>
-            {
-                for (int i = 0; i < 40; i++)
-                {
-                    await Task.Delay(1500);
-                    if (KeysLink.State() == "ready") { await Dispatcher.BeginInvoke(new Action(() => { t.KeysLocked = false; var __ = RecheckKeys(t); })); return; }
-                }
-            });
-            return "Opening Hallow Keys - unlock it, then click the box again.";
+            KfWaitForKeys(st.Tab, st, true, true);
+            return "Opening Hallow Keys - unlock it and your logins show here.";
         }
 
         // ---- after a page load (CheckKeys): the page's part, and the fill on load
@@ -395,7 +392,7 @@ namespace HallowBrowser
             var msg = await KfFillLogin(new Panels.KeysFlyoutState { Tab = t, Origin = Omni.Origin(url), Items = items }, items[0], true);
             if (msg.StartsWith("Filled")) { KfAutoFills++; if (t == Active) Toast(msg.TrimEnd('.') + " from Hallow Keys (the only login for this site).", 4); }
         }
-        void Kf126NavStarting(Tab x) { x.AutoFilledUrl = null; if (Kf != null && Kf.Tab == x) KfClose(); }
+        void Kf126NavStarting(Tab x) { x.AutoFilledUrl = null; Kf1281NavStarting(x); if (Kf != null && Kf.Tab == x) KfClose(); }
 
         // ---- the list itself (a popup window over the page: the page can't read it)
         bool KfMouseOver() { return kfPop != null && kfPop.IsOpen && kfPop.Child != null && kfPop.Child.IsMouseOver; }
@@ -489,6 +486,7 @@ namespace HallowBrowser
                 sp.Children.Add(b0);
             }
             if (!string.IsNullOrEmpty(st.Note)) { var note = Ui.Muted(st.Note, 10.5); note.Margin = new Thickness(10, 4, 10, 4); sp.Children.Add(note); }
+            if (!string.IsNullOrEmpty(st.Tip)) sp.Children.Add(TipLine(st.Tip, st.OnTip ?? (() => { }), new Thickness(10, 2, 6, 4)));   // 1.28.1
             return sp;
         }
         // tests: the list's rows as text ("kind|title|sub" - the strong password itself is never reported)
@@ -556,6 +554,9 @@ namespace HallowBrowser
             Func<Task<string>> none = () => Task.FromResult("");
             switch (what)
             {
+                case "notopen": st.Head = KeysOpen.Head; st.Rows.Add(new KfRow { Icon = "key", Title = KeysOpen.Row, Sub = KeysOpen.Sub, Accent = true, Kind = "start", Go = none }); st.Tip = KeysOpen.Tip; break;   // 1.28.1
+                case "notopen-notip": st.Head = KeysOpen.Head; st.Rows.Add(new KfRow { Icon = "key", Title = KeysOpen.Row, Sub = KeysOpen.Sub, Accent = true, Kind = "start", Go = none }); break;   // after "Got it"
+                case "waiting": st.Head = "Opening Hallow Keys..."; st.Note = KeysOpen.Sub + "."; break;
                 case "locked": st.Head = "Hallow Keys is locked"; st.Rows.Add(new KfRow { Icon = "lock-open", Title = "Unlock Hallow Keys", Sub = "Your logins show here after you unlock it", Accent = true, Kind = "unlock", Go = none }); break;
                 case "otp": st.Head = "Hallow Keys - 2FA code"; st.Rows.Add(new KfRow { Icon = "shield-halved", Title = "player@example.com", Sub = "2FA code  ·  Hallow Shop", Kind = "otp", Go = none }); st.Note = "Fills only on shop.example, only when you pick one."; break;
                 case "card": st.Head = "Hallow Keys - cards"; st.Rows.Add(new KfRow { Icon = "credit-card", Title = "Everyday Visa", Sub = "Visa •••• 1111", Kind = "card", Go = none }); st.Rows.Add(new KfRow { Icon = "credit-card", Title = "Spare Mastercard", Sub = "Mastercard •••• 4444", Kind = "card", Go = none }); st.Note = "Fills only on shop.example, only when you pick one."; break;

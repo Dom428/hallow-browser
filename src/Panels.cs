@@ -118,7 +118,9 @@ namespace HallowBrowser
             var st = new KeysFlyoutState { Tab = t, Origin = Omni.Origin(t.Url), Items = t.KeysItems ?? new List<KeysItem>() };
             var sp = new StackPanel(); sp.Children.Add(Head("Hallow Keys")); st.Panel = sp;
             var pkRows = w.PasskeyFlyoutRows(t, () => st.Popup);   // 1.15: passkey autofill
-            if ((t.KeysLocked || (st.Items.Count == 0 && !w.KeysAnything(t))) && (pkRows.Count == 0 || t.KeysLocked))
+            var notOpen = t.KeysNotOpen && !t.KeysLocked && w.S.KeysOn;   // 1.28.1: Hallow Keys isn't running - "Open Hallow Keys" (Keys1281.cs)
+            if (notOpen) w.KeysMenu1281(st, sp);
+            else if ((t.KeysLocked || (st.Items.Count == 0 && !w.KeysAnything(t))) && (pkRows.Count == 0 || t.KeysLocked))
             {
                 var m = Ui.Muted(t.KeysLocked ? "Hallow Keys is locked. Unlock it, then click the key again." : "No logins for this site.", 12); m.Margin = new Thickness(12, 0, 12, 8); sp.Children.Add(m);
             }
@@ -129,8 +131,8 @@ namespace HallowBrowser
                 row.Click += async (a, b) => { st.Popup.IsOpen = false; var msg = await Pick(w, st, item); w.Toast(msg, 4); };
                 sp.Children.Add(row);
             }
-            if (!t.KeysLocked) KeysMenu123(w, st, sp);   // 1.23: the security code, 2FA codes, cards, contact info
-            if (!t.KeysLocked) KeysMenu124(w, st, sp);   // 1.24: Scan QR code on this page (Keys124.cs)
+            if (!t.KeysLocked && !notOpen) KeysMenu123(w, st, sp);   // 1.23: the security code, 2FA codes, cards, contact info
+            if (!t.KeysLocked && !notOpen) KeysMenu124(w, st, sp);   // 1.24: Scan QR code on this page (Keys124.cs)
             foreach (var pr in pkRows) sp.Children.Add(pr);
             var note = Ui.Muted("Fills only on " + (st.Origin ?? "this page") + ", only when you pick something.", 10.5); note.Margin = new Thickness(12, 6, 12, 6); sp.Children.Add(note);
             st.Popup = at != null && PresentationSource.FromVisual(at) != null ? Show(at, sp, 340) : null;

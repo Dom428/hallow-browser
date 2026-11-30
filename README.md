@@ -46,6 +46,19 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.28.1: autofill says when Hallow Keys isn't open
+
+- **"Autofill isn't working" was Hallow Keys not running.** Until now the browser then showed no list and no hint. Now, when Hallow
+  Keys is installed but not open, clicking into a sign-in box shows **"Hallow Keys isn't open"** with one row, **Open Hallow Keys** -
+  "Your logins show here after you unlock it". The key in the address bar shows the same state, and its menu has the same row.
+- **Keys starts only on that click**, never by itself. The list then waits like the locked case ("Opening Hallow Keys...", then
+  "Unlock Hallow Keys") and **refreshes itself with your logins** once Keys is unlocked - it asks Keys every 1.5 s for at most 2 minutes,
+  only while the list is open or the box is still focused on the same site. The Unlock row of a locked Keys now does the same (no need to
+  click the box again), and Settings > Passwords' **Open Hallow Keys** starts Keys when it isn't running.
+- A one-time tip under the row: **"Tip: turn on Start with Windows in Hallow Keys' settings"** ("Got it" hides it for good). The browser
+  never changes Keys' settings or the registry. Hallow Keys not installed: as before. Settings > Passwords' switches work as before.
+- Checked against the **real Hallow Keys 2.24** (its own test mode, a made-up vault): unlocked, locked and not running.
+
 ## What's new in 1.28: pages between your phone and the browser, and one settings file for all your PCs
 
 - **Open on PC in Hallow Browser.** Share a web page on your Android phone to **Open on PC in Hallow Browser** (Hallow Remote for

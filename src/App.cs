@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.28.0.0")]
-[assembly: AssemblyFileVersion("1.28.0.0")]
+[assembly: AssemblyVersion("1.28.1.0")]
+[assembly: AssemblyFileVersion("1.28.1.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.28";
+        public const string Version = "1.28.1";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -318,10 +318,27 @@ namespace HallowBrowser
             var only126 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "126";   // developer: just 1.26's pictures
             var only127 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "127";   // developer: just 1.27's pictures
             var only128 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "128";   // developer: just 1.28's pictures
+            var only1281 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "1281";   // developer: just 1.28.1's pictures
             foreach (var light in new[] { false, true })
             {
                 SnapLight = light; LoadTheme(Application.Current);
                 var sfx = light ? "-light" : "";
+                // 1.28.1: Hallow Keys isn't open - the list's "Open Hallow Keys" (with the one-time tip, and without it), the wait after the
+                // click, and the key menu - at 1280 and 900 px (made-up page; nothing is started)
+                foreach (var width in new[] { 1280.0, 900.0 })
+                {
+                    var wsfx = width < 1000 ? "-900" : "";
+                    foreach (var k8 in new[] { "notopen", "notopen-notip", "waiting" })
+                    {
+                        var kk = k8; s.VerticalTabs = false; s.VTabsCollapsed = false;
+                        var kw = new BrowserWindow(s, true) { Width = width, Height = 800 }; kw.SnapFill("news", false, false); kw.SnapKf126(kk);
+                        Snap.Save(kw, Path.Combine(dir, "suggest-" + kk + wsfx + sfx + ".png"), width, 800); kw.Close();
+                    }
+                    s.KeysStartTipDone = false;
+                    var mw1 = new BrowserWindow(s, true) { Width = width, Height = 800 }; mw1.SnapFill("news", false, false); mw1.SnapKeyMenu1281();
+                    Snap.Save(mw1, Path.Combine(dir, "keys-menu-notopen" + wsfx + sfx + ".png"), width, 800); mw1.Close();
+                }
+                if (only1281) continue;
                 // 1.28: Send to phone in the tab's menu and in More tools, Settings > Sync > New tab and settings file (off, and on with a
                 // made-up folder) and the Import question - at 1280 and 900 px (made-up data; nothing is written or sent)
                 foreach (var width in new[] { 1280.0, 900.0 })

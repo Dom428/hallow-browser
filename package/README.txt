@@ -9,6 +9,13 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.28.1 - AUTOFILL SAYS WHEN HALLOW KEYS ISN'T OPEN
+- When Hallow Keys is installed but not running, clicking into a sign-in box shows "Hallow Keys isn't open" with
+  "Open Hallow Keys" (before, there was no list and no hint). The key in the address bar shows it too.
+- Keys starts only when you click that row. The list waits for it and shows your logins by itself once you unlock
+  Keys (it checks for up to 2 minutes while the box is still focused). Unlocking a locked Keys works the same way.
+- A one-time tip: turn on Start with Windows in Hallow Keys' settings ("Got it" hides it).
+
 WHAT'S NEW IN 1.28 - PAGES BETWEEN YOUR PHONE AND THE BROWSER, ONE SETTINGS FILE
 - Open on PC in Hallow Browser: share a page on your Android phone (Hallow Remote for Android 1.5, Hallow Remote 1.28
   on this PC) and it opens here in a new tab. If the browser isn't open, nothing starts by itself - the link waits in
