@@ -82,6 +82,7 @@ namespace HallowBrowser.Tests
             if (mode == "v1161") return Integration1161.Main(exe, dir);   // 1.16.1: Twitch script v5 - more backups, lower quality for the break, the badge, the cover only when all fail
             if (mode == "v1163") return Integration1163.Main(exe, dir);   // 1.16.3: channel extensions over the video hidden, the cover check (the white Twitch player)
             if (mode == "v117") return Integration117.Main(exe, dir);   // 1.17: arrow keys in the address bar list, magnet links to Hallow Torrents
+            if (mode == "v128") return Integration128.Main(exe, dir);   // 1.28: open-url from Hallow Remote, Send to phone (a stand-in Remote pipe), the new tab and settings file and its folder sync
             if (mode == "v127") return Integration127.Main(exe, dir);   // 1.27: Keys' generator, Keys' switches, learn as you go (Keys 2.23's own pipe code, and an older Keys for the fallbacks)
             if (mode == "v126") return Integration126.Main(exe, dir);   // 1.26: the inline suggestion list, fill on page load, strong passwords, offers to save (a stand-in running Keys' own pipe code)
             if (mode == "v123") return Integration123.Main(exe, dir);   // 1.23: 2FA codes, cards and contact info from Hallow Keys, Instant login (a stand-in running Keys' own pipe code)

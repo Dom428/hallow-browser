@@ -9,6 +9,15 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.28 - PAGES BETWEEN YOUR PHONE AND THE BROWSER, ONE SETTINGS FILE
+- Open on PC in Hallow Browser: share a page on your Android phone (Hallow Remote for Android 1.5, Hallow Remote 1.28
+  on this PC) and it opens here in a new tab. If the browser isn't open, nothing starts by itself - the link waits in
+  Hallow Remote. http and https pages only.
+- Send to phone (More tools, the tab's right-click menu): the page shows up as a notice on your phone - tap to open it.
+- Settings > Sync > New tab and settings file: Export / Import your new tab layout and preferences (Import asks first;
+  Undo last import puts yours back), and optionally keep them the same on your PCs through one file in your OneDrive
+  folder (off by default; the newest change wins). Never passwords, cookies, history or open tabs.
+
 WHAT'S NEW IN 1.27 - HALLOW KEYS' GENERATOR, ITS SWITCHES, LEARN AS YOU GO (with Hallow Keys 2.23)
 - "Use a strong password" now comes from Hallow Keys with your own generator settings (length, kinds or a
   passphrase); after you save the login, Keys keeps it in its generator history. Older / locked Keys: made on

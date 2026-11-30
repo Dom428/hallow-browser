@@ -26,7 +26,7 @@ namespace HallowBrowser
             { "Hallow Shield", "Shield" },
             { "Speed and gaming", "Gaming" }, { "Memory saver and battery", "Gaming" }, { "Game corner", "Gaming" }, { "Hallow apps on the new tab page", "Gaming" }, { "Live notifications", "Gaming" }, { "YouTube and Twitch", "Gaming" }, { "Twitch ads", "Gaming" },
             { "Look", "Appearance" }, { "Accessibility", "Appearance" }, { "Sounds and ambience", "Appearance" }, { "Taskbar", "Appearance" },
-            { "Sync", "Sync" }, { "Profiles", "Profiles" }, { "About", "Advanced" } };
+            { "Sync", "Sync" }, { "New tab and settings file", "Sync" }, { "Profiles", "Profiles" }, { "About", "Advanced" } };
         public static string SectionOf(string card) { string s; return sectionOf.TryGetValue(card ?? "", out s) ? s : "Advanced"; }
 
         // ---- the words a row / card can be found by

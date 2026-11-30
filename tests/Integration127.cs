@@ -128,7 +128,7 @@ namespace HallowBrowser.Tests
                 psi.EnvironmentVariables["HALLOW_BROWSER_KEYS_INSTALLED"] = "1";
                 br = Process.Start(psi); try { br.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
                 var ping = Wait(() => Cmd("ping", 2000), r => r != null && r.StartsWith("ok"), 25000);
-                Ok(ping != null && ping.Contains("\"version\":\"1.27\""), "browser 1.27 answers ping: " + ping);
+                Ok(ping != null && ping.Contains("\"version\":\"" + Program.Version + "\""), "browser answers ping: " + ping);   // 1.28: the running version (as the older suites)
                 Wait(Tabs, t => t.Count >= 1 && (bool)t[0]["ready"], 30000); Thread.Sleep(800);
 
                 Func<int, string, string> boxAt = (tab, id) => Eval(tab, "(function(){var r=document.getElementById('" + id + "').getBoundingClientRect();return (r.left+12)+' '+(r.top+r.height/2);})()") ?? "";

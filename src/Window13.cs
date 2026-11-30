@@ -23,7 +23,7 @@ namespace HallowBrowser
         void StoresLoaded()
         {
             RepairBarOnce();   // 1.13: a 1.3 - 1.12 import's bookmarks bar onto the bar, once
-            AutoBookmarksBar(); RenderBookmarksBar(); RefreshNewTabData(); StartSync();
+            AutoBookmarksBar(); RenderBookmarksBar(); RefreshNewTabData(); StartSync(); StartPrefsSync();
             StartLogos();   // 1.14: site logos - redraw when they arrive; once: logos from the browser the bookmarks came from; the quiet fetch
             DefaultCheck();   // 1.13: what Windows says now (the default-browser hint follows it)
             if (ntTimer == null) { ntTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(60) }; ntTimer.Tick += (a, b) => { if (!DefaultCheck()) RefreshNewTabData(); StoreUpdateTick(); }; ntTimer.Start(); }

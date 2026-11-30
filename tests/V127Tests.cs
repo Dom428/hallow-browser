@@ -12,7 +12,7 @@ namespace HallowBrowser.Tests
     {
         static void Ok(bool c, string what) { Run.Ok(c, what); }
         static void Eq(object a, object b, string what) { Run.Eq(a, b, what); }
-        public static void All() { NoSite(); LearnRules(); Words(); GenRules(); PrefsAnswer(); Lines(); Placing(); Messages(); Version(); Answers(); }
+        public static void All() { NoSite(); LearnRules(); Words(); GenRules(); PrefsAnswer(); Lines(); Placing(); Messages(); Answers(); }   // 1.28: the version check moved to V128
 
         static Dictionary<string, object> Ns(string site, string id = "abc") { return new Dictionary<string, object> { { "id", id }, { "title", "Old Forum" }, { "username", "player@example.com" }, { "site", site }, { "host", "www." + site }, { "why", "You signed in with its password" } }; }
 
@@ -102,14 +102,6 @@ namespace HallowBrowser.Tests
         {
             Ok(KeysInline.Parse("{\"e\":\"up\"}") != null, "1.27 list: arrow up is read (the last row)");
             Ok(KeysFill.Library.Contains("ArrowUp") && KeysFill.Library.Contains("e: 'up'"), "1.27 page script: arrow up in the box goes to the list");
-        }
-        static void Version()
-        {
-            Eq(Program.Version, "1.27", "1.27: version");
-            var a = typeof(Program).Assembly;
-            var fv = (System.Reflection.AssemblyFileVersionAttribute)Attribute.GetCustomAttribute(a, typeof(System.Reflection.AssemblyFileVersionAttribute));
-            Eq(a.GetName().Version.ToString(), "1.27.0.0", "1.27: assembly version");
-            Eq(fv == null ? null : fv.Version, "1.27.0.0", "1.27: file version (1.26 once shipped with the old one)");
         }
         static void Answers()
         {

@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.27.0.0")]
-[assembly: AssemblyFileVersion("1.27.0.0")]
+[assembly: AssemblyVersion("1.28.0.0")]
+[assembly: AssemblyFileVersion("1.28.0.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.27";
+        public const string Version = "1.28";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -181,11 +181,12 @@ namespace HallowBrowser
         {
             var sp = line.IndexOf(' '); var cmd = (sp < 0 ? line : line.Substring(0, sp)).ToLowerInvariant(); var arg = sp < 0 ? "" : line.Substring(sp + 1).Trim();
             // 1.6: startup boost - no window is open: the first "open" (a new start of the browser) makes one at once
-            if (Boosted && (cmd == "open" || cmd == "app" || cmd == "invoke"))
+            if (Boosted && (cmd == "open" || cmd == "app" || cmd == "invoke" || cmd == "open-url"))
             {
                 string bn = null;
                 if (cmd == "open" && arg.Length > 0 && !DefaultBrowser.Openable(arg, out bn)) return "error only http, https and file addresses can be opened";
                 if (cmd == "app" && !Omni.IsWeb(arg)) return "error not a web address";
+                if (cmd == "open-url") { var pu = PhoneLink.Check(arg); if (pu == null) return "error only http and https addresses can be opened"; return OnUi(w, () => { Wake(new List<string> { pu }, null); PhoneLink.Opened++; return "ok"; }); }   // 1.28
                 return OnUi(w, () => { Wake(cmd == "open" && arg.Length > 0 ? new List<string> { bn } : new List<string>(), cmd == "app" ? arg : null); return "ok"; });
             }
             switch (cmd)
@@ -195,6 +196,8 @@ namespace HallowBrowser
                     return OnUi(w, () => { OpenApp(arg); return "ok"; });
                 case "ping": return "ok " + Family.Json(new Dictionary<string, object> { { "app", "Browser" }, { "version", Version } });
                 case "status": return "ok " + OnUi(w, () => StatusJson(w));
+                case "open-url":   // 1.28: a page shared on the phone, from Hallow Remote - http and https only (never file:, javascript:, data:...)
+                    { var pu = PhoneLink.Check(arg); if (pu == null) return "error only http and https addresses can be opened"; return OnUi(w, () => { w.OpenFromPhone(pu); return "ok"; }); }
                 case "open":
                     if (arg.Length == 0) return OnUi(w, () => { ShowWindow(w); return "ok"; });
                     string on;   // 1.12: file: too (a local file Windows handed to a second start of the browser)
@@ -292,6 +295,15 @@ namespace HallowBrowser
             dlg.Content = sp; dlg.ShowDialog();
         }
 
+        // 1.28: a made-up settings file for the Import picture (5 shortcuts, a 24-hour clock)
+        static string sfxWhy;
+        static BrowserSettings SnapPrefs()
+        {
+            var p = new BrowserSettings(); p.Fix(); p.NtClockFormat = "24"; p.NtGradient = "aurora";
+            p.NewTabPinned = new List<PinnedSite> { new PinnedSite { Url = "https://example.com/", Title = "Example" }, new PinnedSite { Url = "https://store.example.net/", Title = "Store" },
+                new PinnedSite { Url = "https://news.example.org/", Title = "News" }, new PinnedSite { Url = "https://mail.example.com/", Title = "Mail" }, new PinnedSite { Url = "https://wiki.example.com/", Title = "Wiki" } };
+            return p;
+        }
         // ---- --snap <folder>: the window rendered off-screen with made-up tabs and a made-up page (no WebView, no real pages)
         static void SnapAll(string dir)
         {
@@ -305,10 +317,38 @@ namespace HallowBrowser
             // 1.1: every picture in both looks (dark = the names as before, light = "-light")
             var only126 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "126";   // developer: just 1.26's pictures
             var only127 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "127";   // developer: just 1.27's pictures
+            var only128 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "128";   // developer: just 1.28's pictures
             foreach (var light in new[] { false, true })
             {
                 SnapLight = light; LoadTheme(Application.Current);
                 var sfx = light ? "-light" : "";
+                // 1.28: Send to phone in the tab's menu and in More tools, Settings > Sync > New tab and settings file (off, and on with a
+                // made-up folder) and the Import question - at 1280 and 900 px (made-up data; nothing is written or sent)
+                foreach (var width in new[] { 1280.0, 900.0 })
+                {
+                    var wsfx = width < 1000 ? "-900" : "";
+                    s.VerticalTabs = false; s.VTabsCollapsed = false;
+                    var tw = new BrowserWindow(s, true) { Width = width, Height = 800 }; tw.SnapFill("news", false, false); tw.SnapBridge("tab-menu");
+                    Snap.Save(tw, Path.Combine(dir, "send-to-phone-tab-menu" + wsfx + sfx + ".png"), width, 800); tw.Close();
+                    var mw = new BrowserWindow(s, true) { Width = width, Height = 800 }; mw.SnapFill("news", false, false); Menu113.Snap(mw, "more");
+                    Snap.Save(mw, Path.Combine(dir, "send-to-phone-menu" + wsfx + sfx + ".png"), width, 800); mw.Close();
+                    foreach (var on in new[] { false, true })
+                    {
+                        s.PrefsSyncOn = on; s.PrefsSyncFolder = on ? @"C:\Users\Player\OneDrive\Hallow" : null; s.PrefsNote = on ? "14:02 - Saved this PC's new tab and settings to the folder" : null;
+                        var pw8 = new BrowserWindow(s, true) { Width = width, Height = 1000 }; pw8.SnapFill("news", false, false);
+                        pw8.ContentGrid.Children.Add(Panels.SettingsPage(pw8));
+                        foreach (var ci in pw8.SettingsPg.Cards) if (ci.Title != "New tab and settings file") ci.Card.Visibility = Visibility.Collapsed;
+                        foreach (var hd in pw8.SettingsPg.Heads) if (hd.Key != "Sync") hd.Value.Visibility = Visibility.Collapsed;
+                        Snap.Save(pw8, Path.Combine(dir, "settings-prefs-file" + (on ? "-sync" : "") + wsfx + sfx + ".png"), width, 1000); pw8.Close();
+                    }
+                    s.PrefsSyncOn = false; s.PrefsSyncFolder = null; s.PrefsNote = null;
+                    var iw = new BrowserWindow(s, true) { Width = width, Height = 800 }; iw.SnapFill("news", false, false);
+                    var made = PrefsFile.Parse(PrefsFile.Build(SnapPrefs(), new DateTimeOffset(2026, 11, 28, 19, 40, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(), "GAMING-PC"), out sfxWhy);
+                    var ip = Ui.Flyout(BrowserWindow.ImportPanel(made, () => { }, () => { }), 440); ip.HorizontalAlignment = HorizontalAlignment.Center; ip.VerticalAlignment = VerticalAlignment.Top; ip.Margin = new Thickness(0, 120, 0, 0); ip.Tag = "mock"; Grid.SetColumnSpan(ip, 3);
+                    iw.ContentGrid.Children.Add(ip);
+                    Snap.Save(iw, Path.Combine(dir, "prefs-import" + wsfx + sfx + ".png"), width, 800); iw.Close();
+                }
+                if (only128) continue;
                 // 1.27: the learn-as-you-go prompt (after a sign-in, from the key menu, added), the strong password from Hallow Keys and
                 // Settings > Passwords with all of Keys' switches (Keys 2.23's "prefs"), a locked Keys and an older Keys - at 1280 and 900 px
                 foreach (var width in new[] { 1280.0, 900.0 })

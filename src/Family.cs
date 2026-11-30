@@ -1,4 +1,4 @@
-﻿// Hallow Browser - the Hallow family link: a named pipe other Hallow apps talk to ("HallowFamily.Browser.<user>": ping, status, open,
+﻿// Hallow Browser - the Hallow family link: a named pipe other Hallow apps talk to ("HallowFamily.Browser.<user>": ping, status, open, open-url (1.28),
 // menu, invoke, quit), "HallowBrowser.exe --cmd <line>" for scripts and status.json for apps that only read. Only this
 // Windows user can open the pipe, never over the network. Nothing private goes over it: never page addresses, history or Keys data.
 using System;

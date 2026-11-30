@@ -46,6 +46,30 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.28: pages between your phone and the browser, and one settings file for all your PCs
+
+- **Open on PC in Hallow Browser.** Share a web page on your Android phone to **Open on PC in Hallow Browser** (Hallow Remote for
+  Android 1.5) and it opens here in a new tab, through [Hallow Remote](https://github.com/Dom428/hallow-remote) 1.28 on this PC. While a
+  game runs the tab opens in the background (the window doesn't jump in front of your game). If Hallow Browser isn't open, **nothing
+  starts by itself**: the link waits in Hallow Remote's window, and you open it there when you're at the PC. Only http and https pages are
+  opened - never file:, javascript:, data: or an address with a user name or password in it (Hallow Remote checks the same). For other apps
+  and scripts this is the family pipe's new `open-url <address>` (`HallowBrowser.exe --cmd "open-url https://..."`).
+- **Send to phone.** In the menu (**More tools > Send to phone**), the tab's right-click menu and Ctrl+K: the page goes to Hallow Remote,
+  which shows it as a notice in Hallow Remote for Android - tap it to open the page in your phone's browser. It says plainly when Hallow
+  Remote isn't running, is older than 1.28, or has phone notices switched off. Web pages only (not the new tab page or files).
+- **The new tab page and your preferences as one file** (Settings > Sync > **New tab and settings file**): **Export...** writes your
+  new tab layout (background choice, clock, search, shortcuts with their icons, rows, widgets and their order, hidden tiles, weather city)
+  and preferences (search engine, privacy switches, look, gaming-light, sidebar, tabs, reader, Twitch...) into a small `.hbprefs` file;
+  **Import...** shows what's in one (which PC, when, how many shortcuts) and asks first; **Undo last import** puts back what you had.
+- **Keep them the same on my PCs** (off by default): the same single file in a folder every PC sees - your OneDrive folder, the way the
+  other Hallow apps share a file (or Dropbox, Syncthing, a NAS share). The newest change wins, as a whole; a PC that turns it on takes the
+  file that's already there (and keeps its own for Undo). Checked when the browser starts, every 2 minutes and with **Sync now**. A
+  profile other than Default uses its own sub-folder.
+- **Never in the file:** passwords, cookies, Hallow Keys data, history, open tabs, translation / assistant keys, the sync password, the
+  notes widget, your own background picture (another PC keeps its own picture, or the gradient), window sizes and per-PC choices like the UI
+  size and the RAM / CPU limiters. A file's values go through the same checks as settings.json; anything else in it is ignored.
+- Page addresses and titles never go into a log or status.json.
+
 ## What's new in 1.27: Hallow Keys' own generator, its switches, and learn as you go
 
 With **Hallow Keys 2.23** the browser uses three new requests on the same Hallow Keys channel (older Keys keep working as in 1.26):

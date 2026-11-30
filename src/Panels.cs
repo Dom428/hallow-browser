@@ -316,6 +316,7 @@ namespace HallowBrowser
             col.Children.Add(card("Bookmarks and new tab", w.BookmarkSettings()));   // 1.3
 
             col.Children.Add(card("Sync", w.SyncSettings()));                         // 1.3
+            col.Children.Add(card("New tab and settings file", w.PrefsSettings128()));   // 1.28: export / import, and the same on your PCs through a folder
 
             col.Children.Add(card("Privacy", new UIElement[] {
                 Ui.Switch("Block third-party cookies", "Sites can't follow you around with cookies from other sites. Applies after a restart.", S.BlockThirdPartyCookies, on => { S.BlockThirdPartyCookies = on; save(); }),
