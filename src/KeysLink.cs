@@ -43,12 +43,18 @@ namespace HallowBrowser
             return Marshal.GetLastWin32Error() != 2;
         }
 
+        // 1.26: Keys' pipe can be between two connections for a moment (the suggestion list asks more often): look again briefly
+        public static bool RunningSoon()
+        {
+            for (int i = 0; i < 4; i++) { if (Running()) return true; System.Threading.Thread.Sleep(50); }
+            return false;
+        }
         // one request; null = Keys isn't running / didn't answer
         public static Dictionary<string, object> Ask(Dictionary<string, object> msg, int ms = 5000)
         {
             try
             {
-                if (!Running()) return null;
+                if (!RunningSoon()) return null;
                 string secret; try { secret = File.ReadAllText(SecretFile).Trim(); } catch { return null; }
                 if (secret.Length == 0) return null;
                 using (var c = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut))

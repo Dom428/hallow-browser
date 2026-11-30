@@ -9,6 +9,16 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.26 - REAL INLINE AUTOFILL WITH HALLOW KEYS
+- Click into a username, password, 2FA code, card or address box: a small Hallow Keys list opens under it - pick a
+  login (or the 2FA code, a card, your contact info) and it's filled. Cards: the security code on a second pick.
+- The list is the browser's own window over the page: the page can't see it, and nothing goes into the page until
+  you pick. Locked Keys = "Unlock Hallow Keys". What Keys switched off isn't offered. Never in frames or hidden boxes.
+- New option (OFF by default): fill logins automatically when there's exactly one match (https, never signs in).
+- Sign-up boxes offer "Use a strong password" (20 random characters); Save to Hallow Keys offers to keep it after.
+- Smarter offers to save (sign-up / change-password forms, email-first sign-ins); Keys' autosave switches respected.
+- Settings > Privacy & security > Passwords: the list, fill on load, strong passwords, what Keys allows, Open Keys.
+
 WHAT'S NEW IN 1.25 - A NEW TAB PAGE THAT'S YOURS
 - A nicer new tab page, and "Customise" (top right) changes everything on it: background (Hallow gradients, art of
   your games, your own picture, plain), light / dark, roomy / compact, centred / left; the clock like Windows,

@@ -543,8 +543,8 @@ namespace HallowBrowser
             Func<Tab> T = () => { Tab x; return owner.TryGetValue(c, out x) ? x : null; };
             c.SourceChanged += (a, b) => { var x = T(); if (x == null || x.HttpsBlocked != null) return; if (c.Source == "about:blank" && !x.Ready && x.Url != null && x.Url != "about:blank") return; x.Url = c.Source; if (x == Active) UpdateBar(); Changed(); };
             c.DocumentTitleChanged += (a, b) => { var x = T(); if (x == null) return; x.Title = c.DocumentTitle; if (string.IsNullOrWhiteSpace(x.Title)) x.Title = Omni.HostOf(x.Url) ?? "Tab"; if (Omni.IsNewTab(x.Url)) x.Title = "New tab"; x.TitleBlock.Text = x.Title; if (!S.TabPreviews) x.Header.ToolTip = x.Title; if (x == Active) UpdateTitle(); if (!Private && History != null && Omni.IsWeb(x.Url)) History.SetTitle(x.Url, x.Title); Changed(); };
-            c.NavigationStarting += (a, b) => { var x = T(); if (x == null) return; x.MediaSeen = x.Audible; ApplyDark(x, c, b.Uri); x.Loading = true; x.KeysItems = null; x.KeysLocked = false; x.KeysTotp = null; x.KeysCards = null; x.KeysContacts = null; x.KeysScan = false; x.KeysOff = new List<string>(); PasskeyGone(x, null); if (!Omni.IsNewTab(b.Uri)) x.Favicon = null; x.Readable = false; x.ProbedUrl = null; if (x.ReaderOn) ReaderOff(x); SetTabIcon(x); if (x == Active) UpdateBar(); };
-            c.WebMessageReceived += (a, b) => { if (T() == null) return; string m = null; try { m = b.TryGetWebMessageAsString(); } catch { } if (m == "hallow:focus") ViewFocused(T()); else if (m != null && m.StartsWith("hallow:nt-")) NewTabMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:https-")) HttpsMessage(T(), m); else if (m != null && m.StartsWith("hallow:login\t")) OnLoginMessage(T(), c, b.Source, m.Substring(13)); else if (m != null && m.StartsWith("hallow:keychip\t")) OnKeyChip(T(), b.Source, m.Substring(15)); else if (m != null && m.StartsWith("hallow:cws\t")) StoreMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:pk\t")) OnPasskeyMessage(T(), c, null, b.Source, m.Substring(10)); else if (m != null && m.StartsWith("hallow:gesture\t")) OnGesture(T(), m.Substring(15)); else if (m == "hallow:media-play") { var x = T(); if (x != null && !x.MediaSeen) { x.MediaSeen = true; UpdateMediaButtons(); } } };
+            c.NavigationStarting += (a, b) => { var x = T(); if (x == null) return; x.MediaSeen = x.Audible; ApplyDark(x, c, b.Uri); x.Loading = true; x.KeysItems = null; x.KeysLocked = false; x.KeysTotp = null; x.KeysCards = null; x.KeysContacts = null; x.KeysScan = false; x.KeysOff = new List<string>(); Kf126NavStarting(x); PasskeyGone(x, null); if (!Omni.IsNewTab(b.Uri)) x.Favicon = null; x.Readable = false; x.ProbedUrl = null; if (x.ReaderOn) ReaderOff(x); SetTabIcon(x); if (x == Active) UpdateBar(); };
+            c.WebMessageReceived += (a, b) => { if (T() == null) return; string m = null; try { m = b.TryGetWebMessageAsString(); } catch { } if (m == "hallow:focus") ViewFocused(T()); else if (m != null && m.StartsWith("hallow:nt-")) NewTabMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:https-")) HttpsMessage(T(), m); else if (m != null && m.StartsWith("hallow:login\t")) OnLoginMessage(T(), c, b.Source, m.Substring(13)); else if (m != null && m.StartsWith("hallow:keychip\t")) OnKeyChip(T(), b.Source, m.Substring(15)); else if (m != null && m.StartsWith("hallow:kf\t")) OnKf(T(), c, b.Source, m.Substring(10)); else if (m != null && m.StartsWith("hallow:login-user\t")) OnLoginUserStep(T(), b.Source, m.Substring(18)); else if (m != null && m.StartsWith("hallow:cws\t")) StoreMessage(m, b.Source); else if (m != null && m.StartsWith("hallow:pk\t")) OnPasskeyMessage(T(), c, null, b.Source, m.Substring(10)); else if (m != null && m.StartsWith("hallow:gesture\t")) OnGesture(T(), m.Substring(15)); else if (m == "hallow:media-play") { var x = T(); if (x != null && !x.MediaSeen) { x.MediaSeen = true; UpdateMediaButtons(); } } };
             c.NavigationCompleted += (a, b) =>
             {
                 var x = T(); if (x == null) return; x.Loading = false; x.Ready = true; SetTabIcon(x);
@@ -686,6 +686,7 @@ namespace HallowBrowser
         {
             if (!S.KeysOn || !KeysLink.Running()) return;
             var url = t.Url;
+            if (attempt == 0) await KfWatch(c, url);   // 1.26: the page tells the browser which box you click into (for its own suggestion list)
             // 1.23: what the page has (password boxes, a 2FA box, a card or contact form - no values), in its top frame
             Dictionary<string, object> probe; try { probe = KeysFill.Parse(await c.ExecuteScriptAsync(KeysFill.Script(Omni.Origin(url), "probe", null))); } catch { return; }
             int pw = KeysFill.Int(probe, "pw"), otp = KeysFill.Int(probe, "otp"); bool forms = KeysFill.Flag(probe, "card") || KeysFill.Flag(probe, "identity"); int qr = KeysFill.Int(probe, "qr");   // 1.24: a 2FA setup page with a QR code
@@ -701,6 +702,7 @@ namespace HallowBrowser
                 if (items.Count == 0) { var state = await Task.Run(() => KeysLink.State()); t.KeysLocked = state == "locked"; }
                 t.KeysItems = pw > 0 ? items : new List<KeysItem>();
                 t.KeysTotp = items.Where(i => i.Totp).ToList();
+                if (pw > 0) await KfAutoFill(t, c, url, items);   // 1.26: only with "Fill logins automatically" on (off by default) and exactly one login
             }
             else if (qr > 0) { var st2 = await Task.Run(() => KeysLink.State()); if (t.Url != url || t.Core != c) return; t.KeysLocked = st2 == "locked"; }
             t.KeysScan = KeysFill.IsHttps(url) && (otp > 0 || qr > 0);   // 1.24: the key menu offers "Scan QR code on this page"
@@ -712,6 +714,7 @@ namespace HallowBrowser
         void UpdateBar()
         {
             var t = Active; if (t == null) return;
+            if (Kf != null && Kf.Tab != t) KfClose();   // 1.26: the suggestion list belongs to the tab you were in
             var c = t.Core;
             back.IsEnabled = c != null && c.CanGoBack; fwd.IsEnabled = c != null && c.CanGoForward;
             reload.Content = Ui.Icon(t.Loading ? "xmark" : "arrow-rotate-right", 14); reload.ToolTip = t.Loading ? "Stop (Esc)" : "Reload (F5)";

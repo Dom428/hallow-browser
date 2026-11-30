@@ -261,6 +261,6 @@ namespace HallowBrowser.Tests
             Ok(Engine.NewTabHtml(s, "#F07820", false).Contains("<body class=\"bg-hallow d-compact a-left\">"), "1.25 page: density and layout from the first paint");
             Ok(Engine.NewTabHtml("google", "#F07820").Contains("#F0782033"), "1.25 page: the Hallow accent on the focused search box");
         }
-        static void Version() { Eq(Program.Version, "1.25", "1.25 version"); }
+        static void Version() { Ok(new System.Version(Program.Version) >= new System.Version(1, 25), "1.25 version (or newer): " + Program.Version); }
     }
 }

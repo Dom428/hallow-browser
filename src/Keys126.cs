@@ -1,0 +1,543 @@
+// Hallow Browser 1.26 - real inline autofill with Hallow Keys, like the Hallow Keys extension does in Chrome:
+//  - click into a username / email / password box, a 2FA code box, a card box or a contact box and a small Hallow Keys list opens
+//    under it with what Keys has for that page (logins, the 2FA code, cards, contact info) - pick one and it's filled.
+//  - the list is the BROWSER's own window (a WPF popup drawn over the page), not part of the page: the page can't read it, and only
+//    titles and usernames are in it. Nothing from Keys goes into the page until you pick a row; then it goes through the same
+//    checked channel as the key menu (KeysLink / KeysFill): the origin pinned when the list opened, Hallow Keys' own Domain rules and
+//    Autofill switches, the top frame only, visible boxes only. A click that lands within 0.4 s of the list appearing or moving is
+//    ignored (a page can't slide it under your pointer). Frames never get a list.
+//  - the page's part (keys-fill.js "watch") only says "a box of this kind is focused, here" - no values, real focus / clicks only.
+//    A page faking that message can at most open the list for its own site.
+//  - locked: "Unlock Hallow Keys" (opens Keys); Keys' Autofill switches off, Keys not running, nothing for the site: no list.
+//  - new-password / sign-up boxes: "Use a strong password" - made on this PC with Hallow Keys' default recipe (20 characters,
+//    upper, lower, digits, symbols, no look-alikes; Keys' channel has no generator request), filled into the box and its "confirm"
+//    box when you pick it; when the form is sent, the usual "Save to Hallow Keys?" offers to keep it.
+//  - Settings > Passwords: the list on / off, "Fill logins automatically when there's exactly one match" (OFF by default; https only,
+//    once per page load, never signs in by itself), strong password suggestions, what Hallow Keys allows, Open Hallow Keys.
+// Nothing here is logged or written; passwords live only in the fill script's text for that one call.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
+using System.Security.Cryptography;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Web.WebView2.Core;
+
+namespace HallowBrowser
+{
+    public partial class BrowserSettings
+    {
+        [DataMember] public bool KeysInline = true;       // 1.26: the suggestion list under the box you click into
+        [DataMember] public bool KeysFillOnLoad;          // 1.26: fill logins on page load when there's exactly one match (off by default)
+        [DataMember] public bool KeysSuggestGen = true;   // 1.26: "Use a strong password" in sign-up / new-password boxes
+        void Defaults126() { KeysInline = true; KeysFillOnLoad = false; KeysSuggestGen = true; }
+    }
+
+    public partial class Tab
+    {
+        public string AutoFilledUrl;   // 1.26: the page load that was already filled by itself (once per load)
+        public string UserStep, UserStepOrigin; public DateTime UserStepUntil;   // 1.26: the username of a "username first" sign-in page, for the save offer
+    }
+
+    // what the page said about the box you're in (no values)
+    public class KfMsg { public string E, Kind; public double L, T, W, H; public int Seq; }
+    // one row of the list
+    public class KfRow { public string Icon, Title, Sub, Kind; public bool Mono, Accent; public Func<Task<string>> Go; }
+    // Keys' answer to a match for the list: ok / off / locked / none (not running)
+    public class KfAnswer { public string State = "none", Msg; public List<KeysItem> Logins = new List<KeysItem>(); public List<KeysCard> Items = new List<KeysCard>(); }
+    // what Hallow Keys allows (Settings > Passwords): State = off / locked / ready; null = couldn't tell
+    public class KeysAllow { public string State; public bool? Logins, Cards, Contacts; }
+
+    // ---- the rules (unit-tested)
+    public static class KeysInline
+    {
+        public static readonly string[] Kinds = { "login", "newpw", "otp", "card", "identity" };
+        public const int ClickGuardMs = 400, MaxPerSecond = 8, GenLength = 20;
+        static readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = 64 * 1024 };
+
+        // a "hallow:kf" message -> what it says, or null for anything odd (unknown event or kind, junk numbers)
+        public static KfMsg Parse(string json)
+        {
+            try
+            {
+                if (json == null || json.Length > 2000) return null;
+                var d = js.Deserialize<Dictionary<string, object>>(json); if (d == null) return null;
+                object o; var m = new KfMsg { E = d.TryGetValue("e", out o) ? o as string : null, Kind = d.TryGetValue("k", out o) ? o as string : null };
+                if (m.E != "focus" && m.E != "blur" && m.E != "esc" && m.E != "down" && m.E != "move") return null;
+                if (m.E == "focus" && Array.IndexOf(Kinds, m.Kind) < 0) return null;
+                if (d.TryGetValue("s", out o) && o != null) { int s; if (int.TryParse(Convert.ToString(o, System.Globalization.CultureInfo.InvariantCulture), out s)) m.Seq = s; }
+                if (m.E == "focus" || m.E == "move")
+                {
+                    var r = d.TryGetValue("r", out o) ? o as System.Collections.IList : null; if (r == null || r.Count != 4) return null;
+                    var n = new double[4];
+                    for (int i = 0; i < 4; i++)
+                    {
+                        double v; if (r[i] == null || !double.TryParse(Convert.ToString(r[i], System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) || double.IsNaN(v) || double.IsInfinity(v) || Math.Abs(v) > 100000) return null;
+                        n[i] = v;
+                    }
+                    if (n[2] < 0 || n[3] < 0) return null;
+                    m.L = n[0]; m.T = n[1]; m.W = n[2]; m.H = n[3];
+                }
+                return m;
+            }
+            catch { return null; }
+        }
+        // may the list open? null = yes; otherwise why not
+        public static string WhyNot(bool keysOn, bool inlineOn, bool genOn, KfMsg m, string source, string tabUrl)
+        {
+            if (!keysOn) return "Hallow Keys autofill is off";
+            if (!inlineOn) return "suggestions are off";
+            if (m == null || m.E != "focus" || Array.IndexOf(Kinds, m.Kind) < 0) return "not a box Hallow Keys fills";
+            if (!Omni.IsWeb(source)) return "not a web page";
+            var o = Omni.Origin(source); if (o == null || o != Omni.Origin(tabUrl)) return "not the tab's own page";
+            if ((m.Kind == "card" || m.Kind == "identity" || m.Kind == "newpw") && !KeysFill.IsHttps(source)) return "only on secure (https) pages";
+            if (m.Kind == "newpw" && !genOn) return "strong password suggestions are off";
+            return null;
+        }
+        // a click on a row only counts once the list has been still for a moment
+        public static bool ClickOk(DateTime shownAt, DateTime now) { return (now - shownAt).TotalMilliseconds >= ClickGuardMs; }
+        // at most a few lists a second (a page can't flood the browser with them)
+        public static bool RateOk(Queue<DateTime> recent, DateTime now)
+        {
+            while (recent.Count > 0 && (now - recent.Peek()).TotalMilliseconds > 1000) recent.Dequeue();
+            if (recent.Count >= MaxPerSecond) return false;
+            recent.Enqueue(now); return true;
+        }
+        // fill on page load: the setting on (off by default), exactly one login, https, not this load already
+        public static bool FillOnLoadOk(bool keysOn, bool setting, int matches, string url, string alreadyFilled)
+        {
+            return keysOn && setting && matches == 1 && KeysFill.IsHttps(url) && url != alreadyFilled;
+        }
+        // where the list goes (in the view's own units): under the box, inside the view; above the box when there's no room below
+        public static Point Place(KfMsg m, double zoom, double viewW, double viewH, double popW, double popH)
+        {
+            if (zoom <= 0 || double.IsNaN(zoom)) zoom = 1;
+            var x = m.L * zoom; var below = (m.T + m.H) * zoom + 4; var above = m.T * zoom - popH - 4;
+            x = Math.Max(0, Math.Min(x, Math.Max(0, viewW - popW)));
+            var y = below + popH <= viewH || above < 0 ? below : above;
+            y = Math.Max(0, Math.Min(y, Math.Max(0, viewH - 24)));
+            return new Point(x, y);
+        }
+        // ---- a strong password: Hallow Keys' default recipe (Tools.Generator: 20 characters from four sets without look-alikes,
+        // each set at least once, every character drawn uniformly from Windows' cryptographic random numbers)
+        public const string Lower = "abcdefghijkmnpqrstuvwxyz", Upper = "ABCDEFGHJKLMNPQRSTUVWXYZ", Digits = "23456789", Symbols = "!@#$%^&*-_=+?";
+        public static string Generate(int length = GenLength)
+        {
+            var sets = new[] { Lower, Upper, Digits, Symbols }; var all = string.Concat(sets);
+            length = Math.Max(8, Math.Min(64, length));
+            using (var rng = new RNGCryptoServiceProvider())
+                while (true)
+                {
+                    var c = new char[length]; for (int i = 0; i < length; i++) c[i] = all[Below(rng, all.Length)];
+                    if (sets.All(s => c.Any(ch => s.IndexOf(ch) >= 0))) return new string(c);
+                }
+        }
+        static int Below(RNGCryptoServiceProvider rng, int n)
+        {
+            var b = new byte[4]; uint limit = uint.MaxValue - uint.MaxValue % (uint)n;
+            while (true) { rng.GetBytes(b); var v = BitConverter.ToUInt32(b, 0); if (v < limit) return (int)(v % (uint)n); }
+        }
+        public static bool Strong(string p)
+        {
+            return p != null && p.Length >= GenLength && p.Any(ch => Lower.IndexOf(ch) >= 0) && p.Any(ch => Upper.IndexOf(ch) >= 0) && p.Any(ch => Digits.IndexOf(ch) >= 0) && p.Any(ch => Symbols.IndexOf(ch) >= 0)
+                && p.All(ch => (Lower + Upper + Digits + Symbols).IndexOf(ch) >= 0);
+        }
+        // the username a "username first" page sent: for the password page of the same site within 3 minutes
+        public static bool UserStepOk(string stepOrigin, DateTime until, string origin, DateTime now) { return stepOrigin != null && stepOrigin == origin && now <= until; }
+    }
+
+    public static partial class KeysLink
+    {
+        // one match for the list: logins (kind login) or cards / Identity items, with Keys' state
+        public static KfAnswer MatchFor(string pageUrl, string kind)
+        {
+            var a = new KfAnswer();
+            if (!Omni.IsWeb(pageUrl)) { a.State = "off"; return a; }
+            var q = new Dictionary<string, object> { { "type", "match" }, { "url", pageUrl } };
+            if (kind == "card" || kind == "identity") q["kind"] = kind;
+            var r = Ask(q);
+            if (r == null) return a;
+            if (B(r, "locked")) { a.State = "locked"; return a; }
+            if (!B(r, "ok")) { a.State = "off"; a.Msg = S(r, "msg"); return a; }
+            if (B(r, "off")) { a.State = "off"; a.Msg = S(r, "msg"); return a; }
+            a.State = "ok";
+            object items; if (r.TryGetValue("items", out items))
+                foreach (var o in (items as System.Collections.IEnumerable) ?? new object[0])
+                {
+                    var d = o as Dictionary<string, object>; if (d == null) continue;
+                    if (kind == "card" || kind == "identity") a.Items.Add(new KeysCard { Id = S(d, "id"), Title = S(d, "title"), Sub = S(d, "sub"), HasCvc = B(d, "cvc") });
+                    else a.Logins.Add(new KeysItem { Id = S(d, "id"), Title = S(d, "title"), Username = S(d, "username"), Totp = B(d, "totp") });
+                }
+            return a;
+        }
+        // the login itself, after the pick (Keys checks the page again)
+        public static Dictionary<string, object> AskFill(string pageUrl, string id) { return Ask(new Dictionary<string, object> { { "type", "fill" }, { "url", pageUrl }, { "id", id } }); }
+        public static void OpenKeys() { Ask(new Dictionary<string, object> { { "type", "open" } }, 3000); }
+        // Settings > Passwords: what Keys allows - its state, and its Logins / Cards / Contact info switches (Keys answers "off" for a
+        // switched-off kind; the made-up address is never filled). 2FA codes, Instant login and autosave can only be seen per request.
+        public static KeysAllow Allowed()
+        {
+            var a = new KeysAllow { State = State() };
+            if (a.State != "ready") return a;
+            Func<string, bool?> on = kind =>
+            {
+                var q = new Dictionary<string, object> { { "type", "match" }, { "url", "https://example.com/" } };
+                if (kind != "login") q["kind"] = kind;
+                var r = Ask(q, 3000); if (r == null || !B(r, "ok")) return null;
+                var off = B(r, "off"); r.Clear(); return !off;
+            };
+            a.Logins = on("login"); a.Cards = on("card"); a.Contacts = on("identity");
+            return a;
+        }
+        public static KeysAllow SnapAllowed;   // --snap: made-up
+    }
+
+    public partial class BrowserWindow
+    {
+        public static int KfShown, KfFills, KfAutoFills, KfGenFills, KfRefused; public static string KfLastWhy;   // tests (never a value)
+        public class KfState { public Tab Tab; public string Origin, Url, Kind, Head, Note; public KfMsg Msg; public List<KfRow> Rows = new List<KfRow>(); public DateTime ShownAt; public StackPanel Panel; public bool Locked; }
+        public KfState Kf;   // the list that's open (or being made)
+        Popup kfPop; bool kfHooked; readonly Queue<DateTime> kfRecent = new Queue<DateTime>();
+
+        // a "hallow:kf" message from a tab's top frame (CoreWebView2.WebMessageReceived never carries a frame's message)
+        void OnKf(Tab t, CoreWebView2 c, string source, string json)
+        {
+            if (t == null || c == null) return;
+            var m = KeysInline.Parse(json); json = null;
+            if (m == null) return;
+            var mine = Kf != null && Kf.Tab == t;
+            if (m.E == "blur") { if (mine && !KfMouseOver()) KfClose(); return; }
+            if (m.E == "esc") { if (mine) KfClose(); return; }
+            if (m.E == "down") { if (mine) KfFocusRows(); return; }
+            if (m.E == "move") { if (mine && Kf.Msg != null && Kf.Msg.Seq == m.Seq) { Kf.Msg.L = m.L; Kf.Msg.T = m.T; Kf.Msg.W = m.W; Kf.Msg.H = m.H; Kf.ShownAt = DateTime.Now; KfPlace(); } return; }
+            if (t != Active) return;
+            if (!KeysInline.RateOk(kfRecent, DateTime.Now)) { KfRefused++; KfLastWhy = "too many lists at once"; return; }
+            string tabUrl; try { tabUrl = c.Source; } catch { tabUrl = t.Url; }
+            var why = KeysInline.WhyNot(S.KeysOn, S.KeysInline, S.KeysSuggestGen, m, source, tabUrl);
+            if (why != null) { KfRefused++; KfLastWhy = why; if (mine) KfClose(); return; }
+            var _ = KfOpen(t, c, source, m);
+        }
+
+        // ask Keys (titles and usernames only) and show the list
+        async Task KfOpen(Tab t, CoreWebView2 c, string url, KfMsg m)
+        {
+            var origin = Omni.Origin(url);
+            var st = new KfState { Tab = t, Origin = origin, Url = url, Kind = m.Kind, Msg = m };
+            KfClose(); Kf = st;   // the newest box wins; an answer for an older one is dropped
+            var fst = new Panels.KeysFlyoutState { Tab = t, Origin = origin, Items = new List<KeysItem>() };
+            if (m.Kind == "newpw")
+            {
+                var pw = KeysInline.Generate();
+                st.Head = "Hallow Keys - new password";
+                st.Rows.Add(new KfRow { Icon = "lock", Title = "Use a strong password", Sub = pw, Mono = true, Kind = "gen", Go = () => KfFillGen(fst, pw) });
+                st.Note = "Made on this PC. Hallow Keys offers to save it when you send the form.";
+                KfShow(st); return;
+            }
+            var kind = m.Kind == "otp" || m.Kind == "login" ? "login" : m.Kind;
+            var a = await Task.Run(() => KeysLink.MatchFor(url, kind));
+            string now; try { now = c.Source; } catch { now = null; }
+            if (Kf != st || t.Core != c || Omni.Origin(now) != origin) return;
+            if (a.State == "locked")
+            {
+                t.KeysLocked = true; if (t == Active) UpdateBar();
+                st.Locked = true; st.Head = "Hallow Keys is locked";
+                st.Rows.Add(new KfRow { Icon = "lock-open", Title = "Unlock Hallow Keys", Sub = "Your logins show here after you unlock it", Accent = true, Kind = "unlock", Go = () => KfUnlock(st) });
+                KfShow(st); return;
+            }
+            if (a.State != "ok") { KfLastWhy = a.State == "off" ? (a.Msg ?? "off in Hallow Keys") : "Hallow Keys isn't running"; Kf = null; return; }
+            if (m.Kind == "login")
+            {
+                st.Head = "Hallow Keys";
+                foreach (var it in a.Logins) { var item = it; st.Rows.Add(new KfRow { Icon = "key", Title = it.Username.Length > 0 ? it.Username : "(no username)", Sub = it.Title, Kind = "login", Go = () => KfFillLogin(fst, item, false) }); }
+            }
+            else if (m.Kind == "otp")
+            {
+                st.Head = "Hallow Keys - 2FA code";
+                foreach (var it in a.Logins.Where(i => i.Totp)) { var item = it; st.Rows.Add(new KfRow { Icon = "shield-halved", Title = it.Username.Length > 0 ? it.Username : it.Title, Sub = "2FA code  ·  " + it.Title, Kind = "otp", Go = () => FillTotpPicked(fst, item) }); }
+            }
+            else if (m.Kind == "card")
+            {
+                st.Head = "Hallow Keys - cards";
+                var pending = CvcFor(t);
+                if (pending != null) { var card = new KeysCard { Id = pending.Id, Title = pending.Title, HasCvc = true }; st.Rows.Add(new KfRow { Icon = "lock", Title = "Fill the security code", Sub = pending.Title, Kind = "cvc", Go = () => FillCardPicked(fst, card, true) }); }
+                foreach (var c0 in a.Items) { var card = c0; st.Rows.Add(new KfRow { Icon = "credit-card", Title = c0.Title, Sub = c0.Sub, Kind = "card", Go = () => KfFillCard(st, fst, card) }); }
+            }
+            else
+            {
+                st.Head = "Hallow Keys - contact info";
+                foreach (var c0 in a.Items) { var who = c0; st.Rows.Add(new KfRow { Icon = "address-card", Title = c0.Title, Sub = c0.Sub, Kind = "identity", Go = () => FillContactPicked(fst, who) }); }
+            }
+            if (st.Rows.Count == 0) { KfLastWhy = "nothing for this site"; Kf = null; return; }
+            st.Note = "Fills only on " + Omni.HostOf(url) + ", only when you pick one.";
+            KfShow(st);
+        }
+
+        // ---- the picks
+        public async Task<string> KfPick(int i)
+        {
+            var st = Kf; if (st == null || i < 0 || i >= st.Rows.Count) return "nothing to pick";
+            if (!KeysInline.ClickOk(st.ShownAt, DateTime.Now)) { KfRefused++; KfLastWhy = "a click right as the list appeared"; return "ignored: the list had only just appeared"; }
+            var r = st.Rows[i]; KfClose();
+            string msg; try { msg = await r.Go(); } catch { msg = "Something went wrong - nothing was filled."; }
+            if (msg != null && !msg.StartsWith("Filled") && !msg.StartsWith("Opening")) Toast(msg, 5);
+            return msg;
+        }
+        // a login: the same steps as the key menu's (KeysLink.Fill), with the fill going into the box you were in
+        public async Task<string> KfFillLogin(Panels.KeysFlyoutState st, KeysItem item, bool auto)
+        {
+            var t = st.Tab; Func<string> cur = () => t.Core != null ? t.Core.Source : t.Url;
+            var why = KeysLink.WhyNotFill(true, st.Origin, cur(), S.KeysOn); if (why != null) return "Not filled: " + why + ".";
+            var url = cur();
+            var r = await Task.Run(() => KeysLink.AskFill(url, item.Id));
+            if (r == null) return "Hallow Keys didn't answer.";
+            if (!KeysLink.IsOk(r)) { var m0 = KeysLink.WhyNot(r, "Login"); r.Clear(); return m0; }
+            why = KeysLink.WhyNotFill(true, st.Origin, cur(), S.KeysOn); if (why != null) { r.Clear(); return "Not filled: " + why + "."; }
+            var data = new Dictionary<string, object> { { "username", KeysLink.Get(r, "username") }, { "password", KeysLink.Get(r, "password") } };
+            var totp = KeysLink.Get(r, "totp"); var submit = KeysFill.Flag(r, "submit") && !auto; r.Clear();   // fill on load never signs in by itself
+            Func<string, Task<string>> run = s => t.Core == null ? Task.FromResult<string>(null) : t.Core.ExecuteScriptAsync(s);
+            var res = await KeysFill.Run(run, st.Origin, "login", data); data.Clear();
+            if (KeysFill.Str(res, "r") == "origin") { totp = null; return "Not filled: the page changed to another site."; }
+            if (KeysFill.Int(res, "filled") == 0) { totp = null; return "No login form found on this page."; }
+            KfFills++; t.TotpNext = null;
+            var done = "Filled " + (item.Username.Length > 0 ? item.Username : item.Title);
+            if (totp.Length > 0)
+            {
+                var tr = await KeysFill.Run(run, st.Origin, "totp", new Dictionary<string, object> { { "totp", totp } }); totp = null;
+                if (KeysFill.Int(tr, "filled") > 0) done += " and the 2FA code";
+                else t.TotpNext = new TotpNext { Id = item.Id, Url = cur(), Title = item.Username.Length > 0 ? item.Username : item.Title, Until = DateTime.Now.AddSeconds(KeysFill.TotpSeconds) };
+            }
+            if (submit && KeysFill.InstantOk(true, st.Origin, cur()))
+            {
+                var ir = await KeysFill.Run(run, st.Origin, "instant", null);
+                if (KeysFill.Flag(ir, "submitted")) return done + " and signed in (Instant login).";
+            }
+            return done + ".";
+        }
+        async Task<string> KfFillGen(Panels.KeysFlyoutState st, string pw)
+        {
+            var t = st.Tab; Func<string> cur = () => t.Core != null ? t.Core.Source : t.Url;
+            var why = KeysLink.WhyNotFill(true, st.Origin, cur(), S.KeysOn); if (why != null) return "Not filled: " + why + ".";
+            if (!KeysFill.IsHttps(cur())) return "Not filled: strong passwords are only suggested on secure (https) pages.";
+            var res = t.Core == null ? null : await KeysFill.Run(s => t.Core.ExecuteScriptAsync(s), st.Origin, "gen", new Dictionary<string, object> { { "password", pw } });
+            pw = null;
+            if (KeysFill.Int(res, "filled") == 0) return "No new-password box found on this page.";
+            KfGenFills++;
+            return "Filled a strong password. Hallow Keys offers to save it when you send the form.";
+        }
+        // a card: number, name and expiry; then the security code on a second, separate pick (the list opens again with only that)
+        async Task<string> KfFillCard(KfState st, Panels.KeysFlyoutState fst, KeysCard card)
+        {
+            var msg = await FillCardPicked(fst, card, false);
+            var t = st.Tab; var p = CvcFor(t);
+            if (p != null && p.Id == card.Id && t == Active && Kf == null)
+            {
+                var again = new KfState { Tab = t, Origin = st.Origin, Url = st.Url, Kind = "card", Msg = st.Msg, Head = "Hallow Keys - card filled", Note = "The security code goes in only on this second pick." };
+                var c1 = new KeysCard { Id = p.Id, Title = p.Title, HasCvc = true };
+                again.Rows.Add(new KfRow { Icon = "lock", Title = "Fill the security code", Sub = p.Title, Kind = "cvc", Go = () => FillCardPicked(fst, c1, true) });
+                Kf = again; KfShow(again);
+                return "Filled " + card.Title + ".";
+            }
+            return msg;
+        }
+        // locked: open Keys; once it's unlocked the page is looked at again (click the box again for the list)
+        async Task<string> KfUnlock(KfState st)
+        {
+            var t = st.Tab;
+            await Task.Run(() => KeysLink.OpenKeys());
+            var _ = Task.Run(async () =>
+            {
+                for (int i = 0; i < 40; i++)
+                {
+                    await Task.Delay(1500);
+                    if (KeysLink.State() == "ready") { await Dispatcher.BeginInvoke(new Action(() => { t.KeysLocked = false; var __ = RecheckKeys(t); })); return; }
+                }
+            });
+            return "Opening Hallow Keys - unlock it, then click the box again.";
+        }
+
+        // ---- after a page load (CheckKeys): the page's part, and the fill on load
+        async Task KfWatch(CoreWebView2 c, string url)
+        {
+            if (!S.KeysInline || !Omni.IsWeb(url)) return;
+            try { await c.ExecuteScriptAsync(KeysFill.Script(Omni.Origin(url), "watch", new Dictionary<string, object> { { "kinds", KeysInline.Kinds } })); } catch { }
+        }
+        async Task KfAutoFill(Tab t, CoreWebView2 c, string url, List<KeysItem> items)
+        {
+            if (!KeysInline.FillOnLoadOk(S.KeysOn, S.KeysFillOnLoad, items.Count, url, t.AutoFilledUrl) || t.Core != c) return;
+            t.AutoFilledUrl = url;
+            var msg = await KfFillLogin(new Panels.KeysFlyoutState { Tab = t, Origin = Omni.Origin(url), Items = items }, items[0], true);
+            if (msg.StartsWith("Filled")) { KfAutoFills++; if (t == Active) Toast(msg.TrimEnd('.') + " from Hallow Keys (the only login for this site).", 4); }
+        }
+        void Kf126NavStarting(Tab x) { x.AutoFilledUrl = null; if (Kf != null && Kf.Tab == x) KfClose(); }
+
+        // ---- the list itself (a popup window over the page: the page can't read it)
+        bool KfMouseOver() { return kfPop != null && kfPop.IsOpen && kfPop.Child != null && kfPop.Child.IsMouseOver; }
+        public void KfClose()
+        {
+            Kf = null;
+            if (kfPop != null) { var p = kfPop; kfPop = null; p.IsOpen = false; p.Child = null; }
+        }
+        void KfFocusRows()
+        {
+            if (kfPop == null || !kfPop.IsOpen || Kf == null || Kf.Panel == null) return;
+            var b = Kf.Panel.Children.OfType<Button>().FirstOrDefault(); if (b != null) Keyboard.Focus(b);
+        }
+        void KfShow(KfState st)
+        {
+            st.Panel = KfPanel(st, i => { var _ = KfPick(i); });
+            st.ShownAt = DateTime.Now; KfShown++;
+            if (BrowserSettings.Offscreen || snap || !IsVisible || st.Tab.View == null || st.Tab != Active) return;   // tests read it through the pipe (never on screen)
+            if (!kfHooked)
+            {
+                kfHooked = true;
+                Deactivated += (a, b) => { if (!KfMouseOver()) KfClose(); };
+                LocationChanged += (a, b) => KfClose(); SizeChanged += (a, b) => KfClose();
+            }
+            var f = Ui.Flyout(st.Panel, KfWidth(st));
+            f.PreviewKeyDown += (a, e) => { if (e.Key == Key.Escape) { e.Handled = true; var t = st.Tab; KfClose(); if (t.View != null) t.View.Focus(); } };
+            KeyboardNavigation.SetDirectionalNavigation(st.Panel, KeyboardNavigationMode.Cycle);
+            kfPop = new Popup { Child = f, PlacementTarget = st.Tab.View, Placement = PlacementMode.Relative, AllowsTransparency = true, StaysOpen = true, PopupAnimation = PopupAnimation.None };
+            KfPlace(); kfPop.IsOpen = true;
+        }
+        static double KfWidth(KfState st) { return Math.Max(260, Math.Min(360, st.Msg == null ? 300 : st.Msg.W)); }
+        void KfPlace()
+        {
+            var st = Kf; if (kfPop == null || st == null || st.Msg == null || st.Tab.View == null) return;
+            var v = st.Tab.View; double zoom = 1; try { zoom = v.ZoomFactor; } catch { }
+            var ch = kfPop.Child as FrameworkElement; if (ch != null) ch.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            var p = KeysInline.Place(st.Msg, zoom, v.ActualWidth, v.ActualHeight, ch == null ? 300 : ch.DesiredSize.Width, ch == null ? 120 : ch.DesiredSize.Height);
+            kfPop.HorizontalOffset = p.X; kfPop.VerticalOffset = p.Y;
+        }
+        // the list's look: a small label, the rows (title + muted second line), a quiet note; the unlock row is the one accent action
+        public static StackPanel KfPanel(KfState st, Action<int> pick)
+        {
+            var sp = new StackPanel();
+            var head = Ui.Row(Ui.Icon("key", 11, "AccentBrush"), Ui.Label(st.Head ?? "Hallow Keys")); head.Margin = new Thickness(10, 6, 10, 4);
+            ((FrameworkElement)head.Children[0]).Margin = new Thickness(0, 0, 7, 8);
+            sp.Children.Add(head);
+            for (int i = 0; i < st.Rows.Count; i++)
+            {
+                var r = st.Rows[i]; var n = i;
+                if (r.Accent)
+                {
+                    var go = new Button { Content = Ui.IconText(r.Icon, r.Title, 12.5, "AccentBtnText"), Style = Ui.S("Accent"), Tag = r.Kind, Margin = new Thickness(10, 2, 10, 4), HorizontalAlignment = HorizontalAlignment.Stretch };
+                    go.Click += (a, b) => pick(n); sp.Children.Add(go);
+                    if (!string.IsNullOrEmpty(r.Sub)) { var m = Ui.Muted(r.Sub, 11.5); m.Margin = new Thickness(10, 2, 10, 4); sp.Children.Add(m); }
+                    continue;
+                }
+                var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); g.ColumnDefinitions.Add(new ColumnDefinition());
+                var ic = Ui.Icon(r.Icon, 13, "Muted"); ic.VerticalAlignment = VerticalAlignment.Top; ic.Margin = new Thickness(0, 2, 0, 0); g.Children.Add(ic);
+                var tx = new StackPanel();
+                var tt = Ui.T(r.Title, 12.5, true, "Text"); tt.TextWrapping = TextWrapping.NoWrap; tt.TextTrimming = TextTrimming.CharacterEllipsis; tx.Children.Add(tt);
+                if (!string.IsNullOrEmpty(r.Sub))
+                {
+                    var sb = Ui.Muted(r.Sub, 11.5); sb.TextWrapping = TextWrapping.NoWrap; sb.TextTrimming = TextTrimming.CharacterEllipsis;
+                    if (r.Mono) { sb.FontFamily = new FontFamily("Consolas"); sb.FontSize = 12; sb.SetResourceReference(TextBlock.ForegroundProperty, "Text"); }
+                    tx.Children.Add(sb);
+                }
+                Grid.SetColumn(tx, 1); g.Children.Add(tx);
+                var b0 = new Button { Content = g, Style = Ui.S("MenuRow"), Tag = r.Kind, Padding = new Thickness(10, 6, 10, 6) };
+                System.Windows.Automation.AutomationProperties.SetName(b0, r.Title + (string.IsNullOrEmpty(r.Sub) || r.Mono ? "" : ", " + r.Sub));
+                b0.Click += (a, b) => pick(n);
+                sp.Children.Add(b0);
+            }
+            if (!string.IsNullOrEmpty(st.Note)) { var note = Ui.Muted(st.Note, 10.5); note.Margin = new Thickness(10, 4, 10, 4); sp.Children.Add(note); }
+            return sp;
+        }
+        // tests: the list's rows as text ("kind|title|sub" - the strong password itself is never reported)
+        public List<string> KfRowsShown() { var st = Kf; return st == null ? new List<string>() : st.Rows.Select(r => r.Kind + "|" + r.Title + "|" + (r.Mono ? "(" + r.Sub.Length + " characters)" : r.Sub)).ToList(); }
+        public bool KfPopupOpen { get { return kfPop != null && kfPop.IsOpen; } }
+
+        // ---- Settings > Passwords
+        public UIElement[] PasswordSettings126()
+        {
+            var items = new List<UIElement>();
+            items.Add(Ui.Muted("Your passwords live in Hallow Keys; the browser asks it directly (no extension needed) and never stores them.", 12, 8));
+            items.Add(Ui.Switch("Suggest logins under the box I click", "A small Hallow Keys list opens under username, password, 2FA code, card and contact boxes. It's the browser's own list - the page can't see it - and nothing goes into the page until you pick something.", S.KeysInline, on => { S.KeysInline = on; S.Save(); if (!on) KfClose(); }));
+            items.Add(Ui.Switch("Fill logins automatically when there's exactly one match", "Off by default. Only on secure (https) pages, once per page load, never in frames or hidden boxes, and it never signs in by itself.", S.KeysFillOnLoad, on => { S.KeysFillOnLoad = on; S.Save(); }));
+            items.Add(Ui.Switch("Suggest a strong password in sign-up boxes", "20 random characters made on this PC (Hallow Keys' default recipe). After you send the form, \"Save to Hallow Keys?\" offers to keep it.", S.KeysSuggestGen, on => { S.KeysSuggestGen = on; S.Save(); }));
+            items.Add(new Border { Height = 8 });
+            items.Add(Ui.Label("What Hallow Keys allows"));
+            var box = new StackPanel { Margin = new Thickness(0, 0, 0, 8) }; box.Tag = "keys-allow";
+            Action<KeysAllow> show = a =>
+            {
+                box.Children.Clear();
+                Action<string, bool?, string> line = (what, on, sub) =>
+                {
+                    var ic = Ui.Icon(on == true ? "circle-check" : on == false ? "ban" : "circle-info", 12, on == true ? "Green" : "Muted"); ic.Margin = new Thickness(0, 2, 10, 0); ic.VerticalAlignment = VerticalAlignment.Top;
+                    var tx = new StackPanel(); tx.Children.Add(Ui.T(what, 12.5, false, "Text")); if (sub != null) tx.Children.Add(Ui.Muted(sub, 11));
+                    var r = new Grid { Margin = new Thickness(0, 0, 0, 6) }; r.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) }); r.ColumnDefinitions.Add(new ColumnDefinition());
+                    r.Children.Add(ic); Grid.SetColumn(tx, 1); r.Children.Add(tx); box.Children.Add(r);
+                };
+                if (a == null) { line("Asking Hallow Keys...", null, null); return; }
+                if (a.State == "off") { line("Hallow Keys isn't running", null, "Start it to fill logins, 2FA codes, cards and contact info."); return; }
+                if (a.State == "locked") { line("Hallow Keys is locked", null, "Unlock it to see what it allows."); return; }
+                Func<bool?, string> word = b => b == true ? "on" : b == false ? "off in Hallow Keys" : "couldn't tell";
+                line("Logins: " + word(a.Logins), a.Logins, null);
+                line("Cards: " + word(a.Cards), a.Cards, "Secure (https) checkout pages only");
+                line("Contact info: " + word(a.Contacts), a.Contacts, null);
+                line("2FA codes, Instant login and offers to save", null, "Hallow Keys checks these on every request (Hallow Keys > Autofill and autosave).");
+            };
+            Action refresh = () =>
+            {
+                if (snap || KeysLink.SnapAllowed != null) { show(KeysLink.SnapAllowed ?? new KeysAllow { State = "off" }); return; }
+                show(null);
+                Task.Run(() => KeysLink.Running() ? KeysLink.Allowed() : new KeysAllow { State = "off" }).ContinueWith(r => Dispatcher.BeginInvoke(new Action(() => show(r.Result))));
+            };
+            refresh(); items.Add(box);
+            items.Add(Ui.Row(Ui.Btn("Open Hallow Keys", () => { if (snap) return; Task.Run(() => KeysLink.OpenKeys()); }, false, "key", "Opens Hallow Keys on this PC (its Autofill and autosave page has these switches)"),
+                Ui.Btn("Check again", refresh, false, "arrows-rotate")));
+            return items.ToArray();
+        }
+
+        // ---- --snap: the list under a made-up sign-in / checkout page, the save prompt (made-up names, nothing real)
+        public void SnapKf126(string what)
+        {
+            var t = Active; t.Url = what == "card" || what == "cvc" ? "https://shop.example/checkout" : what == "otp" ? "https://shop.example/verify" : what == "gen" ? "https://shop.example/join" : "https://shop.example/sign-in"; UpdateBar();
+            var light = Look.IsLight;
+            var page = new Grid { Tag = "mock" }; Grid.SetColumnSpan(page, 3);
+            page.Background = new SolidColorBrush(light ? Color.FromRgb(0xF4, 0xF5, 0xF7) : Color.FromRgb(0x18, 0x1A, 0x20));
+            var fg = new SolidColorBrush(light ? Color.FromRgb(0x22, 0x22, 0x22) : Color.FromRgb(0xE8, 0xEA, 0xF0));
+            var col = new StackPanel { Width = 320, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 60, 0, 0) };
+            Func<string, TextBlock> lbl = s => new TextBlock { Text = s, Foreground = fg, FontSize = 13, Margin = new Thickness(0, 12, 0, 4) };
+            Func<string, Border> field = s => new Border { Height = 34, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(light ? Color.FromRgb(0x9A, 0xA0, 0xAA) : Color.FromRgb(0x4A, 0x50, 0x5C)), Background = new SolidColorBrush(light ? Colors.White : Color.FromRgb(0x22, 0x25, 0x2C)), Child = new TextBlock { Text = s, Foreground = fg, Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center } };
+            string title, l1, l2; switch (what) { case "card": case "cvc": title = "Checkout"; l1 = "Card number"; l2 = "Expiry (MM / YY)"; break; case "otp": title = "Two-step verification"; l1 = "Code from your app"; l2 = null; break; case "gen": title = "Create your account"; l1 = "New password"; l2 = "Confirm password"; break; default: title = "Sign in to Hallow Shop"; l1 = "Email"; l2 = "Password"; break; }
+            col.Children.Add(new TextBlock { Text = title, Foreground = fg, FontSize = 22, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+            if (what == "gen") { col.Children.Add(lbl("Email")); col.Children.Add(field("player@example.com")); }
+            col.Children.Add(lbl(l1)); var f1 = field(what == "cvc" ? "4111 1111 1111 1111" : ""); col.Children.Add(f1);
+            if (l2 != null) { col.Children.Add(lbl(l2)); col.Children.Add(field(what == "cvc" ? "08 / 29" : "")); }
+            page.Children.Add(col);
+            content.Children.Add(page);
+            var st = new KfState { Tab = t, Origin = Omni.Origin(t.Url), Url = t.Url, Kind = what, Msg = new KfMsg { E = "focus", W = 320, H = 34 } };
+            Func<Task<string>> none = () => Task.FromResult("");
+            switch (what)
+            {
+                case "locked": st.Head = "Hallow Keys is locked"; st.Rows.Add(new KfRow { Icon = "lock-open", Title = "Unlock Hallow Keys", Sub = "Your logins show here after you unlock it", Accent = true, Kind = "unlock", Go = none }); break;
+                case "otp": st.Head = "Hallow Keys - 2FA code"; st.Rows.Add(new KfRow { Icon = "shield-halved", Title = "player@example.com", Sub = "2FA code  ·  Hallow Shop", Kind = "otp", Go = none }); st.Note = "Fills only on shop.example, only when you pick one."; break;
+                case "card": st.Head = "Hallow Keys - cards"; st.Rows.Add(new KfRow { Icon = "credit-card", Title = "Everyday Visa", Sub = "Visa •••• 1111", Kind = "card", Go = none }); st.Rows.Add(new KfRow { Icon = "credit-card", Title = "Spare Mastercard", Sub = "Mastercard •••• 4444", Kind = "card", Go = none }); st.Note = "Fills only on shop.example, only when you pick one."; break;
+                case "cvc": st.Head = "Hallow Keys - card filled"; st.Rows.Add(new KfRow { Icon = "lock", Title = "Fill the security code", Sub = "Everyday Visa", Kind = "cvc", Go = none }); st.Note = "The security code goes in only on this second pick."; break;
+                case "gen": st.Head = "Hallow Keys - new password"; st.Rows.Add(new KfRow { Icon = "lock", Title = "Use a strong password", Sub = "q7#Vm2!xPa9-Rk4@Ws8e", Mono = true, Kind = "gen", Go = none }); st.Note = "Made on this PC. Hallow Keys offers to save it when you send the form."; break;
+                default: st.Head = "Hallow Keys"; st.Rows.Add(new KfRow { Icon = "key", Title = "player@example.com", Sub = "Hallow Shop", Kind = "login", Go = none }); st.Rows.Add(new KfRow { Icon = "key", Title = "alt.player@example.com", Sub = "Hallow Shop (second account)", Kind = "login", Go = none }); st.Note = "Fills only on shop.example, only when you pick one."; break;
+            }
+            var fl = Ui.Flyout(KfPanel(st, i => { }), 320);
+            fl.HorizontalAlignment = HorizontalAlignment.Center; fl.VerticalAlignment = VerticalAlignment.Top; fl.Tag = "mock"; Grid.SetColumnSpan(fl, 3);
+            // under the first box: 60 (top) + title 38 + label 31 (+ the email row on the sign-up page) + the box 34 + 4
+            var y = 60 + 38 + 31 + (what == "gen" ? 65 : 0) + 34 + 4;
+            fl.Margin = new Thickness(0, y, 0, 0);
+            content.Children.Add(fl);
+        }
+        // the save / update prompt (the same panel ShowLoginOffer puts under the address bar)
+        public void SnapSave126(string state)
+        {
+            var t = Active; t.Url = "https://shop.example/account"; UpdateBar();
+            var o = new LoginOffer { Tab = t, Url = t.Url, Origin = "https://shop.example", Host = "shop.example", User = "player@example.com", State = state };
+            var fl = LoginOfferPanel(o); SnapAddRight(fl, 8);
+        }
+    }
+}

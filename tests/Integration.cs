@@ -82,6 +82,7 @@ namespace HallowBrowser.Tests
             if (mode == "v1161") return Integration1161.Main(exe, dir);   // 1.16.1: Twitch script v5 - more backups, lower quality for the break, the badge, the cover only when all fail
             if (mode == "v1163") return Integration1163.Main(exe, dir);   // 1.16.3: channel extensions over the video hidden, the cover check (the white Twitch player)
             if (mode == "v117") return Integration117.Main(exe, dir);   // 1.17: arrow keys in the address bar list, magnet links to Hallow Torrents
+            if (mode == "v126") return Integration126.Main(exe, dir);   // 1.26: the inline suggestion list, fill on page load, strong passwords, offers to save (a stand-in running Keys' own pipe code)
             if (mode == "v123") return Integration123.Main(exe, dir);   // 1.23: 2FA codes, cards and contact info from Hallow Keys, Instant login (a stand-in running Keys' own pipe code)
             if (mode == "v124") return Integration124.Main(exe, dir);   // 1.24: Scan QR code on this page (a stand-in running Keys' own pipe code and QR reader)
             if (mode == "v125") return Integration125.Main(exe, dir, Environment.GetEnvironmentVariable("HALLOW_TEST_SHOTS"));   // 1.25: the new tab page made yours (stand-in weather / suggestions, made-up games); pictures into HALLOW_TEST_SHOTS

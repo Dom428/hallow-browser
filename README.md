@@ -28,7 +28,7 @@ only Twitch's own servers are contacted, it works in private windows, and channe
 that work on the **real** twitch.tv (1.10 had only been tested against a fake one, and an ad could play). 1.12 is **ready to be your
 default browser**: it registers with Windows like Chrome and Brave (links, .html, .pdf, .svg...), opens links and files from
 Windows as a new tab in the open window, and Settings > General > Default browser shows your current default and takes you to
-the one place in Windows where you choose it. 1.12.1 fixes a **white Twitch player**. 1.13 brings a **cleaner main menu** (a short top level with submenus, Settings always in reach and a gear on the toolbar), a real **History page** (Ctrl+H) and **imports that put bookmarks where your old browser had them**. 1.14 puts **site logos everywhere** - every bookmark, history row, tile and suggestion shows the site's own icon (or a coloured letter), never a plain globe. 1.14.2 fixes an **ad that got through on Twitch and left a white player**, and adds **Report a Twitch problem** (Ctrl+Shift+F12). 1.15 hands **passkeys to Hallow Keys**: save and use passkeys from your vault, with Hallow Keys' prompt under the address bar. 1.15.1 tidies the **new tab page** (fits small windows, real Steam game names, Shield's own count, no duplicate tiles) and makes **Google** the default search for new installs. 1.16 **adds extensions from the Chrome Web Store** (on your click, signature-checked, permissions shown first). 1.16.1 **keeps Twitch playing during ads**: more ad-free backup streams, a lower quality for the break if needed, the dark cover only as the last resort. 1.16.2 fixes **"Sign in with Google"** (and Microsoft, Apple, GitHub): Hallow's privacy features leave sign-in pages alone, and an **extension can no longer close the whole browser**. 1.16.3 fixes **the white Twitch player** for good: it was a broken channel extension drawn over the video, now hidden. 1.25 makes the **new tab page yours**: backgrounds (your game art too), a 12 / 24-hour clock, your search engine, shortcuts you edit and drag, and widgets (games, Hallow status, notes, weather when you turn it on...). It runs on **Microsoft Edge WebView2** - the Evergreen
+the one place in Windows where you choose it. 1.12.1 fixes a **white Twitch player**. 1.13 brings a **cleaner main menu** (a short top level with submenus, Settings always in reach and a gear on the toolbar), a real **History page** (Ctrl+H) and **imports that put bookmarks where your old browser had them**. 1.14 puts **site logos everywhere** - every bookmark, history row, tile and suggestion shows the site's own icon (or a coloured letter), never a plain globe. 1.14.2 fixes an **ad that got through on Twitch and left a white player**, and adds **Report a Twitch problem** (Ctrl+Shift+F12). 1.15 hands **passkeys to Hallow Keys**: save and use passkeys from your vault, with Hallow Keys' prompt under the address bar. 1.15.1 tidies the **new tab page** (fits small windows, real Steam game names, Shield's own count, no duplicate tiles) and makes **Google** the default search for new installs. 1.16 **adds extensions from the Chrome Web Store** (on your click, signature-checked, permissions shown first). 1.16.1 **keeps Twitch playing during ads**: more ad-free backup streams, a lower quality for the break if needed, the dark cover only as the last resort. 1.16.2 fixes **"Sign in with Google"** (and Microsoft, Apple, GitHub): Hallow's privacy features leave sign-in pages alone, and an **extension can no longer close the whole browser**. 1.16.3 fixes **the white Twitch player** for good: it was a broken channel extension drawn over the video, now hidden. 1.25 makes the **new tab page yours**: backgrounds (your game art too), a 12 / 24-hour clock, your search engine, shortcuts you edit and drag, and widgets (games, Hallow status, notes, weather when you turn it on...). 1.26 brings **real inline autofill**: a Hallow Keys list under the box you click (logins, 2FA codes, cards, contact info) that the page can't see, an opt-in fill on page load, strong passwords for sign-ups and smarter offers to save. It runs on **Microsoft Edge WebView2** - the Evergreen
 runtime that already comes with Windows 11 - so pages render exactly like in Edge and Chrome, and the browser itself is small (a
 ~1.5 MB app plus Microsoft's WebView2 DLLs).
 
@@ -45,6 +45,32 @@ Desktop shortcuts. Or install it from [Hallow Setup](https://github.com/Dom428/h
 Hallow Browser **never makes itself your default browser**. It registers as a browser you *can* pick, so if you want it for links,
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
+
+## What's new in 1.26: real inline autofill with Hallow Keys
+
+Asked for: "when will autofill work on Hallow Browser?" - it used to fill only after you clicked the key in the address bar. Now it
+works like the Hallow Keys extension in Chrome, still talking to Hallow Keys directly (no extension needed):
+
+- **Suggestions under the box you click.** Click into a username / email or password box and a small Hallow Keys list opens under it
+  with the site's logins (username and title) - pick one and it's filled. The same for **2FA code boxes** (the current code), **card
+  boxes** (number, name and expiry; the security code on a second, separate pick) and **contact / address boxes** (your Identity items).
+  Arrow down moves into the list, Escape closes it.
+- **The page can't see the list.** It's the browser's own little window drawn over the page, not part of the page - only titles and
+  usernames are in it, and nothing from Hallow Keys goes into the page until you pick a row. A click that lands right as the list
+  appears (or moves) is ignored, so a page can't slide it under your pointer.
+- **Hallow Keys is locked?** The list says so, with **Unlock Hallow Keys**. Whatever Keys has switched off in **Autofill and autosave**
+  isn't offered at all, and with Keys not running nothing shows.
+- **Fill logins automatically when there's exactly one match** - a new option, **off by default**: secure (https) pages only, once per page
+  load, never signs in by itself. **Instant login** works as before when you pick a login (only when Hallow Keys allows it for that login).
+- **A strong password in sign-up boxes.** A new-password box offers **Use a strong password** - 20 random characters made on your PC with
+  Hallow Keys' default recipe - filled into the box and its "confirm" box. When you send the form, **Save to Hallow Keys?** offers to keep it.
+- **Saving got smarter.** Sign-up and change-password forms offer the *new* password (two different new passwords = no offer), hidden
+  boxes are ignored, and on "email first, password next" sign-ins the offer has the email from the page before. Hallow Keys' **Offer to save
+  new logins** / **Offer to update a changed password** switches and the browser's **Never for this site** list are respected.
+- **Settings > Privacy & security > Passwords**: the list on / off, fill on page load, strong passwords, what Hallow Keys allows right now
+  (logins, cards, contact info), and **Open Hallow Keys**.
+- Never in frames (another site's sign-in form inside a page gets nothing), never into hidden boxes, cards and contact info on https
+  pages only, logins only where Hallow Keys' own site rules say. Nothing is logged or kept by the browser.
 
 ## What's new in 1.25: a new tab page that's yours
 

@@ -4,6 +4,8 @@
 // values for that one call; nothing stays in the page. HK_ORIGIN / HK_ACTION / HK_DATA are put in by the browser.
 // 1.24: "qr" - where the top page's square pictures are and its own canvases / same-origin images, for "Scan QR code on this page"
 // (only after that click; Hallow Keys reads the codes); the probe's "qr" says a 2FA setup page shows a QR-looking picture.
+// 1.26: "watch" - tells the browser which kind of box you clicked into and where (no values), so it can open its own suggestion
+// list over the page; "login" / "gen" - the fill after you picked a login or "Use a strong password" in that list.
 (function (HK_ORIGIN, HK_ACTION, HK_DATA) {
   'use strict';
   try {
@@ -262,6 +264,84 @@
       return /authenticator|two.?factor|2fa|two.?step|totp|qr.?code|mfa|verification app|security key app/i.test(t) ? n : 0;
     }
 
+    // 1.26: inline suggestions. The list itself is the BROWSER's own window over the page (the page can't read it); this part only
+    // tells the browser "a box of this kind is focused, here" - never a value - and, after you picked a row in that list, fills the
+    // box you were in. Only visible boxes, only real (trusted) focus / clicks / keys, top frame only (like everything in this file).
+    const isNewPw = el => ac(el).includes('new-password') || /\bnew|confirm|repeat|retype|again|create|choose/.test(desc(el));
+    function inlineKind(el) {
+      if (!el || el.tagName !== 'INPUT' || !visible(el)) return null;
+      if (otpFields().includes(el)) return 'otp';
+      if (typeOf(el) === 'password') { if (secure && cardField(el) && cardForm()) return 'card'; return isNewPw(el) ? 'newpw' : 'login'; }
+      if (loginUsers().has(el)) return 'login';
+      if (secure && cardField(el) && cardForm()) return 'card';
+      if (secure && idField(el) && idForm()) return 'identity';
+      if (userTypes.includes(typeOf(el)) && !passwords().length && (typeOf(el) === 'email' || ac(el).includes('username') || /user|e.?mail|login|account/.test(desc(el))) && !/search|coupon|promo|newsletter/.test(desc(el))) return 'login';   // a "username first" sign-in page
+      return null;
+    }
+    function watch(kinds) {
+      if (window.__hallowKeysWatch) { window.__hallowKeysWatch.kinds = kinds; return 0; }
+      const st = { kinds: kinds }; let cur = null, seq = 0, raf = 0, blurT = 0;
+      // the box you're in, for the fill after your pick (a read-only getter the page can't replace once it's there)
+      try { Object.defineProperty(window, '__hallowKeysCur', { value: () => cur, writable: false, configurable: false, enumerable: false }); } catch (e) { return 0; }
+      window.__hallowKeysWatch = st;
+      const post = m => { try { chrome.webview.postMessage('hallow:kf\t' + JSON.stringify(m)); } catch (e) { } };
+      const box = el => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
+      const gone = () => { if (cur) { cur = null; post({ e: 'blur' }); } };
+      const open = el => {
+        const k = inlineKind(el);
+        if (!k || st.kinds.indexOf(k) < 0) { gone(); return; }
+        clearTimeout(blurT); cur = el; seq++;
+        post({ e: 'focus', k: k, r: box(el), s: seq });
+      };
+      document.addEventListener('mousedown', e => { if (!e.isTrusted) return; const t = e.target; if (t && t.tagName === 'INPUT') open(t); }, true);   // also a click into the box you're already in (the list again)
+      document.addEventListener('focusin', e => { if (!e.isTrusted) return; const t = e.target; if (t === cur) return; if (t && t.tagName === 'INPUT') open(t); else gone(); }, true);
+      document.addEventListener('focusout', e => { if (!e.isTrusted || e.target !== cur) return; clearTimeout(blurT); blurT = setTimeout(() => { if (cur && document.activeElement !== cur) gone(); }, 150); }, true);
+      document.addEventListener('keydown', e => {
+        if (!e.isTrusted || e.target !== cur) return;
+        if (e.key === 'Escape') post({ e: 'esc' }); else if (e.key === 'ArrowDown') post({ e: 'down' }); else if (e.key === 'Tab') gone();
+      }, true);
+      const moved = () => { if (!cur || raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!cur) return; if (!cur.isConnected || !visible(cur)) { gone(); return; } post({ e: 'move', r: box(cur), s: seq }); }); };
+      window.addEventListener('scroll', moved, true); window.addEventListener('resize', moved);
+      return 1;
+    }
+    // the box the fill is for: the focused one, else the one the list opened under (visible and still in the page)
+    function target(test) {
+      let c = null; try { c = typeof window.__hallowKeysCur === 'function' ? window.__hallowKeysCur() : null; } catch (e) { }
+      for (const el of [document.activeElement, c]) if (el && el.tagName === 'INPUT' && el.isConnected && el.ownerDocument === document && visible(el) && test(el)) return el;
+      return null;
+    }
+    function userBefore(p) {
+      const scope = p.form ? [...p.form.querySelectorAll('input')] : [...document.querySelectorAll('input')]; const i = scope.indexOf(p);
+      for (let j = i - 1; j >= 0; j--) { const c = scope[j]; if (userTypes.includes(typeOf(c)) && visible(c) && !cardField(c)) return c; if (c.type === 'password') break; }
+      return null;
+    }
+    function fillLogin(user, pass) {
+      const t = target(el => typeOf(el) === 'password' || userTypes.includes(typeOf(el)));
+      let p = null, u = null;
+      if (t && typeOf(t) === 'password') p = t;
+      else if (t) {
+        const scope = t.form ? [...t.form.querySelectorAll('input')] : [...document.querySelectorAll('input')];
+        p = scope.slice(scope.indexOf(t) + 1).find(x => typeOf(x) === 'password' && visible(x)) || null;
+        if (p || inlineKind(t) === 'login') u = t;
+      }
+      if (!p && !u) p = passwords()[0] || null;
+      if (p && !u) u = userBefore(p);
+      if (!p && !u) return { filled: 0 };
+      let n = 0;
+      if (u && user) { setValue(u, user); n++; }
+      if (p && pass) { setValue(p, pass); n++; }
+      return { filled: n };
+    }
+    // a strong password into the new-password box you're in and its "confirm" box (never into a "current password" box)
+    function fillGen(pw) {
+      const base = target(el => typeOf(el) === 'password') || passwords().find(isNewPw);
+      if (!base || !pw) return { filled: 0 };
+      const scope = (base.form ? [...base.form.querySelectorAll('input[type=password]')] : passwords()).filter(visible);
+      const boxes = [base].concat(scope.slice(scope.indexOf(base) + 1).filter(isNewPw));
+      boxes.forEach(b => setValue(b, pw));
+      return { filled: boxes.length };
+    }
+
     let out;
     switch (HK_ACTION) {
       // what the page has (no values): password boxes, a 2FA box, a card form (https only), a contact form (https only)
@@ -271,6 +351,9 @@
       case 'identity': out = secure ? Object.assign({ r: 'ok' }, fillIdentity(HK_DATA)) : { r: 'http' }; break;
       case 'instant': out = { r: 'ok', submitted: instantSubmit() }; break;
       case 'chips': out = { r: 'ok', on: chips(HK_DATA.kinds || [], HK_DATA.dark === true, HK_DATA.accent) }; break;
+      case 'watch': out = { r: 'ok', on: watch(HK_DATA.kinds || []) }; break;   // 1.26
+      case 'login': out = Object.assign({ r: 'ok' }, fillLogin(HK_DATA.username, HK_DATA.password)); break;   // 1.26: after your pick in the list
+      case 'gen': out = Object.assign({ r: 'ok' }, fillGen(HK_DATA.password)); break;   // 1.26: "Use a strong password"
       case 'qr': out = secure ? { r: 'ok', vw: window.innerWidth, vh: window.innerHeight, rects: qrBoxes().map(e => { const r = e.getBoundingClientRect(), x = Math.max(0, r.left), y = Math.max(0, r.top); return [x, y, Math.min(window.innerWidth, r.right) - x, Math.min(window.innerHeight, r.bottom) - y]; }), images: qrBoxes().slice(0, 6).map(qrPixels).filter(Boolean) } : { r: 'http' }; break;   // 1.24
       default: out = { r: 'unknown' };
     }

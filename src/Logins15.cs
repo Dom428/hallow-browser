@@ -42,14 +42,26 @@ namespace HallowBrowser
         // the in-page part: notices a sent login form (real events only), posts the username and password to the browser once per send
         public const string CaptureScript = "(function(){try{if(window.top!==window||window.__hallowLogins)return;window.__hallowLogins=1;" +
             "var wv=window.chrome&&window.chrome.webview;if(!wv)return;var post=wv.postMessage.bind(wv);var J=JSON.stringify;var last=0;" +
-            "var grab=function(scope){scope=scope||document;var pws=[].slice.call(scope.querySelectorAll('input[type=password]')).filter(function(e){return e.value&&e.value.length<=1000;});if(!pws.length)return null;" +
-            "var p=pws[pws.length>=2?pws.length-1:0];var all=[].slice.call(scope.querySelectorAll('input'));var u='';" +
-            "for(var i=all.indexOf(pws[0])-1;i>=0;i--){var t=(all[i].type||'text').toLowerCase();if((t==='text'||t==='email'||t==='tel')&&all[i].value){u=all[i].value;break;}}" +
+            // 1.26: like the Keys extension - only visible boxes; sign-up / change-password forms offer the NEW password (a "new" or
+            // "confirm" box, or the same password typed twice; two different new passwords = nothing); a username found by its kind
+            // when it isn't right before the password; a "username first" page's username is remembered for its password page
+            "var vis=function(e){var r=e.getBoundingClientRect();if(r.width<4||r.height<4)return false;for(var x=e;x&&x.nodeType===1;x=x.parentElement){var s=getComputedStyle(x);if(s.display==='none'||s.visibility==='hidden'||parseFloat(s.opacity)<0.1)return false;}return true;};" +
+            "var dsc=function(e){return [e.name,e.id,e.placeholder,e.getAttribute('aria-label'),e.getAttribute('autocomplete')].join(' ').toLowerCase();};" +
+            "var isNew=function(e){return /new-password/.test((e.getAttribute('autocomplete')||'').toLowerCase())||/\\bnew|confirm|repeat|retype|again|create|choose/.test(dsc(e));};" +
+            "var grab=function(scope){scope=scope||document;var pws=[].slice.call(scope.querySelectorAll('input[type=password]')).filter(function(e){return e.value&&e.value.length<=1000&&vis(e);});if(!pws.length)return null;" +
+            "var news=pws.filter(isNew);var p=pws[pws.length>=2?pws.length-1:0];" +
+            "if(news.length){p=news[0];if(news.length>=2&&news[0].value!==news[1].value)return null;}else if(pws.length>=2&&pws[pws.length-1].value===pws[pws.length-2].value)p=pws[pws.length-2];" +
+            "var all=[].slice.call(scope.querySelectorAll('input'));var u='';" +
+            "for(var i=all.indexOf(pws[0])-1;i>=0;i--){var t=(all[i].type||'text').toLowerCase();if((t==='text'||t==='email'||t==='tel')&&all[i].value&&vis(all[i])){u=all[i].value;break;}}" +
+            "if(!u)for(var k=0;k<all.length;k++){var c=all[k],tt=(c.type||'text').toLowerCase();if((tt==='text'||tt==='email'||tt==='tel')&&c.value&&vis(c)&&(tt==='email'||/username|email/.test((c.getAttribute('autocomplete')||'').toLowerCase())||/user|mail|login/.test(dsc(c)))){u=c.value;break;}}" +
             "return {u:u.slice(0,500),p:p.value};};" +
-            "var send=function(c){var n=Date.now();if(!c||n-last<1500)return;last=n;post('hallow:login\\t'+J(c));};" +
-            "document.addEventListener('submit',function(e){if(e.isTrusted)send(grab(e.target));},true);" +
-            "document.addEventListener('click',function(e){if(!e.isTrusted)return;var b=e.target&&e.target.closest&&e.target.closest('button,input[type=submit],input[type=image],[role=button]');if(!b)return;var f=b.form||b.closest('form');send(grab(f||document));},true);" +
-            "document.addEventListener('keydown',function(e){if(!e.isTrusted||e.key!=='Enter')return;var t=e.target;if(!t||t.tagName!=='INPUT')return;send(grab(t.form||document));},true);" +
+            "var step=function(scope){scope=scope||document;if([].slice.call(document.querySelectorAll('input[type=password]')).some(vis))return null;" +
+            "var us=[].slice.call(scope.querySelectorAll('input')).filter(function(c){var t=(c.type||'text').toLowerCase();return (t==='text'||t==='email'||t==='tel')&&c.value&&vis(c);});if(us.length!==1)return null;var c=us[0];" +
+            "if((c.type||'').toLowerCase()!=='email'&&!/username|email/.test((c.getAttribute('autocomplete')||'').toLowerCase())&&!/user|mail|login|account|identifier/.test(dsc(c)))return null;return c.value.slice(0,500);};" +
+            "var send=function(c,scope){var n=Date.now();if(n-last<1500)return;if(c){last=n;post('hallow:login\\t'+J(c));return;}var s=step(scope);if(s){last=n;post('hallow:login-user\\t'+J({u:s}));}};" +
+            "document.addEventListener('submit',function(e){if(e.isTrusted)send(grab(e.target),e.target);},true);" +
+            "document.addEventListener('click',function(e){if(!e.isTrusted)return;var b=e.target&&e.target.closest&&e.target.closest('button,input[type=submit],input[type=image],[role=button]');if(!b)return;var f=b.form||b.closest('form');send(grab(f||document),f||document);},true);" +
+            "document.addEventListener('keydown',function(e){if(!e.isTrusted||e.key!=='Enter')return;var t=e.target;if(!t||t.tagName!=='INPUT')return;send(grab(t.form||document),t.form||document);},true);" +
             "}catch(e){}})();";
         // what a "hallow:login" message may contain (unit-tested): null = refused
         public static Tuple<string, string> ParseLogin(string json)
@@ -87,7 +99,9 @@ namespace HallowBrowser
             if (S.NeverSave.Contains(host)) { LoginRefused++; LastLoginNote = "never for this site"; return; }
             var login = KeysLink.ParseLogin(json); json = null;
             if (login == null) { LoginRefused++; LastLoginNote = "no password"; return; }
-            if (!KeysLink.Running()) { LastLoginNote = "Keys isn't running"; return; }
+            if (login.Item1.Length == 0 && KeysInline.UserStepOk(t.UserStepOrigin, t.UserStepUntil, origin, DateTime.Now)) login = Tuple.Create(t.UserStep ?? "", login.Item2);   // 1.26: the username from the page before
+            t.UserStep = null; t.UserStepOrigin = null;
+            if (!await Task.Run(() => KeysLink.RunningSoon())) { LastLoginNote = "Keys isn't running"; return; }
             var state = await Task.Run(() => KeysLink.SaveCheck(url, login.Item1, login.Item2));
             if (state != "new" && state != "update" && state != "locked") { LastLoginNote = "Keys says: " + state; login = null; return; }
             ClearLogin();
@@ -98,9 +112,25 @@ namespace HallowBrowser
             if (loginTimer == null) { loginTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) }; loginTimer.Tick += (a, b) => { if (PendingLogin == null || DateTime.Now - PendingLogin.At > TimeSpan.FromMinutes(3) || !Tabs.Contains(PendingLogin.Tab)) ClearLogin(); }; }
             loginTimer.Start();
         }
+        // 1.26: a "username first" sign-in page was sent: its username waits (in memory, 3 minutes) for the same site's password page
+        void OnLoginUserStep(Tab t, string source, string json)
+        {
+            if (t == null || Private || !S.SaveLogins || !S.KeysOn || !Omni.IsWeb(source)) return;
+            string u = null; try { var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json ?? ""); object o; if (d != null && d.TryGetValue("u", out o)) u = o as string; } catch { }
+            if (string.IsNullOrEmpty(u) || u.Length > 500) return;
+            t.UserStep = u; t.UserStepOrigin = Omni.Origin(source); t.UserStepUntil = DateTime.Now.AddMinutes(3);
+        }
         void ShowLoginOffer()
         {
             var o = PendingLogin; if (o == null) return;
+            var fl = LoginOfferPanel(o);
+            if (loginPop != null) loginPop.IsOpen = false;
+            loginPop = new Popup { Child = fl, PlacementTarget = addressBox, Placement = PlacementMode.Bottom, AllowsTransparency = true, StaysOpen = true, VerticalOffset = 6, HorizontalOffset = Math.Max(0, addressBox.ActualWidth - 430) };
+            if (!BrowserSettings.Offscreen && !snap && IsVisible) loginPop.IsOpen = true;   // tests answer through the pipe (never on screen)
+        }
+        // 1.26: the prompt's panel on its own (also for --snap)
+        Border LoginOfferPanel(LoginOffer o)
+        {
             var sp = new StackPanel { Margin = new Thickness(6) };
             var ic = Ui.Icon("key", 18, "AccentBrush"); ic.Margin = new Thickness(0, 2, 12, 0); ic.VerticalAlignment = VerticalAlignment.Top;
             var tx = new StackPanel();
@@ -113,9 +143,7 @@ namespace HallowBrowser
             sp.Children.Add(row);
             sp.Children.Add(new TextBlock { Text = "Hallow Keys keeps it, encrypted. The browser doesn't store it.", FontSize = 10.5, Margin = new Thickness(30, 4, 0, 0), Foreground = (System.Windows.Media.Brush)FindResource("Muted") });
             var fl = Ui.Flyout(sp, 420); fl.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
-            if (loginPop != null) loginPop.IsOpen = false;
-            loginPop = new Popup { Child = fl, PlacementTarget = addressBox, Placement = PlacementMode.Bottom, AllowsTransparency = true, StaysOpen = true, VerticalOffset = 6, HorizontalOffset = Math.Max(0, addressBox.ActualWidth - 430) };
-            if (!BrowserSettings.Offscreen && !snap && IsVisible) loginPop.IsOpen = true;   // tests answer through the pipe (never on screen)
+            return fl;
         }
         // Save / Never for this site / Not now
         public async Task<string> AnswerLogin(string choice)

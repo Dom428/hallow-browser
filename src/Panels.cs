@@ -380,8 +380,9 @@ namespace HallowBrowser
                 Ui.Switch("Share Shield's counts with Hallow Hub and Remote", "Blocked today / this week and cookie banners answered go to %APPDATA%\\HallowShield\\status.json on this PC (the file Shield's family bridge writes) about every 5 minutes. Counts only - never a site.", S.ShareShieldCounts, on => { S.ShareShieldCounts = on; save(); if (on) { var _ = w.RelayShield(); } }),
                 Ui.Muted(w.ShieldCounts ? "\"Blocked on this page\" works: Shield is loaded with the feedback permission it asks for (the page engine has no permission prompt, so the browser grants it in its own copy of Shield)." : "", 11, 0) }));
 
+            col.Children.Add(card("Passwords", w.PasswordSettings126()));   // 1.26: inline suggestions, fill on load, strong passwords, what Keys allows
             col.Children.Add(card("Hallow Keys", new UIElement[] {
-                Ui.Switch("Fill logins from Hallow Keys", "A key shows in the address bar when Keys has a login for the page. Nothing is filled until you click it and pick a login, and only on that exact site.", S.KeysOn, on => { S.KeysOn = on; save(); }) }.Concat(w.KeysSaveSettings()).Concat(w.PasskeySettings()).ToArray()));   // 1.5: saving logins; 1.15: passkeys
+                Ui.Switch("Fill logins from Hallow Keys", "A key shows in the address bar (and a list under the box you click) when Keys has a login for the page. Nothing is filled until you pick a login - unless you turn on filling on page load in Passwords - and only on that exact site.", S.KeysOn, on => { S.KeysOn = on; save(); }) }.Concat(w.KeysSaveSettings()).Concat(w.PasskeySettings()).ToArray()));   // 1.5: saving logins; 1.15: passkeys
 
             col.Children.Add(card("About", new UIElement[] {
                 Ui.Muted("Hallow Browser " + Program.Version + " - a Chromium browser on Microsoft Edge WebView2 (runtime " + (Engine.RuntimeVersion ?? "?") + ", SDK " + Program.SdkVersion + ").", 12, 4),

@@ -164,6 +164,7 @@ namespace HallowBrowser.Tests
                 var ping = Wait(() => Cmd("ping", 2000), r => r != null && r.StartsWith("ok"), 25000);
                 Ok(ping != null && ping.Contains("\"version\":\"" + Program.Version + "\""), "browser answers ping: " + ping);
                 Wait(Tabs, t => t.Count >= 1 && (bool)t[0]["ready"], 30000); Thread.Sleep(800);
+                Cmd("test-k6-set inline off");   // 1.26: this suite checks 1.23's chip, which shows when the suggestion list is off
 
                 // ================= 2FA codes: right after a login fill, into the next page of the same site
                 int lt = Open(U("shop.test") + "/login.html");

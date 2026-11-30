@@ -27,7 +27,7 @@ namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.25";
+        public const string Version = "1.26";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -303,10 +303,36 @@ namespace HallowBrowser
             var s = new BrowserSettings(); s.Fix();
             s.LiveChannels = new List<string> { "twitch:hallowgg", "youtube:@HallowGaming" };
             // 1.1: every picture in both looks (dark = the names as before, light = "-light")
+            var only126 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "126";   // developer: just 1.26's pictures
             foreach (var light in new[] { false, true })
             {
                 SnapLight = light; LoadTheme(Application.Current);
                 var sfx = light ? "-light" : "";
+                // 1.26: the inline suggestion list (logins, locked, 2FA, cards, the security code, a strong password), the save / update
+                // prompt and Settings > Passwords - each at 1280 and 900 px (made-up names, nothing contacted)
+                foreach (var width in new[] { 1280.0, 900.0 })
+                {
+                    var wsfx = width < 1000 ? "-900" : "";
+                    foreach (var k6 in new[] { "login", "locked", "otp", "card", "cvc", "gen" })
+                    {
+                        var kk = k6; s.VerticalTabs = false; s.VTabsCollapsed = false;
+                        var kw = new BrowserWindow(s, true) { Width = width, Height = 800 }; kw.SnapFill("news", false, false); kw.SnapKf126(kk);
+                        Snap.Save(kw, Path.Combine(dir, "suggest-" + kk + wsfx + sfx + ".png"), width, 800); kw.Close();
+                    }
+                    foreach (var k7 in new[] { "new", "update" })
+                    {
+                        var kk = k7; var svw = new BrowserWindow(s, true) { Width = width, Height = 800 }; svw.SnapFill("news", false, false); svw.SnapSave126(kk);
+                        Snap.Save(svw, Path.Combine(dir, "save-" + kk + wsfx + sfx + ".png"), width, 800); svw.Close();
+                    }
+                    KeysLink.SnapAllowed = new KeysAllow { State = "ready", Logins = true, Cards = true, Contacts = false };
+                    var pwin = new BrowserWindow(s, true) { Width = width, Height = 1000 }; pwin.SnapFill("news", false, false);
+                    pwin.ContentGrid.Children.Add(Panels.SettingsPage(pwin));
+                    foreach (var ci in pwin.SettingsPg.Cards) if (ci.Title != "Passwords") ci.Card.Visibility = Visibility.Collapsed;   // only the Passwords card (and its section)
+                    foreach (var hd in pwin.SettingsPg.Heads) if (hd.Key != "Privacy & security") hd.Value.Visibility = Visibility.Collapsed;
+                    Snap.Save(pwin, Path.Combine(dir, "settings-passwords" + wsfx + sfx + ".png"), width, 1000); pwin.Close();
+                    KeysLink.SnapAllowed = null;
+                }
+                if (only126) continue;
                 Action<string, Action<BrowserWindow>> shot = (name, setup) =>
                 {
                     s.VerticalTabs = false; s.VTabsCollapsed = false;

@@ -178,7 +178,8 @@ namespace HallowBrowser
             t.KeysContacts = ids != null && ids.Count > 0 ? ids : null;
             t.KeysOff = off;
             var kinds = new List<string>(); if (t.KeysCards != null) kinds.Add("card"); if (t.KeysContacts != null) kinds.Add("identity");
-            if (kinds.Count > 0) { try { await c.ExecuteScriptAsync(KeysFill.Script(origin, "chips", new Dictionary<string, object> { { "kinds", kinds }, { "dark", !Look.IsLight }, { "accent", AccentHex() } })); } catch { } }
+            // 1.26: with the suggestion list on (Settings > Passwords), the list replaces the chip
+            if (kinds.Count > 0 && !S.KeysInline) { try { await c.ExecuteScriptAsync(KeysFill.Script(origin, "chips", new Dictionary<string, object> { { "kinds", kinds }, { "dark", !Look.IsLight }, { "accent", AccentHex() } })); } catch { } }
             if (t == Active) UpdateBar();
         }
         static string AccentHex() { try { var b = Application.Current.TryFindResource("AccentBrush") as System.Windows.Media.SolidColorBrush; return b == null ? null : "#" + b.Color.R.ToString("X2") + b.Color.G.ToString("X2") + b.Color.B.ToString("X2"); } catch { return null; } }

@@ -176,6 +176,7 @@ namespace HallowBrowser
             if (cmd.StartsWith("test-k3-")) return V123(w, cmd.Substring(8), arg);    // 1.23: 2FA codes, cards and contact info from Hallow Keys
             if (cmd.StartsWith("test-k4-")) return V124(w, cmd.Substring(8), arg);    // 1.24: Scan QR code on this page
             if (cmd.StartsWith("test-n5-")) return V125(w, cmd.Substring(8), arg);    // 1.25: the new tab page, made yours
+            if (cmd.StartsWith("test-k6-")) return V126(w, cmd.Substring(8), arg);    // 1.26: the inline suggestion list
             return "error unknown test command";
         }
 
