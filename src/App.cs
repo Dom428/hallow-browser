@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.28.2.0")]
-[assembly: AssemblyFileVersion("1.28.2.0")]
+[assembly: AssemblyVersion("1.28.3.0")]
+[assembly: AssemblyFileVersion("1.28.3.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.28.2";
+        public const string Version = "1.28.3";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -324,10 +324,22 @@ namespace HallowBrowser
             var only128 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "128";   // developer: just 1.28's pictures
             var only1281 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "1281";   // developer: just 1.28.1's pictures
             var only1282 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "1282";   // developer: just 1.28.2's pictures
+            var only1283 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "1283";   // developer: just 1.28.3's pictures
             foreach (var light in new[] { false, true })
             {
                 SnapLight = light; LoadTheme(Application.Current);
                 var sfx = light ? "-light" : "";
+                // 1.28.3: which saved website matched - the inline list and the key menu with a login titled for another site ("microsoft.com -
+                // saved for ...") next to one whose title isn't a site - at 1280 and 900 px (made-up names; nothing contacted)
+                foreach (var width in new[] { 1280.0, 900.0 })
+                {
+                    var wsfx = width < 1000 ? "-900" : ""; s.VerticalTabs = false; s.VTabsCollapsed = false;
+                    var kw = new BrowserWindow(s, true) { Width = width, Height = 800 }; kw.SnapFill("news", false, false); kw.SnapKf126("savedfor");
+                    Snap.Save(kw, Path.Combine(dir, "suggest-savedfor" + wsfx + sfx + ".png"), width, 800); kw.Close();
+                    var mw = new BrowserWindow(s, true) { Width = width, Height = 800 }; mw.SnapFill("news", false, false); mw.SnapKeyMenu1283();
+                    Snap.Save(mw, Path.Combine(dir, "keys-menu-savedfor" + wsfx + sfx + ".png"), width, 800); mw.Close();
+                }
+                if (only1283) continue;
                 // 1.28.2: profiles - the profile menu with three profiles, the Add dialog (typing, a name that's taken, "is ready" with Open it
                 // now), Edit, Remove's question and Settings > Profiles - at 1280 and 900 px (made-up profiles; nothing is saved or started)
                 foreach (var width in new[] { 1280.0, 900.0 })

@@ -46,6 +46,15 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.28.3: which saved website matched
+
+- **"Why is my microsoft.com login offered on chatgpt.com?"** Hallow Keys only ever offers a login on a page when one of the websites
+  saved *in that login* matches the page - so that login has chatgpt.com saved as one of its websites. With **Hallow Keys 2.25**, Keys
+  says which saved website matched, and when the login's title names another site the suggestion list under a box and the key menu say
+  so: **"microsoft.com - saved for chatgpt.com"**. Titles that aren't site names, or name the same site, look as before; with an older
+  Hallow Keys nothing changes. Edit the login in Hallow Keys to remove a website that doesn't belong.
+- Checked against the real Hallow Keys 2.25 in its test mode (made-up vault and sites, `v1283`).
+
 ## What's new in 1.28.2: profiles that work end to end
 
 - **"Changing profiles doesn't work" - fixed.** The profile button's **Add a profile...** and **Manage profiles** opened Settings at the

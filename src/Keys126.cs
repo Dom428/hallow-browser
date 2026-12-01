@@ -187,7 +187,7 @@ namespace HallowBrowser
                 {
                     var d = o as Dictionary<string, object>; if (d == null) continue;
                     if (kind == "card" || kind == "identity") a.Items.Add(new KeysCard { Id = S(d, "id"), Title = S(d, "title"), Sub = S(d, "sub"), HasCvc = B(d, "cvc") });
-                    else a.Logins.Add(new KeysItem { Id = S(d, "id"), Title = S(d, "title"), Username = S(d, "username"), Totp = B(d, "totp") });
+                    else a.Logins.Add(new KeysItem { Id = S(d, "id"), Title = S(d, "title"), Username = S(d, "username"), Totp = B(d, "totp"), Matched = S(d, "matched") });
                 }
             return a;
         }
@@ -278,12 +278,12 @@ namespace HallowBrowser
             if (m.Kind == "login")
             {
                 st.Head = "Hallow Keys";
-                foreach (var it in a.Logins) { var item = it; st.Rows.Add(new KfRow { Icon = "key", Title = it.Username.Length > 0 ? it.Username : "(no username)", Sub = it.Title, Kind = "login", Go = () => KfFillLogin(fst, item, false) }); }
+                foreach (var it in a.Logins) { var item = it; st.Rows.Add(new KfRow { Icon = "key", Title = it.Username.Length > 0 ? it.Username : "(no username)", Sub = KeysLink.SavedFor(it), Kind = "login", Go = () => KfFillLogin(fst, item, false) }); }
             }
             else if (m.Kind == "otp")
             {
                 st.Head = "Hallow Keys - 2FA code";
-                foreach (var it in a.Logins.Where(i => i.Totp)) { var item = it; st.Rows.Add(new KfRow { Icon = "shield-halved", Title = it.Username.Length > 0 ? it.Username : it.Title, Sub = "2FA code  ·  " + it.Title, Kind = "otp", Go = () => FillTotpPicked(fst, item) }); }
+                foreach (var it in a.Logins.Where(i => i.Totp)) { var item = it; st.Rows.Add(new KfRow { Icon = "shield-halved", Title = it.Username.Length > 0 ? it.Username : it.Title, Sub = "2FA code  ·  " + KeysLink.SavedFor(it), Kind = "otp", Go = () => FillTotpPicked(fst, item) }); }
             }
             else if (m.Kind == "card")
             {
@@ -557,6 +557,7 @@ namespace HallowBrowser
                 case "notopen": st.Head = KeysOpen.Head; st.Rows.Add(new KfRow { Icon = "key", Title = KeysOpen.Row, Sub = KeysOpen.Sub, Accent = true, Kind = "start", Go = none }); st.Tip = KeysOpen.Tip; break;   // 1.28.1
                 case "notopen-notip": st.Head = KeysOpen.Head; st.Rows.Add(new KfRow { Icon = "key", Title = KeysOpen.Row, Sub = KeysOpen.Sub, Accent = true, Kind = "start", Go = none }); break;   // after "Got it"
                 case "waiting": st.Head = "Opening Hallow Keys..."; st.Note = KeysOpen.Sub + "."; break;
+                case "savedfor": st.Head = "Hallow Keys"; st.Rows.Add(new KfRow { Icon = "key", Title = "player@example.com", Sub = KeysLink.SavedFor("microsoft.com", "chatgpt.com"), Kind = "login", Go = none }); st.Rows.Add(new KfRow { Icon = "key", Title = "alt.player@example.com", Sub = KeysLink.SavedFor("Hallow Shop", "shop.example"), Kind = "login", Go = none }); st.Note = "Fills only on shop.example, only when you pick one."; break;   // 1.28.3
                 case "locked": st.Head = "Hallow Keys is locked"; st.Rows.Add(new KfRow { Icon = "lock-open", Title = "Unlock Hallow Keys", Sub = "Your logins show here after you unlock it", Accent = true, Kind = "unlock", Go = none }); break;
                 case "otp": st.Head = "Hallow Keys - 2FA code"; st.Rows.Add(new KfRow { Icon = "shield-halved", Title = "player@example.com", Sub = "2FA code  ·  Hallow Shop", Kind = "otp", Go = none }); st.Note = "Fills only on shop.example, only when you pick one."; break;
                 case "card": st.Head = "Hallow Keys - cards"; st.Rows.Add(new KfRow { Icon = "credit-card", Title = "Everyday Visa", Sub = "Visa •••• 1111", Kind = "card", Go = none }); st.Rows.Add(new KfRow { Icon = "credit-card", Title = "Spare Mastercard", Sub = "Mastercard •••• 4444", Kind = "card", Go = none }); st.Note = "Fills only on shop.example, only when you pick one."; break;

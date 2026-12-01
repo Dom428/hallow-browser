@@ -9,6 +9,11 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.28.3 - WHICH SAVED WEBSITE MATCHED
+- With Hallow Keys 2.25, a login whose title names another site says which of its saved websites matched the page:
+  "microsoft.com - saved for chatgpt.com" in the suggestion list and the key menu. Hallow Keys only offers a login
+  on a site saved in it - edit the login in Hallow Keys to remove a website that doesn't belong.
+
 WHAT'S NEW IN 1.28.2 - PROFILES THAT WORK END TO END
 - The profile button's "Add a profile..." opens a small dialog (a name and a colour) and then offers
   "Open it now". "Manage profiles" opens Settings at Profiles (before, both opened Settings at the top).

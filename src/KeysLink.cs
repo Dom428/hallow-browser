@@ -20,7 +20,7 @@ using System.Web.Script.Serialization;
 
 namespace HallowBrowser
 {
-    public class KeysItem { public string Id, Title, Username; public bool Totp; }   // 1.23: Totp = this login has a 2FA code
+    public class KeysItem { public string Id, Title, Username, Matched = ""; public bool Totp; }   // 1.23: Totp = this login has a 2FA code; 1.28.3: Matched = the saved website Keys matched (Keys 2.25+, "" before)
 
     public static partial class KeysLink
     {
@@ -89,7 +89,7 @@ namespace HallowBrowser
             foreach (var o in (items as System.Collections.IEnumerable) ?? new object[0])
             {
                 var d = o as Dictionary<string, object>; if (d == null) continue;
-                list.Add(new KeysItem { Id = S(d, "id"), Title = S(d, "title"), Username = S(d, "username"), Totp = B(d, "totp") });
+                list.Add(new KeysItem { Id = S(d, "id"), Title = S(d, "title"), Username = S(d, "username"), Totp = B(d, "totp"), Matched = S(d, "matched") });
             }
             return list;
         }

@@ -127,7 +127,8 @@ namespace HallowBrowser
             foreach (var it in st.Items)
             {
                 var item = it;
-                var row = Ui.MenuRow("key", (it.Username.Length > 0 ? it.Username : "(no username)") + "  ·  " + it.Title, null, null);
+                var row = Ui.MenuRow("key", (it.Username.Length > 0 ? it.Username : "(no username)") + "  ·  " + KeysLink.SavedFor(it), null, null);   // 1.28.3: "- saved for <host>" when the title names another site
+                if (KeysLink.SavedFor(it) != it.Title) { var g0 = row.Content as Grid; var tb0 = g0 == null ? null : g0.Children.OfType<TextBlock>().FirstOrDefault(); if (tb0 != null) { tb0.TextWrapping = TextWrapping.Wrap; tb0.TextTrimming = TextTrimming.None; } row.ToolTip = KeysLink.SavedFor(it) + " - Hallow Keys offers it here because this site is saved in it"; }
                 row.Click += async (a, b) => { st.Popup.IsOpen = false; var msg = await Pick(w, st, item); w.Toast(msg, 4); };
                 sp.Children.Add(row);
             }
