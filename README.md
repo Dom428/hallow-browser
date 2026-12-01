@@ -46,6 +46,26 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.28.2: profiles that work end to end
+
+- **"Changing profiles doesn't work" - fixed.** The profile button's **Add a profile...** and **Manage profiles** opened Settings at the
+  top, never at Profiles, so adding a profile was easy to miss. Now **Add a profile...** opens a small dialog right there (a name and one
+  of eight colours) and then offers **Open it now**, which opens the new profile in its own window. **Manage profiles** opens Settings
+  scrolled to **Profiles** (an open Settings tab is reused).
+- **Each profile's window keeps the list up to date.** Before, a profile's window kept the list it read when it started. A profile added in
+  another window couldn't be opened from it, and a change made there (open at start, colour, spell check language) could write the
+  old list back and drop the new profile. Now every change reads `profiles.json` again, saves it, checks it, and tells the other
+  profiles' windows, which redraw their chip, button and Settings.
+- **Nothing fails silently.** If the profile list can't be read or saved, the browser says so and changes nothing. If a profile's window
+  closes while it's starting or never opens, the browser says that too. Opening a profile that's already open brings its window forward.
+- **Settings > Profiles**: each profile has **Open**, **Edit** (rename, change the colour; its files stay its own) and **Remove**. Remove asks
+  first. By default it moves the profile's data to the **Recycle Bin** (its `Profiles\<id>` folders at once; its sign-ins and cookies, which
+  the page engine keeps open, the next time Hallow Browser starts with all its windows closed). Turn that off to leave the files where
+  they are. A new profile never takes over a removed one's leftover files. **"When Hallow Browser starts, open"** chooses the profile a
+  plain start opens.
+- Tested with the real browser in its test mode: add, open, switch, rename, remove, restart and "open at start", checking that every
+  profile window it starts uses the same test folder.
+
 ## What's new in 1.28.1: autofill says when Hallow Keys isn't open
 
 - **"Autofill isn't working" was Hallow Keys not running.** Until now the browser then showed no list and no hint. Now, when Hallow

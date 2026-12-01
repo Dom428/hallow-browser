@@ -9,6 +9,15 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.28.2 - PROFILES THAT WORK END TO END
+- The profile button's "Add a profile..." opens a small dialog (a name and a colour) and then offers
+  "Open it now". "Manage profiles" opens Settings at Profiles (before, both opened Settings at the top).
+- Each profile's window keeps the profile list up to date. Before, a change made in one window could write an
+  old list back and drop a profile you had just added.
+- If the list can't be read or saved, or a profile's window doesn't open, the browser says so.
+- Settings > Profiles: Open, Edit (rename, change the colour) and Remove for each profile. Remove asks first and
+  can move the profile's data to the Recycle Bin. You can also choose which profile a plain start opens.
+
 WHAT'S NEW IN 1.28.1 - AUTOFILL SAYS WHEN HALLOW KEYS ISN'T OPEN
 - When Hallow Keys is installed but not running, clicking into a sign-in box shows "Hallow Keys isn't open" with
   "Open Hallow Keys" (before, there was no list and no hint). The key in the address bar shows it too.

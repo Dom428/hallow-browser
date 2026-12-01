@@ -151,6 +151,7 @@ namespace HallowBrowser
                 case "test-look":
                     return Program.OnUi(w, () => { string scheme = null; try { var p = w.Profile; if (p != null) scheme = p.PreferredColorScheme.ToString(); } catch { } return "ok " + js.Serialize(new Dictionary<string, object> { { "light", Look.IsLight }, { "scheme", scheme }, { "bg", ((System.Windows.Media.SolidColorBrush)Application.Current.FindResource("Bg")).Color.ToString() } }); });
             }
+            if (cmd.StartsWith("test-pf-")) return V1282(w, cmd.Substring(8), arg);   // 1.28.2: profiles end to end
             if (cmd.StartsWith("test-p-")) return Power(w, cmd.Substring(7), arg);
             if (cmd.StartsWith("test-mm-")) return V1121(w, cmd.Substring(8), arg);   // 1.12.1 (before test-m-)
             if (cmd.StartsWith("test-h-")) return V113(w, cmd.Substring(7), arg);     // 1.13

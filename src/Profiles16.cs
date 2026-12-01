@@ -80,7 +80,7 @@ namespace HallowBrowser
 
     // %APPDATA%\HallowBrowser\profiles.json: the list of profiles, which one a plain start opens, and the engine-wide spell check language
     [DataContract]
-    public class ProfileStore
+    public partial class ProfileStore
     {
         public const string DefaultId = "default";
         public static readonly string[] Colors = { "#8B5CF6", "#22C55E", "#3B82F6", "#F59E0B", "#EF4444", "#EC4899", "#14B8A6", "#94A3B8" };
@@ -91,11 +91,15 @@ namespace HallowBrowser
         [DataMember] public string Migrated;           // when 1.6 first saw the 1.5 data (made it the Default profile)
         [DataMember] public string Backup;             // where the copy of 1.5's settings files went
 
+        [DataMember] public List<string> PendingRemove;  // 1.28.2: removed profiles whose page-engine folders go to the Recycle Bin at the next start with nothing running
         public static string FilePath { get { return Path.Combine(BrowserSettings.RootDir, "profiles.json"); } }
+        // 1.28.2: a file that can't be read (another profile's process replacing it this very moment) is tried again, and never
+        // silently taken for "only Default" when something is changed (Update refuses instead - see Profiles1282.cs)
         public static ProfileStore Load()
         {
-            var s = BrowserSettings.Read<ProfileStore>(FilePath) ?? new ProfileStore();
-            s.Fix(); return s;
+            string why; var s = LoadChecked(out why);
+            if (s == null) { s = new ProfileStore(); s.Fix(); }
+            return s;
         }
         public void Save() { BrowserSettings.WriteFile(FilePath, this, typeof(ProfileStore)); }
         public void Fix()
@@ -109,6 +113,7 @@ namespace HallowBrowser
             foreach (var x in Items) { x.Name = CleanName(x.Name) ?? (x.Id == DefaultId ? "Default" : x.Id); if (!ValidColor(x.Color)) x.Color = Colors[0]; }
             if (StartWith == null || !Items.Any(x => x.Id == StartWith)) StartWith = DefaultId;
             if (SpellLanguage != null && !SpellRules.ValidTag(SpellLanguage)) SpellLanguage = null;
+            if (PendingRemove != null) { PendingRemove = PendingRemove.Where(ValidId).Where(id => id != DefaultId && !Items.Any(x => x.Id == id)).Distinct().ToList(); if (PendingRemove.Count == 0) PendingRemove = null; }
         }
         public ProfileInfo Find(string idOrName)
         {
@@ -136,7 +141,8 @@ namespace HallowBrowser
         {
             name = CleanName(name); if (name == null) return null;
             if (Items.Any(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))) return null;
-            var p = new ProfileInfo { Id = NewId(name, Items.Select(x => x.Id)), Name = name, Color = ValidColor(color) ? color : Colors[Items.Count % Colors.Length], Created = DateTime.Now.ToString("s") };
+            // 1.28.2: never the id of a removed profile whose files are still there (a new profile starts empty)
+            var p = new ProfileInfo { Id = NewId(name, Items.Select(x => x.Id).Concat(LeftoverIds()).Concat(PendingRemove ?? new List<string>())), Name = name, Color = ValidColor(color) ? color : Colors[Items.Count % Colors.Length], Created = DateTime.Now.ToString("s") };
             Items.Add(p); return p;
         }
 
@@ -275,26 +281,36 @@ namespace HallowBrowser
         }
         public static string ExePath { get { try { return Process.GetCurrentProcess().MainModule.FileName; } catch { return System.Reflection.Assembly.GetExecutingAssembly().Location; } } }
         // opens a profile's window (its own process: started, or the running one is asked through its pipe), optionally with an address
-        public static bool LaunchProfile(string id, string url, string app = null)
+        // 1.28.2: the list is read again first (a profile added in another profile's window is found), a running profile is allowed to
+        // come to the front, a test run's child is started in the same test folder (set explicitly, never only inherited), and a
+        // failure is never silent: LaunchError says why, and lateFail is told when a started process closes or never answers
+        public static bool LaunchProfile(string id, string url, string app = null, Action<string> lateFail = null)
         {
-            var p = Profiles == null ? null : Profiles.Find(id); if (p == null) return false;
+            LaunchError = null;
+            var store = ReloadProfiles();
+            var p = store == null ? null : store.Find(id);
+            if (p == null) { LaunchError = "There's no profile called \"" + id + "\" any more."; return false; }
             if (url != null && !Omni.IsWeb(url)) url = null;
             try
             {
                 if (Family.Running(PipeApp(p.Id)))
                 {
+                    AllowSetForegroundWindow(-1);   // ASFW_ANY: the profile's own process may bring its window forward
                     var r = Family.Send(PipeApp(p.Id), app != null ? "app " + app : url == null ? "open" : "open " + url, 4000);
                     if (r != null && r.StartsWith("ok")) return true;
                 }
                 var a = "--profile " + p.Id + (app != null ? " --app \"" + app + "\"" : "") + (url != null ? " \"" + url + "\"" : "");
-                var psi = new ProcessStartInfo(ExePath, a) { UseShellExecute = false };
-                Process.Start(psi);
-                LaunchedProfiles++;
+                var psi = ProfileStartInfo(a);
+                var proc = Process.Start(psi);
+                LaunchedProfiles++; LastLaunchArgs = a;
+                if (proc != null) WatchLaunch(proc, p, lateFail);
                 return true;
             }
-            catch { return false; }
+            catch (Exception e) { LaunchError = "Couldn't start the " + p.Name + " profile: " + e.Message; return false; }
         }
         public static int LaunchedProfiles;
+        public static string LaunchError, LastLaunchArgs;
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
     }
 
     public partial class BrowserWindow
@@ -339,21 +355,24 @@ namespace HallowBrowser
         }
         public List<UIElement> ProfileMenuRows(Action<Action> run)
         {
-            var res = new List<UIElement>(); var store = Program.Profiles; if (store == null) return res;
+            // 1.28.2: the list as it is now (profiles.json is read again - another profile's window may have added one)
+            var res = new List<UIElement>(); var store = Program.ReloadProfiles(); if (store == null) return res;
             var head = Ui.Label("Profiles"); head.Margin = new Thickness(12, 8, 12, 4); res.Add(head);
             foreach (var pr in store.Items)
             {
                 var pp = pr; bool here = pr.Id == BrowserSettings.ProfileId;
-                var row = Ui.MenuRow(null, pr.Name + (here ? "  (this window)" : ""), Family.Running(Program.PipeApp(pr.Id)) && !here ? "open" : null, () => run(() => { if (here) Bring(); else if (!Program.LaunchProfile(pp.Id, null)) Toast("Couldn't open the " + pp.Name + " profile.", 5); }));
+                var row = Ui.MenuRow(null, pr.Name + (here ? "  (this window)" : ""), !here && !Snap.On && Family.Running(Program.PipeApp(pr.Id)) ? "open" : null, () => run(() => { if (here) Bring(); else SwitchToProfile(pp.Id); }));
+                row.Tag = "profile:" + pr.Id;
+                System.Windows.Automation.AutomationProperties.SetName(row, here ? pr.Name + " (this window)" : "Open the " + pr.Name + " profile");
                 var g = row.Content as Grid;
                 if (g != null) g.Children.Add(new System.Windows.Shapes.Ellipse { Width = 10, Height = 10, Fill = new SolidColorBrush(ProfileColor(pr)), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) });
                 res.Add(row);
             }
-            res.Add(Ui.MenuRow("user-plus", "Add a profile...", null, () => run(() => { ShowSettingsSection("profiles"); })));
-            res.Add(Ui.MenuRow("users", "Manage profiles", null, () => run(() => ShowSettingsSection("profiles"))));
+            var line = new Border { Height = 1, Margin = new Thickness(6, 5, 6, 5) }; line.SetResourceReference(Border.BackgroundProperty, "LineDim"); res.Add(line);
+            var add = Ui.MenuRow("user-plus", "Add a profile...", null, () => run(() => AddProfileDialog())); add.Tag = "add"; res.Add(add);   // 1.28.2: a small dialog right here (1.6-1.28.1 opened Settings at the top)
+            var man = Ui.MenuRow("users", "Manage profiles", null, () => run(() => ShowSettingsSection("profiles"))); man.Tag = "manage"; res.Add(man);
             return res;
         }
-        public void ShowSettingsSection(string which) { NewTab(Omni.SettingsUrl, true); }
 
         // ---- the page's own menu: "Add to dictionary" on a misspelled word, "Open link in profile" on a link
         public static List<string> LastMenuItems = new List<string>();
@@ -403,8 +422,8 @@ namespace HallowBrowser
             var p = Program.Profiles == null ? null : Program.Profiles.Find(id);
             if (p == null || !Omni.IsWeb(url)) return false;
             if (p.Id == BrowserSettings.ProfileId) { NewTab(url, true); return true; }
-            var ok = Program.LaunchProfile(p.Id, url);
-            Toast(ok ? "Opening it in the " + p.Name + " profile." : "Couldn't open the " + p.Name + " profile.", 3);
+            var ok = Program.LaunchProfile(p.Id, url, null, LateLaunchFail);
+            Toast(ok ? "Opening it in the " + p.Name + " profile." : Program.LaunchError ?? "Couldn't open the " + p.Name + " profile.", ok ? 3 : 7);
             return ok;
         }
         public void AddWord(string word)
@@ -415,70 +434,66 @@ namespace HallowBrowser
             Toast("“" + word + "” is in your dictionary from the next start of Hallow Browser (the page engine can't add a word while it runs).", 6);
         }
 
-        // ---- Settings > Profiles
+        // ---- Settings > Profiles (1.28.2: each profile's row has Open / Edit / Remove; one accent button, "Add a profile...", opens the
+        // same small dialog as the profile button; a plain start's profile is a row of choices. Every change goes through
+        // ProfileStore.Update - read again, changed, saved, checked - and the other profiles' windows are told)
         public UIElement[] ProfileSettings()
         {
-            var items = new List<UIElement>(); var store = Program.Profiles ?? ProfileStore.Load();
-            items.Add(Ui.Muted("Each profile has its own sign-ins and cookies, history, bookmarks, sidebar panels, settings, sync and private windows - like separate browsers (e.g. \"Personal\" and \"Gaming\"). Hallow Shield runs in every profile. This window is the " + (Program.CurrentProfile != null ? Program.CurrentProfile.Name : "Default") + " profile.", 12, 8));
+            var items = new List<UIElement>();
+            var store = Program.Profiles ?? (Snap.On ? ProfileStore.DefaultOnly() : ProfileStore.Load());   // a snapshot never reads yours
+            var cur = store.Find(BrowserSettings.ProfileId);
+            items.Add(Ui.Muted("Each profile is like a separate browser: its own sign-ins and cookies, history, bookmarks, sidebar panels, settings, sync and private windows (e.g. \"Personal\" and \"Gaming\"). Hallow Shield runs in every profile. This window is the " + (cur != null ? cur.Name : "Default") + " profile.", 12, 10));
             var list = new StackPanel(); items.Add(list);
-            Action fill = null;
-            fill = () =>
+            foreach (var pr in store.Items)
             {
-                list.Children.Clear();
-                foreach (var pr in store.Items.ToList())
-                {
-                    var pp = pr; var g = new Grid { Margin = new Thickness(0, 3, 0, 3) };
-                    g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                    g.Children.Add(new System.Windows.Shapes.Ellipse { Width = 12, Height = 12, Fill = new SolidColorBrush(ProfileColor(pr)), VerticalAlignment = VerticalAlignment.Center });
-                    var nm = new StackPanel(); nm.Children.Add(new TextBlock { Text = pr.Name + (pr.Id == BrowserSettings.ProfileId ? "  (this window)" : "") + (store.StartWith == pr.Id ? "  - opens at start" : "") });
-                    nm.Children.Add(Ui.Muted(pr.Id == ProfileStore.DefaultId ? "Your data from before profiles - nothing was moved." : "Files: Profiles\\" + pr.Id, 11)); Grid.SetColumn(nm, 1); g.Children.Add(nm);
-                    var btns = Ui.Row();
-                    if (pr.Id != BrowserSettings.ProfileId) btns.Children.Add(Ui.Btn("Open", () => Program.LaunchProfile(pp.Id, null), false, "up-right-from-square"));
-                    btns.Children.Add(Ui.Btn("Open at start", () => { store.StartWith = pp.Id; store.Save(); fill(); }));
-                    var colorBtn = Ui.Btn("Colour", null, false, "circle"); colorBtn.Click += (a, b) => { var i = Array.IndexOf(ProfileStore.Colors, pp.Color); pp.Color = ProfileStore.Colors[(i + 1) % ProfileStore.Colors.Length]; store.Save(); fill(); if (pp.Id == BrowserSettings.ProfileId) foreach (var w in Program.Windows) w.ProfileChrome(); };
-                    btns.Children.Add(colorBtn);
-                    if (pr.Id != ProfileStore.DefaultId)
-                        btns.Children.Add(Ui.Btn("Remove from the list", () =>
-                        {
-                            if (pp.Id == BrowserSettings.ProfileId || Family.Running(Program.PipeApp(pp.Id))) { Toast("Close the " + pp.Name + " profile's windows first.", 4); return; }
-                            store.Items.Remove(pp); store.Fix(); store.Save(); fill(); foreach (var w in Program.Windows) w.ProfileChrome();
-                            Toast("Removed from the list. Its files stay in Profiles\\" + pp.Id + " (delete that folder yourself if you want them gone).", 8);
-                        }, false, "trash-can"));
-                    Grid.SetColumn(btns, 2); g.Children.Add(btns);
-                    list.Children.Add(g);
-                }
-            };
-            fill();
-            var nb = new TextBox { Style = Ui.S("Field"), Width = 200, Height = 28, Margin = new Thickness(0, 0, 8, 0), ToolTip = "A name, e.g. Gaming" };
-            string pick = ProfileStore.Colors[store.Items.Count % ProfileStore.Colors.Length];
-            var chips = Ui.Chips(ProfileStore.Colors.Select((c, i) => new KeyValuePair<string, string>(c, ProfileStore.ColorNames[i])).ToList(), pick, v => pick = v);
-            var msg = Ui.Muted("", 11.5);
-            Action add = () =>
+                var pp = pr; bool here = pr.Id == BrowserSettings.ProfileId;
+                bool running = !here && !Snap.On && Family.Running(Program.PipeApp(pr.Id));
+                var g = new Grid { Margin = new Thickness(0, 2, 0, 2), MinHeight = 40, Tag = "profile-row:" + pr.Id };
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 120 }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                g.Children.Add(new System.Windows.Shapes.Ellipse { Width = 12, Height = 12, Fill = new SolidColorBrush(ProfileColor(pr)), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left });
+                var nm = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                nm.Children.Add(new TextBlock { Text = pr.Name + (here ? "  (this window)" : running ? "  (open)" : ""), FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+                var sub = Ui.Muted(pr.Id == ProfileStore.DefaultId ? "Your data from before profiles" : "Files: Profiles\\" + pr.Id, 11); sub.TextTrimming = TextTrimming.CharacterEllipsis; sub.TextWrapping = TextWrapping.NoWrap; nm.Children.Add(sub);
+                Grid.SetColumn(nm, 1); g.Children.Add(nm);
+                var btns = Ui.Row(); btns.VerticalAlignment = VerticalAlignment.Center;
+                if (!here) btns.Children.Add(Ghost("Open", "up-right-from-square", "Open the " + pr.Name + " profile", () => SwitchToProfile(pp.Id)));
+                btns.Children.Add(Ghost("Edit", "pen", "Rename " + pr.Name + " or change its colour", () => EditProfileDialog(pp.Id)));
+                if (pr.Id != ProfileStore.DefaultId) btns.Children.Add(Ghost("Remove", "trash-can", "Remove the " + pr.Name + " profile (asks first)", () => RemoveProfileDialog(pp.Id)));
+                Grid.SetColumn(btns, 2); g.Children.Add(btns);
+                list.Children.Add(g);
+            }
+            items.Add(new Border { Height = 10 });
+            var addBtn = Ui.Btn("Add a profile...", () => AddProfileDialog(), true, "user-plus"); addBtn.HorizontalAlignment = HorizontalAlignment.Left; addBtn.Tag = "add-profile";
+            items.Add(addBtn);
+            items.Add(new Border { Height = 14 });
+            items.Add(Ui.Muted("When Hallow Browser starts (Start menu, taskbar, a link from another app), open", 12, 6));
+            items.Add(Ui.Chips(store.Items.Select(x => new KeyValuePair<string, string>(x.Id, x.Name)).ToList(), store.StartWith, v =>
             {
-                var p = store.Add(nb.Text, pick);
-                if (p == null) { msg.Text = "Pick a name that isn't used yet."; return; }
-                store.Save(); nb.Text = ""; msg.Text = "Added \"" + p.Name + "\" - open it from the profile button in the title bar."; fill();
-                foreach (var w in Program.Windows) w.ProfileChrome();
-            };
-            nb.KeyDown += (a, b) => { if (b.Key == System.Windows.Input.Key.Enter) { add(); b.Handled = true; } };
-            items.Add(new Border { Height = 6 });
-            items.Add(Ui.Row(nb, Ui.Btn("Add a profile", add, true, "user-plus")));
-            items.Add(chips); items.Add(msg);
-            items.Add(Ui.Muted("Right-click a link > Open link in profile. Each profile runs as its own Hallow Browser process on the same engine. Sync: each profile syncs its own things - a profile other than Default uses a sub-folder of the sync folder you pick (profile-<id>). Secure DNS and the spell check language are engine-wide (set them in the Default profile).", 11.5, 0));
+                var why = ProfileStore.Update(s => { if (s.Find(v) == null) return "That profile isn't there any more."; s.StartWith = v; return null; });
+                if (why != null) Toast(why, 7); else Program.ProfilesChangedHere();
+            }));
+            items.Add(Ui.Muted("Right-click a link > Open link in profile. Each profile runs as its own Hallow Browser window and process on the same page engine. Sync: each profile syncs its own things - a profile other than Default uses a sub-folder of the sync folder you pick (profile-<id>). Secure DNS and the spell check language are for every profile (set them in the Default profile).", 11.5, 0));
+            var spacer = items[items.Count - 1] as FrameworkElement; if (spacer != null) spacer.Margin = new Thickness(0, 12, 0, 0);
             return items.ToArray();
+        }
+        static Button Ghost(string label, string icon, string tip, Action click)
+        {
+            var b = new Button { Content = Ui.IconText(icon, label, 11, "Muted"), Style = Ui.S("Ghost"), ToolTip = tip, Margin = new Thickness(2, 0, 0, 0), Tag = label };
+            System.Windows.Automation.AutomationProperties.SetName(b, tip);
+            b.Click += (a, e) => click(); return b;
         }
 
         // ---- Settings > Spell check
         public UIElement[] SpellSettings()
         {
-            var items = new List<UIElement>(); var store = Program.Profiles ?? ProfileStore.Load();
+            var items = new List<UIElement>(); var store = Program.Profiles ?? (Snap.On ? ProfileStore.DefaultOnly() : ProfileStore.Load());
             items.Add(Ui.Switch("Check spelling as I type", "Misspelled words get a red line; right-click one for suggestions and \"Add to dictionary\". Applies to pages opened after you change it.", S.SpellCheck, on => { S.SpellCheck = on; S.Save(); }));
             var langs = SpellRules.WindowsLanguages();
             items.Add(Ui.Muted("Language (for every profile; applies after a restart)", 12, 6));
             var choices = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("", "Windows' language") };
             foreach (var l in langs) choices.Add(new KeyValuePair<string, string>(l, SpellRules.LanguageName(l)));
             if (store.SpellLanguage != null && !langs.Contains(store.SpellLanguage)) choices.Add(new KeyValuePair<string, string>(store.SpellLanguage, SpellRules.LanguageName(store.SpellLanguage)));
-            items.Add(Ui.Chips(choices, store.SpellLanguage ?? "", v => { var s2 = ProfileStore.Load(); s2.SpellLanguage = v == "" ? null : v; s2.Save(); Program.Profiles = s2; Toast("The spell check language changes when Hallow Browser next starts (all its windows closed).", 5); }));
+            items.Add(Ui.Chips(choices, store.SpellLanguage ?? "", v => { var why = ProfileStore.Update(s2 => { s2.SpellLanguage = v == "" ? null : v; return null; }); Toast(why ?? "The spell check language changes when Hallow Browser next starts (all its windows closed).", why != null ? 7 : 5); }));
             items.Add(Ui.Muted("Honestly: the page engine checks spelling with Windows' own spell checker - nothing is downloaded by the browser. It has no dictionary list of its own, so the language is the engine's language: picking one also changes the language pages are asked for (Accept-Language) and of the right-click menu. Only languages Windows has spelling for are offered (" + (langs.Count == 0 ? "none found" : string.Join(", ", langs)) + "); add more in Windows Settings > Time & language > Language - Windows gets them from Microsoft.", 11.5, 8));
             var wl = new WrapPanel();
             Action fill = null;

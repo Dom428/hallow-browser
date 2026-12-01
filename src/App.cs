@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.28.1.0")]
-[assembly: AssemblyFileVersion("1.28.1.0")]
+[assembly: AssemblyVersion("1.28.2.0")]
+[assembly: AssemblyFileVersion("1.28.2.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.28.1";
+        public const string Version = "1.28.2";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -82,6 +82,7 @@ namespace HallowBrowser
                 }
                 return 1;
             }
+            try { CleanupRemovedProfiles(); } catch { }   // 1.28.2: removed profiles' page-engine folders, now that nothing runs
             Crash.Install();
             var st0 = BrowserSettings.Load(); MarkRunning(st0); Engine.Mark("settings");   // 1.5: did it close properly last time?
             // 1.9: the engine's preference files are written on another core while the theme and the window are made (they used to be
@@ -194,6 +195,9 @@ namespace HallowBrowser
                 case "app":   // 1.6: an installed site in its own window (HallowBrowser.exe --app <url> while this profile runs)
                     if (!Omni.IsWeb(arg)) return "error not a web address";
                     return OnUi(w, () => { OpenApp(arg); return "ok"; });
+                case "profiles-changed":   // 1.28.2: another profile's window changed profiles.json - the chip, button and Settings redraw
+                    ProfileChangesHeard++;
+                    return OnUi(w, () => { ProfilesChangedHere(false); return "ok"; });
                 case "ping": return "ok " + Family.Json(new Dictionary<string, object> { { "app", "Browser" }, { "version", Version } });
                 case "status": return "ok " + OnUi(w, () => StatusJson(w));
                 case "open-url":   // 1.28: a page shared on the phone, from Hallow Remote - http and https only (never file:, javascript:, data:...)
@@ -319,10 +323,33 @@ namespace HallowBrowser
             var only127 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "127";   // developer: just 1.27's pictures
             var only128 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "128";   // developer: just 1.28's pictures
             var only1281 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "1281";   // developer: just 1.28.1's pictures
+            var only1282 = Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "1282";   // developer: just 1.28.2's pictures
             foreach (var light in new[] { false, true })
             {
                 SnapLight = light; LoadTheme(Application.Current);
                 var sfx = light ? "-light" : "";
+                // 1.28.2: profiles - the profile menu with three profiles, the Add dialog (typing, a name that's taken, "is ready" with Open it
+                // now), Edit, Remove's question and Settings > Profiles - at 1280 and 900 px (made-up profiles; nothing is saved or started)
+                foreach (var width in new[] { 1280.0, 900.0 })
+                {
+                    var wsfx = width < 1000 ? "-900" : "";
+                    s.VerticalTabs = false; s.VTabsCollapsed = false;
+                    Profiles = BrowserWindow.SnapProfiles();
+                    var pm = new BrowserWindow(s, true) { Width = width, Height = 800 }; pm.SnapFill("news", false, false); pm.ProfileChrome(); pm.SnapTopBar("profile");
+                    Snap.Save(pm, Path.Combine(dir, "profiles-menu" + wsfx + sfx + ".png"), width, 800); pm.Close();
+                    foreach (var stage in new[] { "add", "add-taken", "ready", "edit", "remove" })
+                    {
+                        var pd = new BrowserWindow(s, true) { Width = width, Height = 800 }; pd.SnapFill("news", false, false); pd.ProfileChrome(); pd.SnapProfileDialog1282(stage);
+                        Snap.Save(pd, Path.Combine(dir, "profile-" + stage + wsfx + sfx + ".png"), width, 800); pd.Close();
+                    }
+                    var ps = new BrowserWindow(s, true) { Width = width, Height = 1000 }; ps.SnapFill("news", false, false); ps.ProfileChrome();
+                    ps.ContentGrid.Children.Add(Panels.SettingsPage(ps));
+                    foreach (var ci in ps.SettingsPg.Cards) if (ci.Section != "Profiles") ci.Card.Visibility = Visibility.Collapsed;
+                    foreach (var hd in ps.SettingsPg.Heads) if (hd.Key != "Profiles") hd.Value.Visibility = Visibility.Collapsed;
+                    Snap.Save(ps, Path.Combine(dir, "settings-profiles" + wsfx + sfx + ".png"), width, 1000); ps.Close();
+                    Profiles = null;
+                }
+                if (only1282) continue;
                 // 1.28.1: Hallow Keys isn't open - the list's "Open Hallow Keys" (with the one-time tip, and without it), the wait after the
                 // click, and the key menu - at 1280 and 900 px (made-up page; nothing is started)
                 foreach (var width in new[] { 1280.0, 900.0 })
