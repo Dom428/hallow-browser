@@ -9,6 +9,14 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.28.4 - PASSWORD CHANGE PAGES, A STRONG PASSWORD IS NEVER LOST
+- Change-password pages without a username box (like Google's) now offer "Update the password for <username>
+  on google.com?" - pick the login when the site has several, or save it as a new login with a username you type.
+  Best with Hallow Keys 2.26.1 (it keeps the old password in the login's history).
+- After "Use a strong password", the browser keeps that password in memory for the tab until it's saved or you
+  answer (30 minutes at most). Until then the key in the address bar says "Unsaved password - save it" (amber),
+  and the suggestion list shows "You made a password here - save it" at the top.
+
 WHAT'S NEW IN 1.28.3 - WHICH SAVED WEBSITE MATCHED
 - With Hallow Keys 2.25, a login whose title names another site says which of its saved websites matched the page:
   "microsoft.com - saved for chatgpt.com" in the suggestion list and the key menu. Hallow Keys only offers a login

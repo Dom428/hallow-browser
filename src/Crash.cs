@@ -35,14 +35,20 @@ namespace HallowBrowser
                 sb.AppendLine(".NET: " + Environment.Version);
                 sb.AppendLine();
                 sb.AppendLine(ex.ToString());   // type, message, stack, inner exceptions
-                var text = sb.ToString();
-                foreach (var sec in Secrets ?? new string[0]) if (!string.IsNullOrEmpty(sec) && sec.Length >= 4) text = text.Replace(sec, "<secret>");
+                var text = Scrub(sb.ToString());
                 var name = now.ToString("yyyy-MM-dd HH-mm-ss"); var f = Path.Combine(Dir, name + ".txt");
                 for (int i = 2; File.Exists(f); i++) f = Path.Combine(Dir, name + " (" + i + ").txt");
                 File.WriteAllText(f, text, new UTF8Encoding(false));
                 foreach (var old in Files().Skip(20)) try { File.Delete(old); } catch { }
             }
             catch { }
+        }
+
+        // 1.28.4: every secret the browser holds right now (Secrets) taken out of a report's text
+        public static string Scrub(string text)
+        {
+            foreach (var sec in Secrets ?? new string[0]) if (!string.IsNullOrEmpty(sec) && sec.Length >= 4) text = text.Replace(sec, "<secret>");
+            return text;
         }
 
         // crash files, newest first

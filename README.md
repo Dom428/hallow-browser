@@ -46,6 +46,24 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.28.4: password change pages, and a strong password is never lost
+
+- **"I changed my Gmail password and nothing offered to update it" - fixed.** Change-password pages like Google's have only "New
+  password" and "Confirm new password" - no username box - and send it with a script button while the page stays put. The browser
+  sent Hallow Keys an empty username, and Keys only knows a login by its username, so it never said "update". Now a new-password form
+  without a username box is a **password change**: the browser asks Hallow Keys (2.26.1) for this site's logins - myaccount.google.com
+  and accounts.google.com are both google.com - and asks **"Update the password for <username> on google.com?"**. Several logins: pick
+  one in the prompt (the one whose saved password is the "current password" you typed is picked for you), or **Save as a new login**.
+  None: **Save to Hallow Keys?** with a username box. Hallow Keys keeps the old password in the login's history.
+- Sent by the form's button ("Change password", "Save", ...), Enter, a submit - or, when the page's "button" isn't a real button, when
+  the page clears the boxes right after your click. "Show password" never counts.
+- **A strong password is never lost.** After **Use a strong password**, the browser keeps that password in memory for the tab (never
+  written, logged or in a crash report) until it's saved, you answer Not now / Never, the tab closes or 30 minutes pass. While nothing was
+  answered, the key in the address bar turns into an amber **Unsaved password - save it**, and the suggestion list shows **You made a
+  password here - save it** at the top - both open the same update / new prompt.
+- With an older Hallow Keys the prompt lists the site's logins from its normal answer and saves by username.
+- Checked against the real Hallow Keys 2.26.1 in its test mode with a made-up vault and a local Google-style change page (`v1284`).
+
 ## What's new in 1.28.3: which saved website matched
 
 - **"Why is my microsoft.com login offered on chatgpt.com?"** Hallow Keys only ever offers a login on a page when one of the websites

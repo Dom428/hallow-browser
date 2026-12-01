@@ -15,11 +15,11 @@ namespace HallowBrowser.Tests
 
         static void Version()
         {
-            Eq(Program.Version, "1.28.3", "1.28.3: version");
+            Ok(Program.Version.StartsWith("1.28"), "1.28.3: version (1.28.x - V1284Tests checks the exact one)");
             var a = typeof(Program).Assembly;
             var fv = (System.Reflection.AssemblyFileVersionAttribute)Attribute.GetCustomAttribute(a, typeof(System.Reflection.AssemblyFileVersionAttribute));
-            Eq(a.GetName().Version.ToString(), "1.28.3.0", "1.28.3: assembly version");
-            Eq(fv == null ? null : fv.Version, "1.28.3.0", "1.28.3: file version");
+            Eq(a.GetName().Version.ToString(), Program.Version + ".0", "1.28.3: assembly version = the version");
+            Eq(fv == null ? null : fv.Version, Program.Version + ".0", "1.28.3: file version = the version");
         }
         static void Titles()
         {

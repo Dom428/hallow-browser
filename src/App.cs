@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.28.3.0")]
-[assembly: AssemblyFileVersion("1.28.3.0")]
+[assembly: AssemblyVersion("1.28.4.0")]
+[assembly: AssemblyFileVersion("1.28.4.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.28.3";
+        public const string Version = "1.28.4";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -329,6 +329,24 @@ namespace HallowBrowser
             {
                 SnapLight = light; LoadTheme(Application.Current);
                 var sfx = light ? "-light" : "";
+                // 1.28.4: password change pages - the update prompt (one login, from the reminder), the picker (nothing picked, one picked,
+                // a new login), a new login with the username box, locked; the amber "Unsaved password" key and the list's reminder row -
+                // at 1280 and 900 px (made-up names; nothing contacted)
+                foreach (var width in new[] { 1280.0, 900.0 })
+                {
+                    var wsfx = width < 1000 ? "-900" : ""; s.VerticalTabs = false; s.VTabsCollapsed = false;
+                    foreach (var c4 in new[] { "one", "gen", "pick", "picked", "picknew", "new", "locked" })
+                    {
+                        var cw = new BrowserWindow(s, true) { Width = width, Height = 800 }; cw.SnapFill("news", false, false); cw.SnapChange1284(c4);
+                        Snap.Save(cw, Path.Combine(dir, "change-" + c4 + wsfx + sfx + ".png"), width, 800); cw.Close();
+                    }
+                    foreach (var g4 in new[] { "key", "list" })
+                    {
+                        var gw4 = new BrowserWindow(s, true) { Width = width, Height = 800 }; gw4.SnapFill("news", false, false); gw4.SnapGen1284(g4);
+                        Snap.Save(gw4, Path.Combine(dir, "unsaved-" + g4 + wsfx + sfx + ".png"), width, 800); gw4.Close();
+                    }
+                }
+                if (Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "1284") continue;   // developer: just 1.28.4's pictures
                 // 1.28.3: which saved website matched - the inline list and the key menu with a login titled for another site ("microsoft.com -
                 // saved for ...") next to one whose title isn't a site - at 1280 and 900 px (made-up names; nothing contacted)
                 foreach (var width in new[] { 1280.0, 900.0 })

@@ -151,6 +151,7 @@ namespace HallowBrowser
             zoomChip.Click += (a, b) => SetZoom(1.0);
             keyBtn = Ui.Tool("key", "Fill a login from Hallow Keys", OpenKeyMenu, 13); keyBtn.Height = 24; keyBtn.Width = 28; keyBtn.Visibility = Visibility.Collapsed;
             inBar.Children.Add(zoomChip); inBar.Children.Add(keyBtn);
+            BuildGenButton(inBar);         // 1.28.4: "Unsaved password - save it" in the key's place
             BuildAddressExtras(inBar);   // 1.2: reader mode, bookmark star
             BuildTranslateButton(inBar);   // 1.7
             BuildStreamButtons(inBar);     // 1.8: Clip it, theatre mode
@@ -482,7 +483,7 @@ namespace HallowBrowser
             if (t.View != null) { content.Children.Remove(t.View); try { t.View.Dispose(); } catch { } t.View = null; }
             if (t.Page != null) { content.Children.Remove(t.Page); t.Page = null; }
             if (t.ReaderView != null) { content.Children.Remove(t.ReaderView); t.ReaderView = null; }
-            DropCrashView(t); if (PendingLogin != null && PendingLogin.Tab == t) ClearLogin(); Learn127TabClosed(t); if (t.MediaSeen || t.Audible) Dispatcher.BeginInvoke(new Action(UpdateMediaButtons));   // 1.5
+            DropCrashView(t); if (PendingLogin != null && PendingLogin.Tab == t) ClearLogin(); Learn127TabClosed(t); Gen1284TabClosed(t); if (t.MediaSeen || t.Audible) Dispatcher.BeginInvoke(new Action(UpdateMediaButtons));   // 1.5
             if (Tabs.Count == 0) { if (BrowserSettings.TestDir != null && BrowserSettings.Offscreen) { NewTab(Omni.NewTabUrl, true); } else { Close(); return; } }
             else if (Active == t) Activate(Tabs[Math.Min(i, Tabs.Count - 1)]);
             RenderStrip(); LayoutSplit(); Changed();
@@ -731,6 +732,7 @@ namespace HallowBrowser
             keyBtn.ToolTip = pkShow && t.PasskeyCond.Items.Count > 0 ? "Sign in with a passkey from Hallow Keys (" + t.PasskeyCond.Items.Count + ")" : t.KeysNotOpen && !t.KeysLocked && !pkShow ? "Hallow Keys isn't open - click to open it" : t.KeysLocked || pkShow ? "Hallow Keys is locked" : t.KeysItems != null && t.KeysItems.Count > 0 ? "Fill a login from Hallow Keys (" + t.KeysItems.Count + ")" : "Fill from Hallow Keys";
             UpdatePasskeyPrompt();
             ((System.Windows.Shapes.Path)keyBtn.Content).SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "AccentBrush");
+            UpdateGenButton(t);   // 1.28.4: a strong password that isn't saved yet - the amber reminder instead of the key
             UpdateBarPower(t); UpdateTranslateButton(t); UpdateBar18(t); UpdateTwitchButton(t); UpdateZoom(); UpdateTitle(); UpdatePageActions(t); UpdateShieldBadge();   // 1.18
         }
         void UpdateTitle()

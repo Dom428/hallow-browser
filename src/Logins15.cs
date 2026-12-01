@@ -49,18 +49,29 @@ namespace HallowBrowser
             "var dsc=function(e){return [e.name,e.id,e.placeholder,e.getAttribute('aria-label'),e.getAttribute('autocomplete')].join(' ').toLowerCase();};" +
             "var isNew=function(e){return /new-password/.test((e.getAttribute('autocomplete')||'').toLowerCase())||/\\bnew|confirm|repeat|retype|again|create|choose/.test(dsc(e));};" +
             "var grab=function(scope){scope=scope||document;var pws=[].slice.call(scope.querySelectorAll('input[type=password]')).filter(function(e){return e.value&&e.value.length<=1000&&vis(e);});if(!pws.length)return null;" +
-            "var news=pws.filter(isNew);var p=pws[pws.length>=2?pws.length-1:0];" +
-            "if(news.length){p=news[0];if(news.length>=2&&news[0].value!==news[1].value)return null;}else if(pws.length>=2&&pws[pws.length-1].value===pws[pws.length-2].value)p=pws[pws.length-2];" +
+            "var news=pws.filter(isNew);var p=pws[pws.length>=2?pws.length-1:0];var chg=false;" +
+            "if(news.length){p=news[0];chg=true;if(news.length>=2&&news[0].value!==news[1].value)return null;}else if(pws.length>=2&&pws[pws.length-1].value===pws[pws.length-2].value){p=pws[pws.length-2];chg=true;}" +
             "var all=[].slice.call(scope.querySelectorAll('input'));var u='';" +
             "for(var i=all.indexOf(pws[0])-1;i>=0;i--){var t=(all[i].type||'text').toLowerCase();if((t==='text'||t==='email'||t==='tel')&&all[i].value&&vis(all[i])){u=all[i].value;break;}}" +
             "if(!u)for(var k=0;k<all.length;k++){var c=all[k],tt=(c.type||'text').toLowerCase();if((tt==='text'||tt==='email'||tt==='tel')&&c.value&&vis(c)&&(tt==='email'||/username|email/.test((c.getAttribute('autocomplete')||'').toLowerCase())||/user|mail|login/.test(dsc(c)))){u=c.value;break;}}" +
-            "return {u:u.slice(0,500),p:p.value};};" +
+            // 1.28.4: a new-password form without a username box is a password CHANGE page: the "current password" box (if any) and a
+            // hidden username hint (autocomplete="username", like Gmail's) go with it - the browser asks Hallow Keys which login it is
+            "var res={u:u.slice(0,500),p:p.value};" +
+            "if(chg&&!u){res.k='change';var cu=pws.filter(function(e){return e!==p&&news.indexOf(e)<0&&e.value!==p.value;})[0];if(cu)res.c=cu.value;" +
+            "var h=[].slice.call(document.querySelectorAll('input')).filter(function(e){var t=(e.type||'text').toLowerCase();return (t==='email'||t==='text'||t==='hidden')&&e.value&&/username|email/.test((e.getAttribute('autocomplete')||'').toLowerCase());})[0];if(h)res.h=h.value.slice(0,500);}" +
+            "return res;};" +
             "var step=function(scope){scope=scope||document;if([].slice.call(document.querySelectorAll('input[type=password]')).some(vis))return null;" +
             "var us=[].slice.call(scope.querySelectorAll('input')).filter(function(c){var t=(c.type||'text').toLowerCase();return (t==='text'||t==='email'||t==='tel')&&c.value&&vis(c);});if(us.length!==1)return null;var c=us[0];" +
             "if((c.type||'').toLowerCase()!=='email'&&!/username|email/.test((c.getAttribute('autocomplete')||'').toLowerCase())&&!/user|mail|login|account|identifier/.test(dsc(c)))return null;return c.value.slice(0,500);};" +
             "var send=function(c,scope){var n=Date.now();if(n-last<1500)return;if(c){last=n;post('hallow:login\\t'+J(c));return;}var s=step(scope);if(s){last=n;post('hallow:login-user\\t'+J({u:s}));}};" +
             "document.addEventListener('submit',function(e){if(e.isTrusted)send(grab(e.target),e.target);},true);" +
-            "document.addEventListener('click',function(e){if(!e.isTrusted)return;var b=e.target&&e.target.closest&&e.target.closest('button,input[type=submit],input[type=image],[role=button]');if(!b)return;var f=b.form||b.closest('form');send(grab(f||document),f||document);},true);" +
+            // 1.28.4: does a button look like it sends the form ("Change password", "Save", ...) rather than "Show password"? And: a click on
+            // something that isn't such a button - a change form counts as sent when the page then clears or hides its boxes within 6 s (no typing since)
+            "var subm=function(b){var t=(b.getAttribute('type')||'').toLowerCase();if(b.tagName==='INPUT'||t==='submit'||(b.tagName==='BUTTON'&&!t&&b.form))return true;var x=((b.textContent||'')+' '+(b.value||'')+' '+(b.getAttribute('aria-label')||'')).toLowerCase();return /change|save|update|set|submit|continue|next|confirm|done|reset|ok\\b/.test(x)&&!/show|hide|cancel|back|generate/.test(x);};" +
+            "var typed=0;document.addEventListener('input',function(e){if(e.isTrusted)typed++;},true);" +
+            "var cleared=function(c){var bx=[].slice.call(document.querySelectorAll('input[type=password]')).filter(function(e){return e.value&&vis(e);});if(!bx.length)return;var t0=typed,n=0;var iv=setInterval(function(){n++;if(typed!==t0||n>24){clearInterval(iv);return;}if(!bx.some(function(b){return b.isConnected&&b.value&&vis(b);})){clearInterval(iv);send(c,document);}},250);};" +
+            "document.addEventListener('click',function(e){if(!e.isTrusted)return;var b=e.target&&e.target.closest&&e.target.closest('button,input[type=submit],input[type=image],[role=button]');var f=b?(b.form||b.closest('form')):null;var c=grab(f||document);" +
+            "if(c&&c.k==='change'&&(!b||!subm(b))){cleared(c);return;}if(!b)return;send(c,f||document);},true);" +
             "document.addEventListener('keydown',function(e){if(!e.isTrusted||e.key!=='Enter')return;var t=e.target;if(!t||t.tagName!=='INPUT')return;send(grab(t.form||document),t.form||document);},true);" +
             "}catch(e){}})();";
         // what a "hallow:login" message may contain (unit-tested): null = refused
@@ -78,7 +89,7 @@ namespace HallowBrowser
         }
     }
 
-    public class LoginOffer { public Tab Tab; public string Url, Origin, Host, User, State; public string Pass; public DateTime At = DateTime.Now; public string Note; }
+    public partial class LoginOffer { public Tab Tab; public string Url, Origin, Host, User, State; public string Pass; public DateTime At = DateTime.Now; public string Note; }
 
     public partial class BrowserWindow
     {
@@ -97,10 +108,18 @@ namespace HallowBrowser
             if (!Omni.IsWeb(url) || origin == null) { LoginRefused++; LastLoginNote = "not a web page"; return; }
             var host = SiteRules.Key(Omni.HostOf(url));
             if (S.NeverSave.Contains(host)) { LoginRefused++; LastLoginNote = "never for this site"; return; }
-            var login = KeysLink.ParseLogin(json); json = null;
-            if (login == null) { LoginRefused++; LastLoginNote = "no password"; return; }
+            var lm = ChangeRules.Parse(json); json = null;   // 1.28.4: also kind "change", the current password, a username hint
+            if (lm == null) { LoginRefused++; LastLoginNote = "no password"; return; }
+            var login = Tuple.Create(lm.User, lm.Pass);
             if (login.Item1.Length == 0 && KeysInline.UserStepOk(t.UserStepOrigin, t.UserStepUntil, origin, DateTime.Now)) login = Tuple.Create(t.UserStep ?? "", login.Item2);   // 1.26: the username from the page before
             t.UserStep = null; t.UserStepOrigin = null;
+            if (lm.Kind == "change" && login.Item1.Length == 0)   // 1.28.4: a password change page without a username box - which login is it?
+            {
+                var cur = lm.Current; lm.Pass = lm.Current = null;
+                await OfferChange(t, url, origin, host, login.Item2, cur, lm.Hint, false);
+                login = null; cur = null; return;
+            }
+            lm.Pass = lm.Current = null;
             if (!await Task.Run(() => KeysLink.RunningSoon())) { LastLoginNote = "Keys isn't running"; return; }
             // 1.27: learn as you go - for the tab's own https page (once per page load) Keys may say the password belongs to a login without a website
             string tabUrl0; try { tabUrl0 = c.Source; } catch { tabUrl0 = t.Url; }
@@ -112,11 +131,9 @@ namespace HallowBrowser
             if (state != "new" && state != "update" && state != "locked") { LastLoginNote = "Keys says: " + state; login = null; return; }
             ClearLogin();
             PendingLogin = new LoginOffer { Tab = t, Url = url, Origin = origin, Host = host, User = login.Item1, Pass = login.Item2, State = state };
-            Crash.Secrets = new[] { login.Item2 };   // never in a crash report
+            RefreshSecrets();   // never in a crash report
             login = null; LoginOffers++; LastLoginNote = "offered (" + state + ")";
-            ShowLoginOffer();
-            if (loginTimer == null) { loginTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) }; loginTimer.Tick += (a, b) => { if (PendingLogin == null || DateTime.Now - PendingLogin.At > TimeSpan.FromMinutes(3) || !Tabs.Contains(PendingLogin.Tab)) ClearLogin(); }; }
-            loginTimer.Start();
+            ShowLoginOffer(); StartLoginTimer(); if (t == Active) UpdateBar();
         }
         // 1.26: a "username first" sign-in page was sent: its username waits (in memory, 3 minutes) for the same site's password page
         void OnLoginUserStep(Tab t, string source, string json)
@@ -129,7 +146,7 @@ namespace HallowBrowser
         void ShowLoginOffer()
         {
             var o = PendingLogin; if (o == null) return;
-            var fl = LoginOfferPanel(o);
+            var fl = o.Kind == "change" ? ChangePanel(o) : LoginOfferPanel(o);   // 1.28.4: the change page's prompt
             if (loginPop != null) loginPop.IsOpen = false;
             loginPop = new Popup { Child = fl, PlacementTarget = addressBox, Placement = PlacementMode.Bottom, AllowsTransparency = true, StaysOpen = true, VerticalOffset = 6, HorizontalOffset = Math.Max(0, addressBox.ActualWidth - 430) };
             if (!BrowserSettings.Offscreen && !snap && IsVisible) loginPop.IsOpen = true;   // tests answer through the pipe (never on screen)
@@ -155,6 +172,7 @@ namespace HallowBrowser
         public async Task<string> AnswerLogin(string choice)
         {
             var o = PendingLogin; if (o == null) return "nothing asked";
+            if (o.Kind == "change") return await AnswerChange(o, choice);   // 1.28.4
             if (loginPop != null) loginPop.IsOpen = false;
             string msg;
             if (choice == "save")
@@ -163,18 +181,22 @@ namespace HallowBrowser
                 var r = await Task.Run(() => KeysLink.Save(url, u, p)); p = null;
                 if (r == "locked") { o.State = "locked"; ShowLoginOffer(); Toast("Hallow Keys is locked - unlock it, then click Save again.", 5); return "locked"; }
                 msg = r == "new" ? "Saved to Hallow Keys: " + (o.User.Length > 0 ? o.User + " on " : "") + o.Host + "." : r == "update" ? "Updated the password in Hallow Keys for " + o.Host + "." : r == "same" ? "Hallow Keys already has this login." : r == "off" ? "Hallow Keys didn't answer - nothing was saved." : "Hallow Keys didn't save it.";
+                if (r == "new" || r == "update" || r == "same") GenDone(o.Tab, o.Pass);   // 1.28.4: the strong password is saved - no reminder
                 Toast(msg, 5); ClearLogin(); return r;
             }
             if (choice == "never") { if (!S.NeverSave.Contains(o.Host)) { S.NeverSave.Add(o.Host); S.Save(); } Toast("Hallow Browser won't offer to save logins for " + o.Host + " (Settings > Hallow Keys).", 5); }
+            GenDone(o.Tab, o.Pass);   // 1.28.4: you answered - the reminder goes too
             ClearLogin();
             return choice;
         }
         void ClearLogin()
         {
-            if (PendingLogin != null) { PendingLogin.Pass = null; PendingLogin = null; }
-            Crash.Secrets = new string[0];
+            var had = PendingLogin;
+            if (PendingLogin != null) { PendingLogin.Pass = null; PendingLogin.Current = null; PendingLogin = null; }
+            RefreshSecrets();   // 1.28.4: strong passwords still waiting stay out of crash reports too
             if (loginPop != null) { loginPop.IsOpen = false; loginPop = null; }
             if (loginTimer != null) loginTimer.Stop();
+            if (had != null && had.Tab == Active && genBtn != null) UpdateBar();   // 1.28.4: closed without an answer - the reminder shows again
         }
     }
 }

@@ -257,6 +257,7 @@ namespace HallowBrowser
                 if (Kf != st || t.Core != c || Omni.Origin(now0) != origin) return;
                 var pw = g.Password; st.GenFrom = g.From; KfLastGen = g.From + (g.Why != null ? " (" + g.Why + ")" : "");
                 st.Head = "Hallow Keys - new password";
+                KfGenReminderRow(st);   // 1.28.4: "You made a password here - save it" first
                 st.Rows.Add(new KfRow { Icon = "lock", Title = "Use a strong password", Sub = pw, Mono = true, Kind = "gen", Go = () => KfFillGen(fst, pw) });
                 st.Note = g.From == "keys" ? "From Hallow Keys, with your generator settings. It offers to save it when you send the form." : "Made on this PC. Hallow Keys offers to save it when you send the form.";
                 KfShow(st); return;
@@ -278,6 +279,7 @@ namespace HallowBrowser
             if (m.Kind == "login")
             {
                 st.Head = "Hallow Keys";
+                KfGenReminderRow(st);   // 1.28.4
                 foreach (var it in a.Logins) { var item = it; st.Rows.Add(new KfRow { Icon = "key", Title = it.Username.Length > 0 ? it.Username : "(no username)", Sub = KeysLink.SavedFor(it), Kind = "login", Go = () => KfFillLogin(fst, item, false) }); }
             }
             else if (m.Kind == "otp")
@@ -350,9 +352,9 @@ namespace HallowBrowser
             var why = KeysLink.WhyNotFill(true, st.Origin, cur(), S.KeysOn); if (why != null) return "Not filled: " + why + ".";
             if (!KeysFill.IsHttps(cur())) return "Not filled: strong passwords are only suggested on secure (https) pages.";
             var res = t.Core == null ? null : await KeysFill.Run(s => t.Core.ExecuteScriptAsync(s), st.Origin, "gen", new Dictionary<string, object> { { "password", pw } });
-            pw = null;
-            if (KeysFill.Int(res, "filled") == 0) return "No new-password box found on this page.";
+            if (KeysFill.Int(res, "filled") == 0) { pw = null; return "No new-password box found on this page."; }
             KfGenFills++;
+            GenRemember(t, pw); pw = null;   // 1.28.4: kept in memory until it's saved or you answer (the "Unsaved password" reminder)
             return "Filled a strong password. Hallow Keys offers to save it when you send the form.";
         }
         // a card: number, name and expiry; then the security code on a second, separate pick (the list opens again with only that)
@@ -470,7 +472,7 @@ namespace HallowBrowser
                     continue;
                 }
                 var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); g.ColumnDefinitions.Add(new ColumnDefinition());
-                var ic = Ui.Icon(r.Icon, 13, "Muted"); ic.VerticalAlignment = VerticalAlignment.Top; ic.Margin = new Thickness(0, 2, 0, 0); g.Children.Add(ic);
+                var ic = Ui.Icon(r.Icon, 13, r.Kind == "gensave" ? "Amber" : "Muted"); ic.VerticalAlignment = VerticalAlignment.Top; ic.Margin = new Thickness(0, 2, 0, 0); g.Children.Add(ic);
                 var tx = new StackPanel();
                 var tt = Ui.T(r.Title, 12.5, true, "Text"); tt.TextWrapping = TextWrapping.NoWrap; tt.TextTrimming = TextTrimming.CharacterEllipsis; tx.Children.Add(tt);
                 if (!string.IsNullOrEmpty(r.Sub))

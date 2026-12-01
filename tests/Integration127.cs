@@ -161,7 +161,10 @@ namespace HallowBrowser.Tests
                 Host("set words on");
                 Go(t1, U("shop.test") + "/signup.html"); Thread.Sleep(500);
                 shown = I(K6(), "shown"); click(t1, "p"); var s1b = listAfter(shown);
-                var p1b = Val(Cmd("test-k6-pick 0")) ?? "";
+                // 1.28.4: the password filled above isn't saved yet, so "You made a password here - save it" comes first; the new one is the "gen" row
+                var genRow = L(s1b, "rows").FindIndex(x => x.StartsWith("gen|"));
+                Ok(genRow == 1 && L(s1b, "rows")[0].StartsWith("gensave|"), "1.28.4: the unsaved strong password from before is the list's first row: " + js.Serialize(L(s1b, "rows")));
+                var p1b = Val(Cmd("test-k6-pick " + genRow)) ?? "";
                 var pp = Eval(t1, "document.getElementById('p').value");
                 Ok(p1b.StartsWith("Filled") && pp.Count(ch => ch == '-') >= 4 && pp == Eval(t1, "document.getElementById('p2').value"), "Keys set to passphrases: the list offers a passphrase (" + pp.Split('-').Length + " words): " + js.Serialize(L(s1b, "rows")));
                 Host("set words off");

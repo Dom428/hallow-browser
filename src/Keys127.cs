@@ -217,9 +217,8 @@ namespace HallowBrowser
             if (state == "new" || state == "update")
             {
                 PendingLogin = new LoginOffer { Tab = t, Url = url, Origin = origin, Host = host, User = login.Item1, Pass = login.Item2, State = state };
-                Crash.Secrets = new[] { login.Item2 };   // never in a crash report
-                if (loginTimer == null) { loginTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(15) }; loginTimer.Tick += (a, b) => { if (PendingLogin == null || DateTime.Now - PendingLogin.At > TimeSpan.FromMinutes(3) || !Tabs.Contains(PendingLogin.Tab)) ClearLogin(); }; }
-                loginTimer.Start();
+                RefreshSecrets();   // never in a crash report
+                StartLoginTimer();
             }
             ShowLearn(new LearnOffer { Tab = t, Ns = ns, Url = url, Origin = origin, FromSignIn = true, CanSave = PendingLogin != null });
             return true;
