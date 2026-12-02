@@ -181,6 +181,7 @@ namespace HallowBrowser
             if (cmd.StartsWith("test-k7-")) return V127(w, cmd.Substring(8), arg);    // 1.27: Keys' generator, Keys' switches, learn as you go
             if (cmd.StartsWith("test-p8-")) return V128(w, cmd.Substring(8), arg);    // 1.28: Send to phone, the new tab and settings file
             if (cmd.StartsWith("test-k84-")) return V1284(w, cmd.Substring(9), arg);  // 1.28.4: password change pages, the "Unsaved password" reminder
+            if (cmd.StartsWith("test-k85-")) return V1285(w, cmd.Substring(9), arg);  // 1.28.5: the page's account, the grouped list, Couldn't fill - Copy password
             return "error unknown test command";
         }
 

@@ -46,6 +46,24 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.28.5: Google's "verify it's you" page fills, and the page's own account comes first
+
+- **"I picked my Google login and the password didn't go in" - fixed.** On Google's "Hi <name> - To continue, first verify it's
+  you" page the account is shown as a chip and kept in a hidden box, and the visible password box keeps its own copy of what you
+  type. The browser's fill script took hidden helper boxes (off the page, aria-hidden, clipped away) for visible ones and set the
+  value in a way such a box ignores - and never checked. Now it fills only visible boxes you can type into (a hidden or read-only
+  username box is never filled), sets the value the way typing does (input, change, keyup), checks that it stayed, tries once more
+  if not - and if it still didn't stay, says **Couldn't fill this page** with **Copy password** (copied from Hallow Keys on that
+  click, cleared from the clipboard after 30 seconds). The key menu's logins fill the same way.
+- **The page's account first.** The list reads which account the page is for - its hidden or read-only username box, the account
+  chip, an email shown by the password box, or what you typed on the step before - and shows **For <email>** with those logins
+  first, then **Other accounts**. Exactly one: it's highlighted, and arrow down + Enter picks it. Google, Microsoft, Steam and
+  others.
+- **Fill logins automatically when there's exactly one match** (Settings > Passwords, off by default) now counts the one login for
+  the page's account as the one match - and no longer fills a single login that belongs to another account than the page names.
+- Checked against the real Hallow Keys in its test mode with a made-up vault (four google.com logins, two for the same email) and
+  a local page mimicking Google's (`v1285`).
+
 ## What's new in 1.28.4: password change pages, and a strong password is never lost
 
 - **"I changed my Gmail password and nothing offered to update it" - fixed.** Change-password pages like Google's have only "New

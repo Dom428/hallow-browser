@@ -11,16 +11,40 @@
   try {
     if (window.top !== window || location.origin !== HK_ORIGIN) return JSON.stringify({ r: 'origin' });
     const secure = location.protocol === 'https:';
+    // 1.28.5: "visible" also rules out the ways sign-in pages hide helper boxes (Google keeps the account in a hidden "identifier" box, and
+    // a hidden password box for other password managers): aria-hidden on the box (or on its parent for a box taken out of the tab order),
+    // moved off the page's left / top edge, clipped to nothing - and it looks up through open shadow roots
+    const up = e => e.parentElement || (e.parentNode && e.parentNode.host) || null;
+    function clippedAway(s) {
+      if (s.position !== 'absolute' && s.position !== 'fixed') return false;
+      const m = /^rect\(\s*([-\d.]+)px,?\s*([-\d.]+)px,?\s*([-\d.]+)px,?\s*([-\d.]+)px\s*\)$/.exec(s.clip || '');
+      if (m && (parseFloat(m[2]) - parseFloat(m[4]) <= 1 || parseFloat(m[3]) - parseFloat(m[1]) <= 1)) return true;
+      return /inset\(\s*(4[5-9]|50|100)%/.test(s.clipPath || '');
+    }
     function visible(el) {
       if (!el || el.disabled || el.readOnly) return false;
       if (el.type === 'hidden') return false;
       const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return false;
-      for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+      if (r.right + window.scrollX <= 0 || r.bottom + window.scrollY <= 0) return false;
+      if (el.getAttribute('aria-hidden') === 'true') return false;
+      const outOfTabs = el.getAttribute('tabindex') === '-1';
+      for (let e = el; e && e.nodeType === 1; e = up(e)) {
+        if (outOfTabs && e !== el && e.getAttribute('aria-hidden') === 'true') return false;
         const s = getComputedStyle(e);
         if (s.display === 'none' || s.visibility === 'hidden' || s.visibility === 'collapse' || parseFloat(s.opacity) < 0.1) return false;
+        if (clippedAway(s)) return false;
       }
       return true;
     }
+    // 1.28.5: boxes inside open shadow roots too (pages built from web components), and the box that really has the focus in one
+    function shadowAll(sel) {
+      const out = []; let seen = 0;
+      const walk = root => { for (const el of root.querySelectorAll('*')) { if (++seen > 20000) return; if (el.shadowRoot) { out.push(...el.shadowRoot.querySelectorAll(sel)); walk(el.shadowRoot); } } };
+      try { walk(document); } catch (e) { }
+      return out;
+    }
+    function deepActive() { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a; }
+    const scopeOf = el => el.form ? [...el.form.querySelectorAll('input')] : [...el.getRootNode().querySelectorAll('input')];
     const typeOf = c => (c.getAttribute('type') || '').toLowerCase();
     const userTypes = ['text', 'email', 'tel', ''];
     function labelText(el) {
@@ -32,11 +56,11 @@
     }
     function desc(el) { return [el.getAttribute('name'), el.id, el.getAttribute('placeholder'), el.getAttribute('aria-label'), el.getAttribute('data-testid'), labelText(el)].join(' ').toLowerCase().replace(/\s+/g, ' '); }
     function ac(el) { return (el.getAttribute('autocomplete') || '').toLowerCase().split(/\s+/).filter(t => t && !/^section-/.test(t) && !['shipping', 'billing', 'home', 'work', 'mobile', 'fax', 'pager', 'on'].includes(t)); }
-    const passwords = () => [...document.querySelectorAll('input[type=password]')].filter(visible);
+    const passwords = () => { const l = [...document.querySelectorAll('input[type=password]')].filter(visible); return l.length ? l : shadowAll('input[type=password]').filter(visible); };
     function loginUsers() {
-      const all = [...document.querySelectorAll('input')]; const set = new Set();
+      const set = new Set();
       for (const p of passwords()) {
-        const scope = p.form ? [...p.form.querySelectorAll('input')] : all; const i = scope.indexOf(p);
+        const scope = scopeOf(p); const i = scope.indexOf(p);
         for (let j = i - 1; j >= 0; j--) { const c = scope[j]; if (userTypes.includes(typeOf(c)) && visible(c) && !cardField(c)) { set.add(c); break; } if (c.type === 'password') break; }
         set.add(p);
       }
@@ -128,10 +152,29 @@
       return kinds >= 2 ? f : null;
     }
     // ---- values set the way typing would (frameworks listen for input / change)
+    // 1.28.5: always the browser's own value setter (1.23 - 1.28.4 took the box's prototype's, which a page or framework can replace with
+    // one that swallows the value), then an InputEvent "input" (insertText, as typing makes - a plain Event was ignored by pages that keep
+    // their own copy of the value and put it back), change and keyup, in that order
+    const nativeValue = el => Object.getOwnPropertyDescriptor(el.tagName === 'SELECT' ? HTMLSelectElement.prototype : el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value');
+    const valueOf = el => { try { return nativeValue(el).get.call(el); } catch (e) { return el.value; } };
     function setValue(el, v) {
-      if (el.tagName === 'SELECT') { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return; }
-      const proto = Object.getPrototypeOf(el); const d = Object.getOwnPropertyDescriptor(proto, 'value') || Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-      d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+      nativeValue(el).set.call(el, v);
+      if (el.tagName === 'SELECT') { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return; }
+      let ie; try { ie = new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertText', data: v }); } catch (e) { ie = new Event('input', { bubbles: true }); }
+      el.dispatchEvent(ie); el.dispatchEvent(new Event('change', { bubbles: true }));
+      el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, composed: true }));
+    }
+    // 1.28.5: a login box, checked - the value must still be there after the page's own handlers ran; if not, once more the way the
+    // browser's editing commands type (real input events); says whether it stuck
+    function fillBox(el, v) {
+      setValue(el, v); if (valueOf(el) === v) return true;
+      try {
+        const w = window.__hallowKeysWatch; if (w) w.quietUntil = Date.now() + 800;   // our own focus moves don't open the list again
+        if (deepActive() !== el) el.focus({ preventScroll: true });
+        if (el.select) el.select();
+        document.execCommand('insertText', false, v);
+      } catch (e) { }
+      return valueOf(el) === v;
     }
     function choose(sel, test) { const o = [...sel.options].find(x => !x.disabled && test((x.value || '').trim().toLowerCase(), (x.text || '').trim().toLowerCase())); if (!o) return false; setValue(sel, o.value); return true; }
     const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -281,6 +324,7 @@
     function watch(kinds) {
       if (window.__hallowKeysWatch) { window.__hallowKeysWatch.kinds = kinds; return 0; }
       const st = { kinds: kinds }; let cur = null, seq = 0, raf = 0, blurT = 0;
+      const real = e => { const p = e.composedPath ? e.composedPath() : null; return p && p.length && p[0].nodeType === 1 ? p[0] : e.target; };   // 1.28.5: the box itself inside an open shadow root
       // the box you're in, for the fill after your pick (a read-only getter the page can't replace once it's there)
       try { Object.defineProperty(window, '__hallowKeysCur', { value: () => cur, writable: false, configurable: false, enumerable: false }); } catch (e) { return 0; }
       window.__hallowKeysWatch = st;
@@ -288,16 +332,17 @@
       const box = el => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
       const gone = () => { if (cur) { cur = null; post({ e: 'blur' }); } };
       const open = el => {
+        if (st.quietUntil && Date.now() < st.quietUntil) return;   // 1.28.5: a fill moving the focus itself
         const k = inlineKind(el);
         if (!k || st.kinds.indexOf(k) < 0) { gone(); return; }
         clearTimeout(blurT); cur = el; seq++;
         post({ e: 'focus', k: k, r: box(el), s: seq });
       };
-      document.addEventListener('mousedown', e => { if (!e.isTrusted) return; const t = e.target; if (t && t.tagName === 'INPUT') open(t); }, true);   // also a click into the box you're already in (the list again)
-      document.addEventListener('focusin', e => { if (!e.isTrusted) return; const t = e.target; if (t === cur) return; if (t && t.tagName === 'INPUT') open(t); else gone(); }, true);
-      document.addEventListener('focusout', e => { if (!e.isTrusted || e.target !== cur) return; clearTimeout(blurT); blurT = setTimeout(() => { if (cur && document.activeElement !== cur) gone(); }, 150); }, true);
+      document.addEventListener('mousedown', e => { if (!e.isTrusted) return; const t = real(e); if (t && t.tagName === 'INPUT') open(t); }, true);   // also a click into the box you're already in (the list again)
+      document.addEventListener('focusin', e => { if (!e.isTrusted) return; const t = real(e); if (t === cur) return; if (t && t.tagName === 'INPUT') open(t); else gone(); }, true);
+      document.addEventListener('focusout', e => { if (!e.isTrusted || real(e) !== cur) return; clearTimeout(blurT); blurT = setTimeout(() => { if (cur && deepActive() !== cur) gone(); }, 150); }, true);
       document.addEventListener('keydown', e => {
-        if (!e.isTrusted || e.target !== cur) return;
+        if (!e.isTrusted || real(e) !== cur) return;
         if (e.key === 'Escape') post({ e: 'esc' }); else if (e.key === 'ArrowDown') post({ e: 'down' }); else if (e.key === 'ArrowUp') post({ e: 'up' }); else if (e.key === 'Tab') gone();   // 1.27: arrow up = the list's last row
       }, true);
       const moved = () => { if (!cur || raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!cur) return; if (!cur.isConnected || !visible(cur)) { gone(); return; } post({ e: 'move', r: box(cur), s: seq }); }); };
@@ -307,30 +352,76 @@
     // the box the fill is for: the focused one, else the one the list opened under (visible and still in the page)
     function target(test) {
       let c = null; try { c = typeof window.__hallowKeysCur === 'function' ? window.__hallowKeysCur() : null; } catch (e) { }
-      for (const el of [document.activeElement, c]) if (el && el.tagName === 'INPUT' && el.isConnected && el.ownerDocument === document && visible(el) && test(el)) return el;
+      for (const el of [deepActive(), c]) if (el && el.tagName === 'INPUT' && el.isConnected && el.ownerDocument === document && visible(el) && test(el)) return el;
       return null;
     }
     function userBefore(p) {
-      const scope = p.form ? [...p.form.querySelectorAll('input')] : [...document.querySelectorAll('input')]; const i = scope.indexOf(p);
+      const scope = scopeOf(p); const i = scope.indexOf(p);
       for (let j = i - 1; j >= 0; j--) { const c = scope[j]; if (userTypes.includes(typeOf(c)) && visible(c) && !cardField(c)) return c; if (c.type === 'password') break; }
       return null;
     }
+    // 1.28.5: only visible, editable boxes (a hidden or read-only username box - Google's "identifier" - is never filled); each box is
+    // checked after the fill (fillBox); pwBad = there was a password box and the password didn't stay in it (the browser then offers
+    // "Couldn't fill this page - Copy password"); a username box that already holds the username is left alone
     function fillLogin(user, pass) {
       const t = target(el => typeOf(el) === 'password' || userTypes.includes(typeOf(el)));
       let p = null, u = null;
       if (t && typeOf(t) === 'password') p = t;
       else if (t) {
-        const scope = t.form ? [...t.form.querySelectorAll('input')] : [...document.querySelectorAll('input')];
+        const scope = scopeOf(t);
         p = scope.slice(scope.indexOf(t) + 1).find(x => typeOf(x) === 'password' && visible(x)) || null;
         if (p || inlineKind(t) === 'login') u = t;
       }
       if (!p && !u) p = passwords()[0] || null;
       if (p && !u) u = userBefore(p);
-      if (!p && !u) return { filled: 0 };
-      let n = 0;
-      if (u && user) { setValue(u, user); n++; }
-      if (p && pass) { setValue(p, pass); n++; }
-      return { filled: n };
+      if (!p && !u) return { filled: 0, pw: 0 };
+      let n = 0, pwBad = false;
+      if (u && user) { if (valueOf(u) === user || fillBox(u, user)) n++; }
+      if (p && pass) { if (fillBox(p, pass)) n++; else pwBad = true; }
+      // back to the box you were in, if a retry moved the focus
+      if (t && deepActive() !== t && t.isConnected) try { const w = window.__hallowKeysWatch; if (w) w.quietUntil = Date.now() + 800; t.focus({ preventScroll: true }); } catch (e) { }
+      return { filled: n, pw: p ? 1 : 0, pwBad: pwBad };
+    }
+    // 1.28.5: a moment after a fill - is the password still in a visible password box? (a page can put its own value back later)
+    function checkLogin(pass) {
+      const boxes = passwords();
+      return { boxes: boxes.length, ok: !pass || !boxes.length || boxes.some(b => valueOf(b) === pass) };
+    }
+    // 1.28.5: which account this page is for - the page's own text, never a value from Hallow Keys: a username box the page filled itself
+    // that you can't edit (hidden / read-only, like Google's "identifier" on its "verify it's you" page), an account chip's data-email /
+    // data-identifier, or an email address shown near the password box. The browser only uses it to sort the list ("For <account>").
+    const emailRe = /[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})*\.[A-Za-z]{2,24}/;
+    const okHint = v => { v = (v || '').trim(); return v.length >= 3 && v.length <= 200 && !/[\r\n\t<>]/.test(v) ? v : null; };
+    function accountHint() {
+      const pw = passwords();
+      // a username box the page keeps for itself
+      for (const el of [...document.querySelectorAll('input')].concat(shadowAll('input')).slice(0, 400)) {
+        const ty = typeOf(el); if (!['text', 'email', 'hidden', ''].includes(ty)) continue;
+        const a = ac(el), nm = (el.getAttribute('name') || '') + ' ' + (el.id || '');
+        if (!(a.includes('username') || a.includes('email') || /^\s*(identifier|identity|username|user_?name|user|email|e-?mail|login|loginfmt|account|acct)\b/i.test(nm))) continue;
+        if (ty !== 'hidden' && visible(el)) continue;   // a box you type into says what you typed, not which account the page is for
+        if (ty === 'hidden' && !pw.length) continue;     // a hidden field only counts on a password page
+        const v = okHint(valueOf(el)); if (v && (ty !== 'hidden' || emailRe.test(v) || a.includes('username'))) return { a: v, src: 'field' };
+      }
+      // an account chip
+      for (const el of document.querySelectorAll('[data-email],[data-identifier],[data-username]')) {
+        const v = okHint(el.getAttribute('data-email') || el.getAttribute('data-identifier') || el.getAttribute('data-username'));
+        if (v && (el.getClientRects().length || el.hasAttribute('data-email'))) return { a: v, src: 'chip' };
+      }
+      // an email shown near the password box (the box's form, then up to 5 levels around it)
+      const base = pw[0] || target(el => userTypes.includes(typeOf(el)));
+      if (base) {
+        let box = base.form || base.parentElement;
+        for (let i = 0; i < 6 && box; i++, box = up(box)) {
+          const tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); let n, k = 0;
+          while ((n = tw.nextNode()) && k++ < 400) {
+            const m = emailRe.exec(n.nodeValue || ''); if (!m) continue;
+            const pe = n.parentElement; if (!pe || !pe.getClientRects().length || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(pe.tagName)) continue;
+            return { a: m[0], src: 'text' };
+          }
+        }
+      }
+      return { a: '', user: pw.some(p => userBefore(p)) ? 1 : 0 };   // user: the page has a username box you type into (then the username-first step isn't its account)
     }
     // a strong password into the new-password box you're in and its "confirm" box (never into a "current password" box)
     function fillGen(pw) {
@@ -354,6 +445,8 @@
       case 'watch': out = { r: 'ok', on: watch(HK_DATA.kinds || []) }; break;   // 1.26
       case 'login': out = Object.assign({ r: 'ok' }, fillLogin(HK_DATA.username, HK_DATA.password)); break;   // 1.26: after your pick in the list
       case 'gen': out = Object.assign({ r: 'ok' }, fillGen(HK_DATA.password)); break;   // 1.26: "Use a strong password"
+      case 'check': out = Object.assign({ r: 'ok' }, checkLogin(HK_DATA.password)); break;   // 1.28.5: did the password stay?
+      case 'account': out = Object.assign({ r: 'ok' }, accountHint()); break;   // 1.28.5: which account the page is for (the page's own text)
       case 'qr': out = secure ? { r: 'ok', vw: window.innerWidth, vh: window.innerHeight, rects: qrBoxes().map(e => { const r = e.getBoundingClientRect(), x = Math.max(0, r.left), y = Math.max(0, r.top); return [x, y, Math.min(window.innerWidth, r.right) - x, Math.min(window.innerHeight, r.bottom) - y]; }), images: qrBoxes().slice(0, 6).map(qrPixels).filter(Boolean) } : { r: 'http' }; break;   // 1.24
       default: out = { r: 'unknown' };
     }

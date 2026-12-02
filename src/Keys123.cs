@@ -240,7 +240,13 @@ namespace HallowBrowser
         void CopyCode(string code)
         {
             if (string.IsNullOrEmpty(code)) return;
-            if (BrowserSettings.TestDir != null) { LastCopiedNote = "2FA code (" + code.Length + " digits)"; return; }
+            CopySecret(code, "2FA code (" + code.Length + " digits)");
+        }
+        // 1.28.5: the same auto-clearing clipboard for a password ("Couldn't fill this page - Copy password"); note = what tests see
+        void CopySecret(string code, string note)
+        {
+            if (string.IsNullOrEmpty(code)) return;
+            if (BrowserSettings.TestDir != null) { LastCopiedNote = note; return; }
             try { Clipboard.SetText(code); clipOurs = code; } catch { return; }
             if (clipClear == null) { clipClear = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) }; clipClear.Tick += (a, b) => { clipClear.Stop(); try { if (clipOurs != null && Clipboard.ContainsText() && Clipboard.GetText() == clipOurs) Clipboard.Clear(); } catch { } clipOurs = null; }; }
             clipClear.Stop(); clipClear.Start();

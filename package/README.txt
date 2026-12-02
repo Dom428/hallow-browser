@@ -9,6 +9,13 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.28.5 - GOOGLE'S "VERIFY IT'S YOU" PAGE FILLS, THE PAGE'S ACCOUNT FIRST
+- Picking a login on Google's "To continue, first verify it's you" page fills the password again. Only boxes you
+  can see and type into are filled, and the browser checks the password stayed in; if a page still won't take it,
+  "Couldn't fill this page" offers Copy password (cleared from the clipboard after 30 seconds).
+- The suggestion list shows the logins for the account the page is for first ("For <email>"), then "Other accounts";
+  exactly one is highlighted. "Fill logins automatically when there's exactly one match" (off by default) counts it.
+
 WHAT'S NEW IN 1.28.4 - PASSWORD CHANGE PAGES, A STRONG PASSWORD IS NEVER LOST
 - Change-password pages without a username box (like Google's) now offer "Update the password for <username>
   on google.com?" - pick the login when the site has several, or save it as a new login with a username you type.

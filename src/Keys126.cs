@@ -49,7 +49,7 @@ namespace HallowBrowser
     // what the page said about the box you're in (no values)
     public class KfMsg { public string E, Kind; public double L, T, W, H; public int Seq; }
     // one row of the list
-    public class KfRow { public string Icon, Title, Sub, Kind; public bool Mono, Accent; public Func<Task<string>> Go; }
+    public class KfRow { public string Icon, Title, Sub, Kind; public bool Mono, Accent, Hi; public Func<Task<string>> Go; }   // 1.28.5: Kind "section" = a small heading (no Go); Hi = the one login for the page's account
     // Keys' answer to a match for the list: ok / off / locked / none (not running)
     public class KfAnswer { public string State = "none", Msg; public List<KeysItem> Logins = new List<KeysItem>(); public List<KeysCard> Items = new List<KeysCard>(); }
     // what Hallow Keys allows (Settings > Passwords): State = off / locked / ready; null = couldn't tell
@@ -219,7 +219,8 @@ namespace HallowBrowser
         public static int KfShown, KfFills, KfAutoFills, KfGenFills, KfRefused; public static string KfLastWhy;   // tests (never a value)
         public static string KfLastGen;   // 1.27 tests: where the last strong password came from ("keys" / "local (why)") - never the password
         public class KfState { public Tab Tab; public string Origin, Url, Kind, Head, Note, GenFrom; public KfMsg Msg; public List<KfRow> Rows = new List<KfRow>(); public DateTime ShownAt; public StackPanel Panel; public bool Locked;
-            public string Tip; public Action OnTip; public int Wait; }   // 1.28.1: the Start with Windows tip; Wait = the wait for Keys this list belongs to (0 = none)
+            public string Tip; public Action OnTip; public int Wait;
+            public string Account; }   // 1.28.5: the account the page is for (its own text - Keys1285.cs)   // 1.28.1: the Start with Windows tip; Wait = the wait for Keys this list belongs to (0 = none)
         public KfState Kf;   // the list that's open (or being made)
         Popup kfPop; bool kfHooked; readonly Queue<DateTime> kfRecent = new Queue<DateTime>();
 
@@ -263,7 +264,9 @@ namespace HallowBrowser
                 KfShow(st); return;
             }
             var kind = m.Kind == "otp" || m.Kind == "login" ? "login" : m.Kind;
+            var acctTask = m.Kind == "login" ? AccountFor(t, c, url) : Task.FromResult<string>(null);   // 1.28.5: which account the page is for
             var a = await Task.Run(() => KeysLink.MatchFor(url, kind));
+            var acct = await acctTask;
             var notOpen = a.State == "none" && await Task.Run(() => KeysOpen.ListState(a.State, KeysLink.RunningSoon(), KeysLink.Installed) == "notopen");   // 1.28.1
             string now; try { now = c.Source; } catch { now = null; }
             if (Kf != st || t.Core != c || Omni.Origin(now) != origin) return;
@@ -280,7 +283,7 @@ namespace HallowBrowser
             {
                 st.Head = "Hallow Keys";
                 KfGenReminderRow(st);   // 1.28.4
-                foreach (var it in a.Logins) { var item = it; st.Rows.Add(new KfRow { Icon = "key", Title = it.Username.Length > 0 ? it.Username : "(no username)", Sub = KeysLink.SavedFor(it), Kind = "login", Go = () => KfFillLogin(fst, item, false) }); }
+                KfLoginRows(st, fst, a.Logins, acct);   // 1.28.5: "For <account>" first, then "Other accounts"
             }
             else if (m.Kind == "otp")
             {
@@ -309,10 +312,11 @@ namespace HallowBrowser
         {
             var st = Kf; if (st == null || i < 0 || i >= st.Rows.Count) return "nothing to pick";
             if (!KeysInline.ClickOk(st.ShownAt, DateTime.Now)) { KfRefused++; KfLastWhy = "a click right as the list appeared"; return "ignored: the list had only just appeared"; }
-            var r = st.Rows[i]; var kb = KfKeyboardIn(); KfClose();
+            var r = st.Rows[i]; if (r.Go == null) return "nothing to pick";   // 1.28.5: a heading
+            var kb = KfKeyboardIn(); KfClose();
             if (kb && st.Tab.View != null) st.Tab.View.Focus();   // 1.27: picked with Enter - back to the page, where you were typing
             string msg; try { msg = await r.Go(); } catch { msg = "Something went wrong - nothing was filled."; }
-            if (msg != null && !msg.StartsWith("Filled") && !msg.StartsWith("Opening")) Toast(msg, 5);
+            if (msg != null && !msg.StartsWith("Filled") && !msg.StartsWith("Opening") && !msg.StartsWith(CantFillMsg)) Toast(msg, 5);   // 1.28.5: "Couldn't fill" has its own toast (Copy password)
             return msg;
         }
         // a login: the same steps as the key menu's (KeysLink.Fill), with the fill going into the box you were in
@@ -326,11 +330,14 @@ namespace HallowBrowser
             if (!KeysLink.IsOk(r)) { var m0 = KeysLink.WhyNot(r, "Login"); r.Clear(); return m0; }
             why = KeysLink.WhyNotFill(true, st.Origin, cur(), S.KeysOn); if (why != null) { r.Clear(); return "Not filled: " + why + "."; }
             var data = new Dictionary<string, object> { { "username", KeysLink.Get(r, "username") }, { "password", KeysLink.Get(r, "password") } };
-            var totp = KeysLink.Get(r, "totp"); var submit = KeysFill.Flag(r, "submit") && !auto; r.Clear();   // fill on load never signs in by itself
+            var totp = KeysLink.Get(r, "totp"); var submit = KeysFill.Flag(r, "submit") && !auto; var pass = KeysLink.Get(r, "password"); r.Clear();   // fill on load never signs in by itself
             Func<string, Task<string>> run = s => t.Core == null ? Task.FromResult<string>(null) : t.Core.ExecuteScriptAsync(s);
             var res = await KeysFill.Run(run, st.Origin, "login", data); data.Clear();
-            if (KeysFill.Str(res, "r") == "origin") { totp = null; return "Not filled: the page changed to another site."; }
-            if (KeysFill.Int(res, "filled") == 0) { totp = null; return "No login form found on this page."; }
+            if (KeysFill.Str(res, "r") == "origin") { totp = null; pass = null; return "Not filled: the page changed to another site."; }
+            // 1.28.5: the password must have stayed in its box (checked in the page, and once more a moment later); otherwise
+            // "Couldn't fill this page - Copy password" (1.26 - 1.28.4 said "Filled" or "No login form found" and that was it)
+            var bad = !await KeysLink.LoginStuck(run, st.Origin, res, pass); pass = null;
+            if (bad || KeysFill.Int(res, "filled") == 0) { totp = null; return CantFill(t, st.Origin, item, auto, bad); }
             KfFills++; t.TotpNext = null;
             var done = "Filled " + (item.Username.Length > 0 ? item.Username : item.Title);
             if (totp.Length > 0)
@@ -389,10 +396,15 @@ namespace HallowBrowser
         }
         async Task KfAutoFill(Tab t, CoreWebView2 c, string url, List<KeysItem> items)
         {
-            if (!KeysInline.FillOnLoadOk(S.KeysOn, S.KeysFillOnLoad, items.Count, url, t.AutoFilledUrl) || t.Core != c) return;
+            // 1.28.5: several logins, but exactly one whose username is the account the page is for (its hidden / read-only username box,
+            // its account chip, an email shown by the password box, or the username-first step) - that one counts as the one match; a single
+            // login for ANOTHER account than the one the page names is no longer filled by itself
+            if (items.Count == 0 || !KeysInline.FillOnLoadOk(S.KeysOn, S.KeysFillOnLoad, 1, url, t.AutoFilledUrl) || t.Core != c) return;
+            var one = AccountRules.OnlyMatch(items, await AccountFor(t, c, url));
+            if (one == null || !KeysInline.FillOnLoadOk(S.KeysOn, S.KeysFillOnLoad, 1, url, t.AutoFilledUrl) || t.Core != c) return;
             t.AutoFilledUrl = url;
-            var msg = await KfFillLogin(new Panels.KeysFlyoutState { Tab = t, Origin = Omni.Origin(url), Items = items }, items[0], true);
-            if (msg.StartsWith("Filled")) { KfAutoFills++; if (t == Active) Toast(msg.TrimEnd('.') + " from Hallow Keys (the only login for this site).", 4); }
+            var msg = await KfFillLogin(new Panels.KeysFlyoutState { Tab = t, Origin = Omni.Origin(url), Items = items }, one, true);
+            if (msg.StartsWith("Filled")) { KfAutoFills++; if (t == Active) Toast(msg.TrimEnd('.') + " from Hallow Keys (" + (items.Count == 1 ? "the only login for this site" : "the account this page is for") + ").", 4); }
         }
         void Kf126NavStarting(Tab x) { x.AutoFilledUrl = null; Kf1281NavStarting(x); if (Kf != null && Kf.Tab == x) KfClose(); }
 
@@ -409,7 +421,7 @@ namespace HallowBrowser
         {
             if (kfPop == null || !kfPop.IsOpen || Kf == null || Kf.Panel == null) return;
             var rows = Kf.Panel.Children.OfType<Button>().ToList();
-            var b = last ? rows.LastOrDefault() : rows.FirstOrDefault(); if (b != null) Keyboard.Focus(b);
+            var b = last ? rows.LastOrDefault() : rows.FirstOrDefault(x => x.Uid == "hi") ?? rows.FirstOrDefault(); if (b != null) Keyboard.Focus(b);   // 1.28.5: the page's account's login first
         }
         void KfShow(KfState st)
         {
@@ -471,8 +483,14 @@ namespace HallowBrowser
                     if (!string.IsNullOrEmpty(r.Sub)) { var m = Ui.Muted(r.Sub, 11.5); m.Margin = new Thickness(10, 2, 10, 4); sp.Children.Add(m); }
                     continue;
                 }
+                if (r.Kind == "section")   // 1.28.5: "For <account>" / "Other accounts"
+                {
+                    var sh = Ui.T(r.Title, 11, true, "Muted"); sh.TextTrimming = TextTrimming.CharacterEllipsis; sh.Tag = "section";
+                    sh.Margin = new Thickness(10, i == 0 || st.Rows[i - 1].Kind == "gensave" ? 2 : 8, 10, 2); sp.Children.Add(sh);
+                    continue;
+                }
                 var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); g.ColumnDefinitions.Add(new ColumnDefinition());
-                var ic = Ui.Icon(r.Icon, 13, r.Kind == "gensave" ? "Amber" : "Muted"); ic.VerticalAlignment = VerticalAlignment.Top; ic.Margin = new Thickness(0, 2, 0, 0); g.Children.Add(ic);
+                var ic = Ui.Icon(r.Icon, 13, r.Kind == "gensave" ? "Amber" : r.Hi ? "AccentBrush" : "Muted"); ic.VerticalAlignment = VerticalAlignment.Top; ic.Margin = new Thickness(0, 2, 0, 0); g.Children.Add(ic);
                 var tx = new StackPanel();
                 var tt = Ui.T(r.Title, 12.5, true, "Text"); tt.TextWrapping = TextWrapping.NoWrap; tt.TextTrimming = TextTrimming.CharacterEllipsis; tx.Children.Add(tt);
                 if (!string.IsNullOrEmpty(r.Sub))
@@ -483,7 +501,8 @@ namespace HallowBrowser
                 }
                 Grid.SetColumn(tx, 1); g.Children.Add(tx);
                 var b0 = new Button { Content = g, Style = Ui.S("MenuRow"), Tag = r.Kind, Padding = new Thickness(10, 6, 10, 6) };
-                System.Windows.Automation.AutomationProperties.SetName(b0, r.Title + (string.IsNullOrEmpty(r.Sub) || r.Mono ? "" : ", " + r.Sub));
+                System.Windows.Automation.AutomationProperties.SetName(b0, r.Title + (string.IsNullOrEmpty(r.Sub) || r.Mono ? "" : ", " + r.Sub) + (r.Hi ? ", the account this page is for" : ""));
+                if (r.Hi) { b0.Uid = "hi"; b0.SetResourceReference(Control.BackgroundProperty, "AccentSoft"); }   // 1.28.5: the one login for the page's account
                 b0.Click += (a, b) => pick(n);
                 sp.Children.Add(b0);
             }

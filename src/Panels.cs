@@ -129,7 +129,7 @@ namespace HallowBrowser
                 var item = it;
                 var row = Ui.MenuRow("key", (it.Username.Length > 0 ? it.Username : "(no username)") + "  ·  " + KeysLink.SavedFor(it), null, null);   // 1.28.3: "- saved for <host>" when the title names another site
                 if (KeysLink.SavedFor(it) != it.Title) { var g0 = row.Content as Grid; var tb0 = g0 == null ? null : g0.Children.OfType<TextBlock>().FirstOrDefault(); if (tb0 != null) { tb0.TextWrapping = TextWrapping.Wrap; tb0.TextTrimming = TextTrimming.None; } row.ToolTip = KeysLink.SavedFor(it) + " - Hallow Keys offers it here because this site is saved in it"; }
-                row.Click += async (a, b) => { st.Popup.IsOpen = false; var msg = await Pick(w, st, item); w.Toast(msg, 4); };
+                row.Click += async (a, b) => { st.Popup.IsOpen = false; var msg = await Pick(w, st, item); if (!msg.StartsWith(BrowserWindow.CantFillMsg)) w.Toast(msg, 4); };   // 1.28.5: "Couldn't fill" shows its own toast (Copy password)
                 sp.Children.Add(row);
             }
             if (!t.KeysLocked && !notOpen) KeysMenu123(w, st, sp);   // 1.23: the security code, 2FA codes, cards, contact info
@@ -146,7 +146,8 @@ namespace HallowBrowser
             var t = st.Tab; t.TotpNext = null;   // 1.23: a new fill replaces a code that was waiting
             return KeysLink.Fill(item, true, st.Origin, () => t.Core != null ? t.Core.Source : t.Url, w.S.KeysOn,
                 script => t.Core == null ? Task.FromResult<string>(null) : t.Core.ExecuteScriptAsync(script),
-                () => { var u = t.Core != null ? t.Core.Source : t.Url; t.TotpNext = new TotpNext { Id = item.Id, Url = u, Title = item.Username.Length > 0 ? item.Username : item.Title, Until = DateTime.Now.AddSeconds(KeysFill.TotpSeconds) }; });   // 1.23: its 2FA code goes into the next page
+                () => { var u = t.Core != null ? t.Core.Source : t.Url; t.TotpNext = new TotpNext { Id = item.Id, Url = u, Title = item.Username.Length > 0 ? item.Username : item.Title, Until = DateTime.Now.AddSeconds(KeysFill.TotpSeconds) }; },   // 1.23: its 2FA code goes into the next page
+                () => { BrowserWindow.KfCantFills++; BrowserWindow.LastCantFillWhy = "key menu"; w.CantFillToast(t, st.Origin, item); });   // 1.28.5: "Couldn't fill this page - Copy password"
         }
 
         // ---------------------------------------------------------------- Hallow Shield: its own popup in a small window under the button

@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.28.4.0")]
-[assembly: AssemblyFileVersion("1.28.4.0")]
+[assembly: AssemblyVersion("1.28.5.0")]
+[assembly: AssemblyFileVersion("1.28.5.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.28.4";
+        public const string Version = "1.28.5";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -329,6 +329,18 @@ namespace HallowBrowser
             {
                 SnapLight = light; LoadTheme(Application.Current);
                 var sfx = light ? "-light" : "";
+                // 1.28.5: a Google-style "verify it's you" page - the list with "For <account>" first (two logins for it; one, highlighted)
+                // and "Other accounts", and "Couldn't fill this page" with Copy password - at 1280 and 900 px (made-up names; nothing contacted)
+                foreach (var width in new[] { 1280.0, 900.0 })
+                {
+                    var wsfx = width < 1000 ? "-900" : ""; s.VerticalTabs = false; s.VTabsCollapsed = false;
+                    foreach (var a5 in new[] { "grouped", "one", "cantfill" })
+                    {
+                        var aw = new BrowserWindow(s, true) { Width = width, Height = 800 }; aw.SnapFill("news", false, false); aw.SnapKf1285(a5);
+                        Snap.Save(aw, Path.Combine(dir, "account-" + a5 + wsfx + sfx + ".png"), width, 800); aw.Close();
+                    }
+                }
+                if (Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "1285") continue;   // developer: just 1.28.5's pictures
                 // 1.28.4: password change pages - the update prompt (one login, from the reminder), the picker (nothing picked, one picked,
                 // a new login), a new login with the username box, locked; the amber "Unsaved password" key and the list's reminder row -
                 // at 1280 and 900 px (made-up names; nothing contacted)

@@ -82,6 +82,7 @@ namespace HallowBrowser.Tests
             if (mode == "v1161") return Integration1161.Main(exe, dir);   // 1.16.1: Twitch script v5 - more backups, lower quality for the break, the badge, the cover only when all fail
             if (mode == "v1163") return Integration1163.Main(exe, dir);   // 1.16.3: channel extensions over the video hidden, the cover check (the white Twitch player)
             if (mode == "v117") return Integration117.Main(exe, dir);   // 1.17: arrow keys in the address bar list, magnet links to Hallow Torrents
+            if (mode == "v1285") return Integration1285.Main(exe, dir);   // 1.28.5: the REAL pair - a Google-style "verify it's you" page: the visible box filled (hidden boxes left alone, a page keeping its own copy), the page's account first, Copy password when it can't
             if (mode == "v1284") return Integration1284.Main(exe, dir);   // 1.28.4: the REAL pair - password change pages without a username box (update one, pick one of two, new login) and the "Unsaved password" reminder
             if (mode == "v1283") return Integration1283.Main(exe, dir);   // 1.28.3: the REAL pair - which saved website matched ("<title> - saved for <host>") in the list and the key menu
             if (mode == "v1282") return Integration1282.Main(exe, dir);   // 1.28.2: profiles end to end - add (dialog), switch, rename, remove (test Recycle Bin), Settings at Profiles, StartWith, test mode in every profile process

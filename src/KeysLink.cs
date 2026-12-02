@@ -108,7 +108,9 @@ namespace HallowBrowser
 
         // asks Keys for one login (only for the pinned origin, only after the click) and fills it into the page.
         // run: executes a script in the tab's top frame and returns its JSON result. Returns a short message for the user.
-        public static async Task<string> Fill(KeysItem item, bool clicked, string pinnedOrigin, Func<string> currentUrl, bool keysOn, Func<string, Task<string>> run, Action totpLater = null)
+        // 1.28.5: the fill is keys-fill.js's "login" (visible, editable boxes only; checked - FillScript below is 1.15's, kept for reference
+        // and its tests); cantFill: the password didn't go in (the caller offers "Couldn't fill this page - Copy password")
+        public static async Task<string> Fill(KeysItem item, bool clicked, string pinnedOrigin, Func<string> currentUrl, bool keysOn, Func<string, Task<string>> run, Action totpLater = null, Action cantFill = null)
         {
             var why = WhyNotFill(clicked, pinnedOrigin, currentUrl(), keysOn);
             if (why != null) return "Not filled: " + why + ".";
@@ -119,12 +121,14 @@ namespace HallowBrowser
             // the tab may have moved on while Keys answered
             why = WhyNotFill(clicked, pinnedOrigin, currentUrl(), keysOn);
             if (why != null) { r.Clear(); return "Not filled: " + why + "."; }
-            var script = FillScript(pinnedOrigin, S(r, "username"), S(r, "password"));
+            var data = new Dictionary<string, object> { { "username", S(r, "username") }, { "password", S(r, "password") } }; var pass = S(r, "password");
             var totp = S(r, "totp"); var submit = B(r, "submit");   // 1.23: the login's 2FA code (if it has one) and Instant login (Keys' own decision)
             r.Clear();
-            string res; try { res = await run(script); } catch { res = null; } finally { script = null; }
-            if (res == null) { totp = null; return "The page didn't let Hallow Browser fill it."; }
-            if (res.Contains("filled"))
+            var res = await KeysFill.Run(run, pinnedOrigin, "login", data); data.Clear();
+            var rr = KeysFill.Str(res, "r");
+            if (rr == "origin") { totp = null; pass = null; return "Not filled: the page changed to another site."; }
+            var stuck = rr == "ok" && await LoginStuck(run, pinnedOrigin, res, pass); pass = null;
+            if (stuck && KeysFill.Int(res, "filled") > 0)
             {
                 var done = "Filled " + (item.Username.Length > 0 ? item.Username : item.Title);
                 if (totp.Length > 0)
@@ -141,8 +145,9 @@ namespace HallowBrowser
                 return done + ".";
             }
             totp = null;
-            if (res.Contains("origin")) return "Not filled: the page changed to another site.";
-            return "No login form found on this page.";
+            if (cantFill != null) { cantFill(); return BrowserWindow.CantFillMsg + " - Copy password"; }
+            if (rr != "ok") return "The page didn't let Hallow Browser fill it.";
+            return KeysFill.Flag(res, "pwBad") ? BrowserWindow.CantFillMsg + "." : "No login form found on this page.";
         }
 
         // the in-page part: top frame only, the same origin again, a visible password field; fills like typing (input/change events)
