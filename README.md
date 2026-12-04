@@ -46,6 +46,37 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.29: a smarter Hallow Keys list (with Hallow Keys 2.30)
+
+- **Site icons.** Each login in the list shows its site's icon. If the site has none, you get a letter tile in the colour of the
+  login's Hallow Keys folder. Special rows keep their own icons (the 2FA code keeps its shield).
+- **Search all your logins.** Click the search icon in the list's head, or just start typing while you're in the list.
+  - With Hallow Keys 2.30 the results come in two groups: **For this site** and **Other logins**. Only titles, usernames and
+    websites come back, never a password.
+  - With an older Hallow Keys the browser filters this site's logins itself and says *Update Hallow Keys to 2.30 to search all
+    logins*.
+- **A login saved for another site asks first.** Picking one of the **Other logins** shows a question in the list itself:
+  *This login is saved for X. Fill it on Y? Only do this if you trust Y.* Cancel is focused.
+  - Only after you say yes does Hallow Keys fill it. It allows that on secure (https) pages only, into the page itself (not a
+    frame), never signs in by itself, and notes both sites in its Activity list.
+  - Nothing is added to the login by itself. The toast offers **Also use this login on Y** if you want it there from now on.
+- **"⋯" on each login** (or right-click, the menu key, Shift+F10):
+  - Fill
+  - Copy username
+  - Copy password (cleared from the clipboard after 30 seconds)
+  - Copy 2FA code (when the login has one)
+  - Show in Hallow Keys (Keys opens at that login)
+  - Not on this site: Hallow Keys stops offering that login on this site. Undo it from the toast, or with Offer again in the
+    login's details in Hallow Keys.
+- **"⋯" in the list's head:**
+  - Generate password (copied)
+  - Add a login for this site (opens Hallow Keys)
+  - Open Hallow Keys
+  - Password settings
+- **Still the same:** the look, arrows / Enter / Esc, and "Fills only on <host>".
+- **Tested** against the real Hallow Keys 2.30 in its test mode with a made-up vault (`v129`), and against 2.29 for the older-Keys
+  hint.
+
 ## What's new in 1.28.5: Google's "verify it's you" page fills, and the page's own account comes first
 
 - **"I picked my Google login and the password didn't go in" - fixed.** On Google's "Hi <name> - To continue, first verify it's

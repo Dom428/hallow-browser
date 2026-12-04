@@ -9,6 +9,15 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.29 - A SMARTER HALLOW KEYS LIST (WITH HALLOW KEYS 2.30)
+- Each login in the list shows its site's icon (or a letter in its Hallow Keys folder's colour).
+- Search all your logins: click the search icon in the list, or just start typing in it. Results come as
+  "For this site" and "Other logins". An older Hallow Keys searches this site's logins only.
+- A login saved for another site asks first ("This login is saved for X. Fill it on Y?"). Afterwards you can choose
+  "Also use this login on Y".
+- "..." on a login: Fill, Copy username, Copy password, Copy 2FA code, Show in Hallow Keys, Not on this site.
+- "..." in the list's head: Generate password, Add a login for this site, Open Hallow Keys, Password settings.
+
 WHAT'S NEW IN 1.28.5 - GOOGLE'S "VERIFY IT'S YOU" PAGE FILLS, THE PAGE'S ACCOUNT FIRST
 - Picking a login on Google's "To continue, first verify it's you" page fills the password again. Only boxes you
   can see and type into are filled, and the browser checks the password stayed in; if a page still won't take it,

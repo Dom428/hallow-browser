@@ -25,7 +25,7 @@ using Microsoft.Web.WebView2.Core;
 namespace HallowBrowser
 {
     public class KeysCard { public string Id, Title, Sub; public bool HasCvc; }   // a card or an Identity item: what the menu shows
-    public class TotpNext { public string Id, Url, Title; public DateTime Until; }
+    public class TotpNext { public string Id, Url, Title; public DateTime Until; public bool Cross; }   // 1.29: Cross = the login was saved for another site (you said yes)
     public class CvcPending { public string Id, Title, Origin; public DateTime Until; }
 
     public static partial class KeysLink
@@ -160,7 +160,7 @@ namespace HallowBrowser
             if (otp > 0 && KeysFill.TotpNextOk(t.TotpNext, url, DateTime.Now))
             {
                 var p = t.TotpNext; t.TotpNext = null;
-                var r = await Task.Run(() => KeysLink.AskTotp(url, p.Id, p.Url));
+                var r = await Task.Run(() => KeysLink.AskTotp(url, p.Id, p.Url, p.Cross));   // 1.29: another site's login: crossSite again (https, the page itself)
                 if (t.Url == url && t.Core == c && KeysLink.IsOk(r) && Omni.Origin(t.Core.Source) == origin)
                 {
                     var code = KeysLink.Get(r, "totp"); r.Clear();

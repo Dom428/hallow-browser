@@ -49,7 +49,8 @@ namespace HallowBrowser
     // what the page said about the box you're in (no values)
     public class KfMsg { public string E, Kind; public double L, T, W, H; public int Seq; }
     // one row of the list
-    public class KfRow { public string Icon, Title, Sub, Kind; public bool Mono, Accent, Hi; public Func<Task<string>> Go; }   // 1.28.5: Kind "section" = a small heading (no Go); Hi = the one login for the page's account
+    public class KfRow { public string Icon, Title, Sub, Kind; public bool Mono, Accent, Hi; public Func<Task<string>> Go;   // 1.28.5: Kind "section" = a small heading (no Go); Hi = the one login for the page's account
+        public KeysItem Item; public bool Other, Stay, Menu; }   // 1.29 (Keys129.cs): the login (its site's icon, its "⋯" menu), Other = saved for another site, Stay = the list stays open (a menu, the question); Kind "text" = a line of text
     // Keys' answer to a match for the list: ok / off / locked / none (not running)
     public class KfAnswer { public string State = "none", Msg; public List<KeysItem> Logins = new List<KeysItem>(); public List<KeysCard> Items = new List<KeysCard>(); }
     // what Hallow Keys allows (Settings > Passwords): State = off / locked / ready; null = couldn't tell
@@ -187,7 +188,7 @@ namespace HallowBrowser
                 {
                     var d = o as Dictionary<string, object>; if (d == null) continue;
                     if (kind == "card" || kind == "identity") a.Items.Add(new KeysCard { Id = S(d, "id"), Title = S(d, "title"), Sub = S(d, "sub"), HasCvc = B(d, "cvc") });
-                    else a.Logins.Add(new KeysItem { Id = S(d, "id"), Title = S(d, "title"), Username = S(d, "username"), Totp = B(d, "totp"), Matched = S(d, "matched") });
+                    else a.Logins.Add(ItemOf(d));   // 1.29: + the main website and folder look (Keys 2.30)
                 }
             return a;
         }
@@ -220,7 +221,11 @@ namespace HallowBrowser
         public static string KfLastGen;   // 1.27 tests: where the last strong password came from ("keys" / "local (why)") - never the password
         public class KfState { public Tab Tab; public string Origin, Url, Kind, Head, Note, GenFrom; public KfMsg Msg; public List<KfRow> Rows = new List<KfRow>(); public DateTime ShownAt; public StackPanel Panel; public bool Locked;
             public string Tip; public Action OnTip; public int Wait;
-            public string Account; }   // 1.28.5: the account the page is for (its own text - Keys1285.cs)   // 1.28.1: the Start with Windows tip; Wait = the wait for Keys this list belongs to (0 = none)
+            public string Account;   // 1.28.5: the account the page is for (its own text - Keys1285.cs)   // 1.28.1: the Start with Windows tip; Wait = the wait for Keys this list belongs to (0 = none)
+            // 1.29 (Keys129.cs): a login list can search; View = list / menu / options / confirm; the list's own rows are kept for "back"
+            public bool Searchable, Searching; public string View = "list", Query = "", Hint, ListHead; public KeysItem Pending; public List<KeysItem> Logins = new List<KeysItem>();
+            public Panels.KeysFlyoutState Fst; public List<KfRow> BaseRows = new List<KfRow>(), ListRows; public TextBox SearchBox; public Action<int> Pick;
+            public Action OnSearchOpen, OnOptions, OnBack; public Action<string> OnQuery; public Action<int> OnMenu; }
         public KfState Kf;   // the list that's open (or being made)
         Popup kfPop; bool kfHooked; readonly Queue<DateTime> kfRecent = new Queue<DateTime>();
 
@@ -284,6 +289,8 @@ namespace HallowBrowser
                 st.Head = "Hallow Keys";
                 KfGenReminderRow(st);   // 1.28.4
                 KfLoginRows(st, fst, a.Logins, acct);   // 1.28.5: "For <account>" first, then "Other accounts"
+                st.Searchable = true; st.Logins = a.Logins; st.Fst = fst; st.ListHead = st.Head;   // 1.29: search, "⋯" menus (Keys129.cs)
+                st.BaseRows = st.Rows.ToList(); st.ListRows = st.Rows;
             }
             else if (m.Kind == "otp")
             {
@@ -313,6 +320,7 @@ namespace HallowBrowser
             var st = Kf; if (st == null || i < 0 || i >= st.Rows.Count) return "nothing to pick";
             if (!KeysInline.ClickOk(st.ShownAt, DateTime.Now)) { KfRefused++; KfLastWhy = "a click right as the list appeared"; return "ignored: the list had only just appeared"; }
             var r = st.Rows[i]; if (r.Go == null) return "nothing to pick";   // 1.28.5: a heading
+            if (r.Stay) { string m0; try { m0 = await r.Go(); } catch { m0 = "Something went wrong."; } return m0 ?? "stay"; }   // 1.29: a menu / the question - the list stays open
             var kb = KfKeyboardIn(); KfClose();
             if (kb && st.Tab.View != null) st.Tab.View.Focus();   // 1.27: picked with Enter - back to the page, where you were typing
             string msg; try { msg = await r.Go(); } catch { msg = "Something went wrong - nothing was filled."; }
@@ -320,32 +328,34 @@ namespace HallowBrowser
             return msg;
         }
         // a login: the same steps as the key menu's (KeysLink.Fill), with the fill going into the box you were in
-        public async Task<string> KfFillLogin(Panels.KeysFlyoutState st, KeysItem item, bool auto)
+        public async Task<string> KfFillLogin(Panels.KeysFlyoutState st, KeysItem item, bool auto, bool cross = false)   // 1.29: cross = another site's login, after you said yes
         {
             var t = st.Tab; Func<string> cur = () => t.Core != null ? t.Core.Source : t.Url;
             var why = KeysLink.WhyNotFill(true, st.Origin, cur(), S.KeysOn); if (why != null) return "Not filled: " + why + ".";
+            if (cross && (auto || !KeysFill.IsHttps(cur()))) return "Not filled: " + KeysPick129.HttpsOnly;
             var url = cur();
-            var r = await Task.Run(() => KeysLink.AskFill(url, item.Id));
+            var r = await Task.Run(() => KeysLink.AskFill(url, item.Id, cross));
             if (r == null) return "Hallow Keys didn't answer.";
             if (!KeysLink.IsOk(r)) { var m0 = KeysLink.WhyNot(r, "Login"); r.Clear(); return m0; }
             why = KeysLink.WhyNotFill(true, st.Origin, cur(), S.KeysOn); if (why != null) { r.Clear(); return "Not filled: " + why + "."; }
             var data = new Dictionary<string, object> { { "username", KeysLink.Get(r, "username") }, { "password", KeysLink.Get(r, "password") } };
-            var totp = KeysLink.Get(r, "totp"); var submit = KeysFill.Flag(r, "submit") && !auto; var pass = KeysLink.Get(r, "password"); r.Clear();   // fill on load never signs in by itself
+            var totp = KeysLink.Get(r, "totp"); var submit = KeysFill.Flag(r, "submit") && !auto && !cross; var pass = KeysLink.Get(r, "password"); r.Clear();   // fill on load (and another site's login) never signs in by itself
             Func<string, Task<string>> run = s => t.Core == null ? Task.FromResult<string>(null) : t.Core.ExecuteScriptAsync(s);
             var res = await KeysFill.Run(run, st.Origin, "login", data); data.Clear();
             if (KeysFill.Str(res, "r") == "origin") { totp = null; pass = null; return "Not filled: the page changed to another site."; }
             // 1.28.5: the password must have stayed in its box (checked in the page, and once more a moment later); otherwise
             // "Couldn't fill this page - Copy password" (1.26 - 1.28.4 said "Filled" or "No login form found" and that was it)
             var bad = !await KeysLink.LoginStuck(run, st.Origin, res, pass); pass = null;
-            if (bad || KeysFill.Int(res, "filled") == 0) { totp = null; return CantFill(t, st.Origin, item, auto, bad); }
-            KfFills++; t.TotpNext = null;
+            if (bad || KeysFill.Int(res, "filled") == 0) { totp = null; return CantFill(t, st.Origin, item, auto, bad, cross); }
+            KfFills++; t.TotpNext = null; if (cross) KfCrossFills++;
             var done = "Filled " + (item.Username.Length > 0 ? item.Username : item.Title);
             if (totp.Length > 0)
             {
                 var tr = await KeysFill.Run(run, st.Origin, "totp", new Dictionary<string, object> { { "totp", totp } }); totp = null;
                 if (KeysFill.Int(tr, "filled") > 0) done += " and the 2FA code";
-                else t.TotpNext = new TotpNext { Id = item.Id, Url = cur(), Title = item.Username.Length > 0 ? item.Username : item.Title, Until = DateTime.Now.AddSeconds(KeysFill.TotpSeconds) };
+                else t.TotpNext = new TotpNext { Id = item.Id, Url = cur(), Title = item.Username.Length > 0 ? item.Username : item.Title, Until = DateTime.Now.AddSeconds(KeysFill.TotpSeconds), Cross = cross };
             }
+            if (cross) { KfAlsoOffer129(t, cur(), item, done + "."); return done + "."; }   // 1.29: then "Also use this login on <host>" - only if you click it
             if (submit && KeysFill.InstantOk(true, st.Origin, cur()))
             {
                 var ir = await KeysFill.Run(run, st.Origin, "instant", null);
@@ -425,6 +435,7 @@ namespace HallowBrowser
         }
         void KfShow(KfState st)
         {
+            Kf129Wire(st);   // 1.29: search, "⋯" menus, back
             st.Panel = KfPanel(st, i => { var _ = KfPick(i); });
             st.ShownAt = DateTime.Now; KfShown++;
             if (BrowserSettings.Offscreen || snap || !IsVisible || st.Tab.View == null || st.Tab != Active) return;   // tests read it through the pipe (never on screen)
@@ -438,8 +449,10 @@ namespace HallowBrowser
             }
             double z0 = 1; try { z0 = st.Tab.View.ZoomFactor; } catch { }
             var f = Ui.Flyout(st.Panel, KeysInline.Width(st.Msg, z0, st.Tab.View.ActualWidth));
+            f.PreviewTextInput += (a, e) => KfTypeToSearch(st, e);   // 1.29: typing while you're in the list searches
             f.PreviewKeyDown += (a, e) =>
             {
+                if (KfKey129(st, e)) { e.Handled = true; return; }   // 1.29: Esc goes back / clears the search first; the menu key opens a row's menu
                 if (e.Key == Key.Escape || e.Key == Key.Tab) { e.Handled = true; var t = st.Tab; KfClose(); if (t.View != null) t.View.Focus(); }   // 1.27: Tab too - back to the page
                 else if (e.Key == Key.Up || e.Key == Key.Down)
                 {
@@ -469,28 +482,42 @@ namespace HallowBrowser
         // the list's look: a small label, the rows (title + muted second line), a quiet note; the unlock row is the one accent action
         public static StackPanel KfPanel(KfState st, Action<int> pick)
         {
-            var sp = new StackPanel();
-            var head = Ui.Row(Ui.Icon("key", 11, "AccentBrush"), Ui.Label(st.Head ?? "Hallow Keys")); head.Margin = new Thickness(10, 6, 10, 4);
-            ((FrameworkElement)head.Children[0]).Margin = new Thickness(0, 0, 7, 8);
-            sp.Children.Add(head);
+            var sp = new StackPanel(); st.Pick = pick;
+            sp.Children.Add(KfHead129(st));   // 1.29: the head (Keys129.cs) - for a login list with search and "⋯"
+            KfRows(sp, st, pick);
+            return sp;
+        }
+        // the rows, the hint, the note and the tip (1.29: on their own, so a search redraws only them)
+        public static void KfRows(StackPanel sp, KfState st, Action<int> pick)
+        {
+            if (pick == null) pick = i => { };
             for (int i = 0; i < st.Rows.Count; i++)
             {
                 var r = st.Rows[i]; var n = i;
                 if (r.Accent)
                 {
-                    var go = new Button { Content = Ui.IconText(r.Icon, r.Title, 12.5, "AccentBtnText"), Style = Ui.S("Accent"), Tag = r.Kind, Margin = new Thickness(10, 2, 10, 4), HorizontalAlignment = HorizontalAlignment.Stretch };
+                    var go = new Button { Content = Ui.IconText(r.Icon, r.Title, 12.5, "AccentBtnText"), Style = Ui.S("Accent"), Tag = r.Kind, Margin = new Thickness(10, 2, 10, 4), HorizontalAlignment = HorizontalAlignment.Stretch, CommandParameter = n };
                     go.Click += (a, b) => pick(n); sp.Children.Add(go);
                     if (!string.IsNullOrEmpty(r.Sub)) { var m = Ui.Muted(r.Sub, 11.5); m.Margin = new Thickness(10, 2, 10, 4); sp.Children.Add(m); }
                     continue;
                 }
-                if (r.Kind == "section")   // 1.28.5: "For <account>" / "Other accounts"
+                if (r.Kind == "section")   // 1.28.5: "For <account>" / "Other accounts"; 1.29: "For this site" / "Other logins"
                 {
                     var sh = Ui.T(r.Title, 11, true, "Muted"); sh.TextTrimming = TextTrimming.CharacterEllipsis; sh.Tag = "section";
                     sh.Margin = new Thickness(10, i == 0 || st.Rows[i - 1].Kind == "gensave" ? 2 : 8, 10, 2); sp.Children.Add(sh);
                     continue;
                 }
-                var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); g.ColumnDefinitions.Add(new ColumnDefinition());
-                var ic = Ui.Icon(r.Icon, 13, r.Kind == "gensave" ? "Amber" : r.Hi ? "AccentBrush" : "Muted"); ic.VerticalAlignment = VerticalAlignment.Top; ic.Margin = new Thickness(0, 2, 0, 0); g.Children.Add(ic);
+                if (r.Kind == "text")   // 1.29: the question for another site's login
+                {
+                    var q = Ui.T(r.Title, 12.5, true, "Text"); q.Tag = "text"; q.Margin = new Thickness(10, 4, 10, 4); sp.Children.Add(q);
+                    if (!string.IsNullOrEmpty(r.Sub)) { var qs = Ui.T(r.Sub, 11.5, false, "AmberText"); qs.Margin = new Thickness(10, 0, 10, 8); sp.Children.Add(qs); }
+                    continue;
+                }
+                var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                FrameworkElement ic;
+                if (r.Item != null && (r.Kind == "login" || r.Kind == "other")) ic = KfTile129(r);   // 1.29: the site's icon / a letter in the folder's colour
+                else { ic = Ui.Icon(r.Icon, 13, r.Kind == "gensave" ? "Amber" : r.Hi ? "AccentBrush" : "Muted"); ic.VerticalAlignment = VerticalAlignment.Top; ic.Margin = new Thickness(0, 2, 0, 0); }
+                g.Children.Add(ic);
                 var tx = new StackPanel();
                 var tt = Ui.T(r.Title, 12.5, true, "Text"); tt.TextWrapping = TextWrapping.NoWrap; tt.TextTrimming = TextTrimming.CharacterEllipsis; tx.Children.Add(tt);
                 if (!string.IsNullOrEmpty(r.Sub))
@@ -500,15 +527,24 @@ namespace HallowBrowser
                     tx.Children.Add(sb);
                 }
                 Grid.SetColumn(tx, 1); g.Children.Add(tx);
-                var b0 = new Button { Content = g, Style = Ui.S("MenuRow"), Tag = r.Kind, Padding = new Thickness(10, 6, 10, 6) };
-                System.Windows.Automation.AutomationProperties.SetName(b0, r.Title + (string.IsNullOrEmpty(r.Sub) || r.Mono ? "" : ", " + r.Sub) + (r.Hi ? ", the account this page is for" : ""));
+                if (r.Menu)   // 1.29: "⋯" - the login's menu (also right-click, the menu key, Shift+F10)
+                {
+                    var more = Ui.Tool("ellipsis-vertical", "More for this login", () => { if (st.OnMenu != null) st.OnMenu(n); }, 12);
+                    more.Focusable = false; more.Padding = new Thickness(6, 3, 6, 3); more.Margin = new Thickness(4, 0, -4, 0); more.VerticalAlignment = VerticalAlignment.Center; more.Tag = "more";
+                    System.Windows.Automation.AutomationProperties.SetName(more, "More for " + r.Title);
+                    Grid.SetColumn(more, 2); g.Children.Add(more);
+                }
+                var b0 = new Button { Content = g, Style = Ui.S("MenuRow"), Tag = r.Kind, Padding = new Thickness(10, 6, 10, 6), CommandParameter = n, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+                System.Windows.Automation.AutomationProperties.SetName(b0, r.Title + (string.IsNullOrEmpty(r.Sub) || r.Mono ? "" : ", " + r.Sub) + (r.Hi ? ", the account this page is for" : "") + (r.Other ? ", saved for another site" : ""));
                 if (r.Hi) { b0.Uid = "hi"; b0.SetResourceReference(Control.BackgroundProperty, "AccentSoft"); }   // 1.28.5: the one login for the page's account
                 b0.Click += (a, b) => pick(n);
+                if (r.Menu) b0.MouseRightButtonUp += (a, b) => { b.Handled = true; if (st.OnMenu != null) st.OnMenu(n); };
                 sp.Children.Add(b0);
             }
+            if (!string.IsNullOrEmpty(st.Hint)) { var h = Ui.Muted(st.Hint, 11); h.Tag = "hint"; h.Margin = new Thickness(10, 4, 10, 2); sp.Children.Add(h); }   // 1.29: "Update Hallow Keys to 2.30 to search all logins"
+            if (st.View != "list") return;
             if (!string.IsNullOrEmpty(st.Note)) { var note = Ui.Muted(st.Note, 10.5); note.Margin = new Thickness(10, 4, 10, 4); sp.Children.Add(note); }
             if (!string.IsNullOrEmpty(st.Tip)) sp.Children.Add(TipLine(st.Tip, st.OnTip ?? (() => { }), new Thickness(10, 2, 6, 4)));   // 1.28.1
-            return sp;
         }
         // tests: the list's rows as text ("kind|title|sub" - the strong password itself is never reported)
         public List<string> KfRowsShown() { var st = Kf; return st == null ? new List<string>() : st.Rows.Select(r => r.Kind + "|" + r.Title + "|" + (r.Mono ? "(" + r.Sub.Length + " characters)" : r.Sub)).ToList(); }

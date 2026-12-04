@@ -323,6 +323,7 @@ namespace HallowBrowser
             add("news.example.com", "#2563EB", "newspaper"); add("guides.example.com", "#059669", "book-open"); add("patch.example.com", "#D97706", "file-import");
             add("season.example.com", "#DB2777", "star"); add("status.example.com", "#0891B2", "server"); add("loadouts.example", "#7C3AED", "gamepad");
             add("drivers.example", "#DC2626", "microchip"); add("speedrun.example", "#65A30D", "bolt"); add("hallow.example", "#7C3AED", "shield-halved");
+            add("play.example", "#2563EB", "gamepad");   // 1.29: the made-up sign-in page of the Hallow Keys list pictures
             return res;
         }
     }

@@ -116,7 +116,7 @@ namespace HallowBrowser
         void KfLoginRows(KfState st, Panels.KeysFlyoutState fst, List<KeysItem> logins, string account)
         {
             st.Account = account;
-            Func<KeysItem, KfRow> row = it => { var item = it; return new KfRow { Icon = "key", Title = it.Username.Length > 0 ? it.Username : "(no username)", Sub = KeysLink.SavedFor(it), Kind = "login", Go = () => KfFillLogin(fst, item, false) }; };
+            Func<KeysItem, KfRow> row = it => { var item = it; return new KfRow { Icon = "key", Title = it.Username.Length > 0 ? it.Username : "(no username)", Sub = KeysLink.SavedFor(it), Kind = "login", Item = item, Menu = true, Go = () => KfFillLogin(fst, item, false) }; };   // 1.29: + the site icon and "⋯"
             var g = AccountRules.Group(logins, account);
             if (g.Item1.Count == 0) { foreach (var it in logins) st.Rows.Add(row(it)); return; }
             st.Rows.Add(new KfRow { Kind = "section", Title = AccountRules.ForHead(account) });
@@ -127,26 +127,26 @@ namespace HallowBrowser
         }
 
         // the password didn't go in: "Couldn't fill this page" with "Copy password" (never for the fill on load - that one stays quiet)
-        string CantFill(Tab t, string origin, KeysItem item, bool auto, bool bad)
+        string CantFill(Tab t, string origin, KeysItem item, bool auto, bool bad, bool cross = false)
         {
             KfCantFills++; LastCantFillWhy = bad ? "the password didn't stay in its box" : "no box to fill";
-            if (!auto) CantFillToast(t, origin, item);
+            if (!auto) CantFillToast(t, origin, item, cross);
             return CantFillMsg + " - Copy password";
         }
-        public void CantFillToast(Tab t, string origin, KeysItem item)
+        public void CantFillToast(Tab t, string origin, KeysItem item, bool cross = false)
         {
             if (t != Active) return;
             ToastWith(CantFillMsg + ". Copy the password, then paste it into the box.", 15,
-                Tuple.Create("Copy password", "copy", (Action)(() => { var _ = CopyLoginPassword(t, origin, item); })));
+                Tuple.Create("Copy password", "copy", (Action)(() => { var _ = CopyLoginPassword(t, origin, item, cross); })));
         }
         // "Copy password": Hallow Keys is asked again on this click (the same checks as a fill: your click, the same site), then the
         // auto-clearing clipboard (cleared after 30 seconds if it's still there)
-        public async Task<string> CopyLoginPassword(Tab t, string origin, KeysItem item)
+        public async Task<string> CopyLoginPassword(Tab t, string origin, KeysItem item, bool cross = false)   // 1.29: cross = another site's login (Keys 2.30 checks https and the page itself)
         {
             Func<string> cur = () => t.Core != null ? t.Core.Source : t.Url;
             var why = KeysLink.WhyNotFill(true, origin, cur(), S.KeysOn); if (why != null) { Toast("Not copied: " + why + ".", 5); return "refused"; }
             var url = cur();
-            var r = await Task.Run(() => KeysLink.AskFill(url, item.Id));
+            var r = await Task.Run(() => KeysLink.AskFill(url, item.Id, cross, "copy"));
             if (r == null) { Toast("Hallow Keys didn't answer.", 5); return "no answer"; }
             if (!KeysLink.IsOk(r)) { var m = KeysLink.WhyNot(r, "Login"); r.Clear(); Toast(m, 5); return "no"; }
             var pw = KeysLink.Get(r, "password"); r.Clear();

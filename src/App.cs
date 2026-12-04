@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.28.5.0")]
-[assembly: AssemblyFileVersion("1.28.5.0")]
+[assembly: AssemblyVersion("1.29.0.0")]
+[assembly: AssemblyFileVersion("1.29.0.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.28.5";
+        public const string Version = "1.29";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -329,6 +329,19 @@ namespace HallowBrowser
             {
                 SnapLight = light; LoadTheme(Application.Current);
                 var sfx = light ? "-light" : "";
+                // 1.29: the Hallow Keys list - site icons per login (a letter in the folder's colour when there's none), search ("For this site" /
+                // "Other logins"; an older Hallow Keys: this site's logins and the update hint), the question before another site's login,
+                // a login's "⋯" menu and the head's options - at 1280 and 900 px (made-up names and sites; nothing contacted)
+                foreach (var width in new[] { 1280.0, 900.0 })
+                {
+                    var wsfx = width < 1000 ? "-900" : ""; s.VerticalTabs = false; s.VTabsCollapsed = false;
+                    foreach (var a9 in new[] { "list", "search", "old", "confirm", "menu", "options" })
+                    {
+                        var kw9 = new BrowserWindow(s, true) { Width = width, Height = 800 }; kw9.SnapFill("news", false, false); kw9.SnapKf129(a9);
+                        Snap.Save(kw9, Path.Combine(dir, "keys129-" + a9 + wsfx + sfx + ".png"), width, 800); kw9.Close();
+                    }
+                }
+                if (Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "129") continue;   // developer: just 1.29's pictures
                 // 1.28.5: a Google-style "verify it's you" page - the list with "For <account>" first (two logins for it; one, highlighted)
                 // and "Other accounts", and "Couldn't fill this page" with Copy password - at 1280 and 900 px (made-up names; nothing contacted)
                 foreach (var width in new[] { 1280.0, 900.0 })
