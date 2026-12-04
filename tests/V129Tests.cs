@@ -18,11 +18,11 @@ namespace HallowBrowser.Tests
 
         static void Version()
         {
-            Eq(Program.Version, "1.29", "1.29: version");
+            Ok(new System.Version(Program.Version) >= new System.Version("1.29"), "1.29: version (1.29 or later - V1291Tests checks the exact one)");
             var a = typeof(Program).Assembly;
             var fv = (System.Reflection.AssemblyFileVersionAttribute)Attribute.GetCustomAttribute(a, typeof(System.Reflection.AssemblyFileVersionAttribute));
-            Eq(a.GetName().Version.ToString(), "1.29.0.0", "1.29: assembly version");
-            Eq(fv == null ? null : fv.Version, "1.29.0.0", "1.29: file version");
+            Eq(a.GetName().Version.ToString(), Four(Program.Version), "1.29: assembly version");
+            Eq(fv == null ? null : fv.Version, Four(Program.Version), "1.29: file version");
             Eq(Four("1.29"), "1.29.0.0", "1.29: four-part version helper");
         }
         static void Query()

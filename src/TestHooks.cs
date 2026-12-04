@@ -183,6 +183,7 @@ namespace HallowBrowser
             if (cmd.StartsWith("test-k84-")) return V1284(w, cmd.Substring(9), arg);  // 1.28.4: password change pages, the "Unsaved password" reminder
             if (cmd.StartsWith("test-k85-")) return V1285(w, cmd.Substring(9), arg);  // 1.28.5: the page's account, the grouped list, Couldn't fill - Copy password
             if (cmd.StartsWith("test-k129-")) return V129(w, cmd.Substring(10), arg);  // 1.29: search, another site's login, the "⋯" menus
+            if (cmd.StartsWith("test-fl-")) return V1291(w, cmd.Substring(8), arg);    // 1.29.1: the tab flood guard
             return "error unknown test command";
         }
 

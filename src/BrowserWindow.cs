@@ -577,7 +577,7 @@ namespace HallowBrowser
             c.NewWindowRequested += async (a, b) =>
             {
                 var x = T(); if (x == null) return;   // 1.4: a tab moved to another window - that window answers
-                if (!PopupAllowed(x, b)) { b.Handled = true; return; }
+                if (!PopupAllowed(x, b) || !PopupFloodOk(x)) { b.Handled = true; return; }   // 1.29.1: and not dozens at once
                 var d = b.GetDeferral();
                 try { if (AppMode) await AppPopup(b); else await AdoptNewWindow(b, x); }   // 1.6: pop-ups from an app window open in the browser
                 finally { d.Complete(); }
@@ -830,13 +830,14 @@ namespace HallowBrowser
         {
             var k = e.Key == Key.System ? e.SystemKey : e.Key; var m = Keyboard.Modifiers;
             bool ctrl = (m & ModifierKeys.Control) != 0, shift = (m & ModifierKeys.Shift) != 0, alt = (m & ModifierKeys.Alt) != 0;
+            if (e.IsRepeat && FloodRules.IgnoreRepeat(k, ctrl, alt)) { e.Handled = true; return; }   // 1.29.1: a held-down Ctrl+T / N / W does it once
             Action act = null;
             if (ctrl && !alt)
             {
                 switch (k)
                 {
-                    case Key.T: act = shift ? (Action)ReopenClosed : () => NewTab(Omni.NewTabUrl, true); break;
-                    case Key.N: act = () => Program.OpenWindow(shift, null, null); break;              // 1.4: Ctrl+N a new window, Ctrl+Shift+N a private one
+                    case Key.T: act = () => KeyNewTab(shift); break;                                        // 1.29.1: through the tab flood guard
+                    case Key.N: act = () => KeyNewWindow(shift); break;              // 1.29.1: the flood guard; 1.4: Ctrl+N a new window, Ctrl+Shift+N a private one
                     case Key.W: case Key.F4: act = () => { if (Active != null) CloseTab(Active); }; break;
                     case Key.Tab: act = () => Cycle(shift ? -1 : 1); break;
                     case Key.PageDown: act = () => Cycle(1); break;

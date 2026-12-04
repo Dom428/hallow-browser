@@ -9,6 +9,12 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.29.1 - THE TAB FLOOD GUARD
+- Ctrl+T / Ctrl+Shift+T: at most 6 new tabs in 4 seconds; then opening pauses until 5 quiet seconds, with "Close the new tabs" and "Keep opening".
+- Ctrl+N: at most 2 new windows in 6 seconds.
+- Holding Ctrl+T, Ctrl+N or Ctrl+W does it once.
+- At most 10 pop-ups or new tabs from a window's pages in 5 seconds.
+
 WHAT'S NEW IN 1.29 - A SMARTER HALLOW KEYS LIST (WITH HALLOW KEYS 2.30)
 - Each login in the list shows its site's icon (or a letter in its Hallow Keys folder's colour).
 - Search all your logins: click the search icon in the list, or just start typing in it. Results come as

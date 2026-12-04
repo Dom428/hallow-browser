@@ -46,6 +46,15 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.29.1: the tab flood guard
+
+A cat on the keyboard (Ctrl held, T repeating) could open 40+ tabs in seconds and slow the whole PC down. Now:
+
+- **Ctrl+T / Ctrl+Shift+T:** at most 6 new tabs in 4 seconds. After that, opening pauses until things are quiet for 5 seconds, and a message offers **Close the new tabs** (the blank ones just opened) or **Keep opening** (no limit for 30 seconds).
+- **Ctrl+N / Ctrl+Shift+N:** at most 2 new windows in 6 seconds.
+- **Held-down keys:** holding Ctrl+T, Ctrl+N or Ctrl+W does it once, not over and over.
+- **Pages:** at most 10 pop-ups or new tabs from one window's pages in 5 seconds.
+
 ## What's new in 1.29: a smarter Hallow Keys list (with Hallow Keys 2.30)
 
 - **Site icons.** Each login in the list shows its site's icon. If the site has none, you get a letter tile in the colour of the
