@@ -323,7 +323,7 @@
     }
     function watch(kinds) {
       if (window.__hallowKeysWatch) { window.__hallowKeysWatch.kinds = kinds; return 0; }
-      const st = { kinds: kinds }; let cur = null, seq = 0, raf = 0, blurT = 0;
+      const st = { kinds: kinds }; let cur = null, seq = 0, raf = 0, blurT = 0, typed = null;
       const real = e => { const p = e.composedPath ? e.composedPath() : null; return p && p.length && p[0].nodeType === 1 ? p[0] : e.target; };   // 1.28.5: the box itself inside an open shadow root
       // the box you're in, for the fill after your pick (a read-only getter the page can't replace once it's there)
       try { Object.defineProperty(window, '__hallowKeysCur', { value: () => cur, writable: false, configurable: false, enumerable: false }); } catch (e) { return 0; }
@@ -335,7 +335,7 @@
         if (st.quietUntil && Date.now() < st.quietUntil) return;   // 1.28.5: a fill moving the focus itself
         const k = inlineKind(el);
         if (!k || st.kinds.indexOf(k) < 0) { gone(); return; }
-        clearTimeout(blurT); cur = el; seq++;
+        clearTimeout(blurT); cur = el; seq++; typed = null;
         post({ e: 'focus', k: k, r: box(el), s: seq });
       };
       document.addEventListener('mousedown', e => { if (!e.isTrusted) return; const t = real(e); if (t && t.tagName === 'INPUT') open(t); }, true);   // also a click into the box you're already in (the list again)
@@ -344,6 +344,13 @@
       document.addEventListener('keydown', e => {
         if (!e.isTrusted || real(e) !== cur) return;
         if (e.key === 'Escape') post({ e: 'esc' }); else if (e.key === 'ArrowDown') post({ e: 'down' }); else if (e.key === 'ArrowUp') post({ e: 'up' }); else if (e.key === 'Tab') gone();   // 1.27: arrow up = the list's last row
+      }, true);
+      // 1.29.2: typing in a username / email box with the list open filters it (like Chrome): what's in THAT box (never a password box,
+      // only your own typing - a fill's own events aren't trusted) goes to the browser's list, which searches Hallow Keys with it
+      document.addEventListener('input', e => {
+        if (!e.isTrusted || !cur || real(e) !== cur || typeOf(cur) === 'password' || inlineKind(cur) !== 'login') return;
+        const q = String(valueOf(cur) || '').slice(0, 100); if (q === typed) return; typed = q;
+        post({ e: 'type', q: q, s: seq });
       }, true);
       const moved = () => { if (!cur || raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!cur) return; if (!cur.isConnected || !visible(cur)) { gone(); return; } post({ e: 'move', r: box(cur), s: seq }); }); };
       window.addEventListener('scroll', moved, true); window.addEventListener('resize', moved);

@@ -47,7 +47,7 @@ namespace HallowBrowser
     }
 
     // what the page said about the box you're in (no values)
-    public class KfMsg { public string E, Kind; public double L, T, W, H; public int Seq; }
+    public class KfMsg { public string E, Kind; public double L, T, W, H; public int Seq; public string Q; }   // 1.29.2: Q = what you typed in the username box ("type")
     // one row of the list
     public class KfRow { public string Icon, Title, Sub, Kind; public bool Mono, Accent, Hi; public Func<Task<string>> Go;   // 1.28.5: Kind "section" = a small heading (no Go); Hi = the one login for the page's account
         public KeysItem Item; public bool Other, Stay, Menu; }   // 1.29 (Keys129.cs): the login (its site's icon, its "⋯" menu), Other = saved for another site, Stay = the list stays open (a menu, the question); Kind "text" = a line of text
@@ -71,9 +71,10 @@ namespace HallowBrowser
                 if (json == null || json.Length > 2000) return null;
                 var d = js.Deserialize<Dictionary<string, object>>(json); if (d == null) return null;
                 object o; var m = new KfMsg { E = d.TryGetValue("e", out o) ? o as string : null, Kind = d.TryGetValue("k", out o) ? o as string : null };
-                if (m.E != "focus" && m.E != "blur" && m.E != "esc" && m.E != "down" && m.E != "up" && m.E != "move") return null;   // 1.27: "up" (arrow up: the last row)
+                if (m.E != "focus" && m.E != "blur" && m.E != "esc" && m.E != "down" && m.E != "up" && m.E != "move" && m.E != "type") return null;   // 1.27: "up" (arrow up: the last row)
                 if (m.E == "focus" && Array.IndexOf(Kinds, m.Kind) < 0) return null;
                 if (d.TryGetValue("s", out o) && o != null) { int s; if (int.TryParse(Convert.ToString(o, System.Globalization.CultureInfo.InvariantCulture), out s)) m.Seq = s; }
+                if (m.E == "type") { m.Q = KeysPick129.Clean(d.TryGetValue("q", out o) ? o as string : null); }   // 1.29.2: typing in the username box filters the list
                 if (m.E == "focus" || m.E == "move")
                 {
                     var r = d.TryGetValue("r", out o) ? o as System.Collections.IList : null; if (r == null || r.Count != 4) return null;
@@ -225,7 +226,8 @@ namespace HallowBrowser
             // 1.29 (Keys129.cs): a login list can search; View = list / menu / options / confirm; the list's own rows are kept for "back"
             public bool Searchable, Searching; public string View = "list", Query = "", Hint, ListHead; public KeysItem Pending; public List<KeysItem> Logins = new List<KeysItem>();
             public Panels.KeysFlyoutState Fst; public List<KfRow> BaseRows = new List<KfRow>(), ListRows; public TextBox SearchBox; public Action<int> Pick;
-            public Action OnSearchOpen, OnOptions, OnBack; public Action<string> OnQuery; public Action<int> OnMenu; }
+            public Action OnSearchOpen, OnOptions, OnBack; public Action<string> OnQuery; public Action<int> OnMenu;
+            public bool NoLogins, NoLoginsSearch; }   // 1.29.2 (Keys1292.cs): a login page with no logins for this site - the list offers search and the options
         public KfState Kf;   // the list that's open (or being made)
         Popup kfPop; bool kfHooked; readonly Queue<DateTime> kfRecent = new Queue<DateTime>();
 
@@ -239,6 +241,7 @@ namespace HallowBrowser
             if (m.E == "blur") { if (mine && !KfMouseOver() && !KfKeyboardIn()) KfClose(); return; }   // 1.27: not while you're in the list with the arrow keys
             if (m.E == "esc") { if (mine) KfClose(); return; }
             if (m.E == "down" || m.E == "up") { if (mine) KfFocusRows(m.E == "up"); return; }
+            if (m.E == "type") { if (mine && Kf.Msg != null && Kf.Msg.Seq == m.Seq) KfPageTyped1292(Kf, m.Q); return; }   // 1.29.2 (Keys1292.cs)
             if (m.E == "move") { if (mine && Kf.Msg != null && Kf.Msg.Seq == m.Seq) { Kf.Msg.L = m.L; Kf.Msg.T = m.T; Kf.Msg.W = m.W; Kf.Msg.H = m.H; Kf.ShownAt = DateTime.Now; KfPlace(); } return; }
             if (t != Active) return;
             if (!KeysInline.RateOk(kfRecent, DateTime.Now)) { KfRefused++; KfLastWhy = "too many lists at once"; return; }
@@ -291,6 +294,7 @@ namespace HallowBrowser
                 KfLoginRows(st, fst, a.Logins, acct);   // 1.28.5: "For <account>" first, then "Other accounts"
                 st.Searchable = true; st.Logins = a.Logins; st.Fst = fst; st.ListHead = st.Head;   // 1.29: search, "⋯" menus (Keys129.cs)
                 st.BaseRows = st.Rows.ToList(); st.ListRows = st.Rows;
+                if (st.Rows.Count == 0 && !await KfNoLogins1292(st, c, origin)) return;   // 1.29.2: no logins here - search all of them, and the options
             }
             else if (m.Kind == "otp")
             {
@@ -505,6 +509,11 @@ namespace HallowBrowser
                 {
                     var sh = Ui.T(r.Title, 11, true, "Muted"); sh.TextTrimming = TextTrimming.CharacterEllipsis; sh.Tag = "section";
                     sh.Margin = new Thickness(10, i == 0 || st.Rows[i - 1].Kind == "gensave" ? 2 : 8, 10, 2); sp.Children.Add(sh);
+                    continue;
+                }
+                if (r.Kind == "note")   // 1.29.2: a quiet line ("Update Hallow Keys to 2.30 to search all logins")
+                {
+                    var nl = Ui.Muted(r.Title, 11); nl.Tag = "note"; nl.TextWrapping = TextWrapping.Wrap; nl.Margin = new Thickness(10, 4, 10, 4); sp.Children.Add(nl);
                     continue;
                 }
                 if (r.Kind == "text")   // 1.29: the question for another site's login

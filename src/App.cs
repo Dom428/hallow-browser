@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.29.1.0")]
-[assembly: AssemblyFileVersion("1.29.1.0")]
+[assembly: AssemblyVersion("1.29.2.0")]
+[assembly: AssemblyFileVersion("1.29.2.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.29.1";
+        public const string Version = "1.29.2";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -335,7 +335,7 @@ namespace HallowBrowser
                 foreach (var width in new[] { 1280.0, 900.0 })
                 {
                     var wsfx = width < 1000 ? "-900" : ""; s.VerticalTabs = false; s.VTabsCollapsed = false;
-                    foreach (var a9 in new[] { "list", "search", "old", "confirm", "menu", "options" })
+                    foreach (var a9 in new[] { "list", "search", "old", "confirm", "menu", "options", "empty", "empty-old", "typed", "askcopy" }   /* 1.29.2: the last four */)
                     {
                         var kw9 = new BrowserWindow(s, true) { Width = width, Height = 800 }; kw9.SnapFill("news", false, false); kw9.SnapKf129(a9);
                         Snap.Save(kw9, Path.Combine(dir, "keys129-" + a9 + wsfx + sfx + ".png"), width, 800); kw9.Close();

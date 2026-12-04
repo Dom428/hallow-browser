@@ -46,6 +46,20 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.29.2: the Hallow Keys list - type to search, sites with no logins, copies ask first
+
+- **Type to search.** With the Hallow Keys list open under a username or email box, just type: what you type stays in the page's
+  box, and the list follows it (like Chrome and NordPass) - with Hallow Keys 2.30 it searches all your logins ("For this site",
+  then "Other logins"). Empty the box and the list is back. Typing in a **password** box never goes to the list. In the list itself
+  (after the down arrow), a letter opens the search with it, as before; a space still presses the row you're on.
+- **Sites with no logins.** On a sign-in page where Hallow Keys has nothing saved for the site, the list still opens (Hallow Keys
+  running and unlocked): "No logins saved for <site>", a **Search your logins** box - so a login saved under another site is found
+  (it still asks before filling) - and **Generate password**, **Add a login for this site**, **Open Hallow Keys**. With an older
+  Hallow Keys: "Update Hallow Keys to 2.30 to search all logins".
+- **Copies ask first.** In the "⋯" menu of a login saved for **another** site, Copy password and Copy 2FA code now ask the same
+  way Fill does ("This login is saved for X. Copy its password on Y?", Cancel focused). This site's logins copy at once, and the
+  clipboard is still cleared after 30 seconds.
+
 ## What's new in 1.29.1: the tab flood guard
 
 A cat on the keyboard (Ctrl held, T repeating) could open 40+ tabs in seconds and slow the whole PC down. Now:

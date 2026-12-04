@@ -12,11 +12,11 @@ namespace HallowBrowser.Tests
 
         static void Version()
         {
-            Eq(Program.Version, "1.29.1", "1.29.1: version");
+            Ok(new System.Version(Program.Version) >= new System.Version("1.29.1"), "1.29.1: version (1.29.1 or later - V1292Tests checks the exact one)");
             var a = typeof(Program).Assembly;
             var fv = (System.Reflection.AssemblyFileVersionAttribute)Attribute.GetCustomAttribute(a, typeof(System.Reflection.AssemblyFileVersionAttribute));
-            Eq(a.GetName().Version.ToString(), "1.29.1.0", "1.29.1: assembly version");
-            Eq(fv == null ? null : fv.Version, "1.29.1.0", "1.29.1: file version");
+            Eq(a.GetName().Version.ToString(), V129.Four(Program.Version), "1.29.1: assembly version");
+            Eq(fv == null ? null : fv.Version, V129.Four(Program.Version), "1.29.1: file version");
         }
         static void Tabs()
         {

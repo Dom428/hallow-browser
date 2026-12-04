@@ -83,6 +83,7 @@ namespace HallowBrowser.Tests
             if (mode == "v1163") return Integration1163.Main(exe, dir);   // 1.16.3: channel extensions over the video hidden, the cover check (the white Twitch player)
             if (mode == "v117") return Integration117.Main(exe, dir);   // 1.17: arrow keys in the address bar list, magnet links to Hallow Torrents
             if (mode == "v1285") return Integration1285.Main(exe, dir);   // 1.28.5: the REAL pair - a Google-style "verify it's you" page: the visible box filled (hidden boxes left alone, a page keeping its own copy), the page's account first, Copy password when it can't
+            if (mode == "v1292") return Integration1292.Main(exe, dir);   // 1.29.2: the REAL pair - typing in the page filters the list, the list with no logins for a site, copies of another site's login ask first
             if (mode == "v1291") return Integration1291.Main(exe, dir);   // 1.29.1: the tab flood guard on the real browser
             if (mode == "v129") return Integration129.Main(exe, dir);   // 1.29: the REAL pair with Hallow Keys 2.30 - search, another site's login after the question, Also use this login on, the "⋯" menu, Not on this site
             if (mode == "v1284") return Integration1284.Main(exe, dir);   // 1.28.4: the REAL pair - password change pages without a username box (update one, pick one of two, new login) and the "Unsaved password" reminder

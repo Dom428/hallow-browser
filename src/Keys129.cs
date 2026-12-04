@@ -220,7 +220,7 @@ namespace HallowBrowser
             {
                 var box = new TextBox { Style = Ui.S("Field"), Height = 26, Text = st.Query ?? "", MaxLength = KeysPick129.MaxQuery, Tag = "search", VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(0, 0, 4, 0) };
                 System.Windows.Automation.AutomationProperties.SetName(box, "Search Hallow Keys");
-                var ph = Ui.Muted("Search logins", 11.5); ph.IsHitTestVisible = false; ph.Margin = new Thickness(9, 0, 0, 0); ph.VerticalAlignment = VerticalAlignment.Center; ph.Tag = "placeholder";
+                var ph = Ui.Muted(st.NoLogins ? KeysPick1292.SearchAll : "Search logins", 11.5); ph.IsHitTestVisible = false; ph.Margin = new Thickness(9, 0, 0, 0); ph.VerticalAlignment = VerticalAlignment.Center; ph.Tag = "placeholder";   // 1.29.2: "Search your logins" on a page with no logins for it
                 ph.Visibility = string.IsNullOrEmpty(box.Text) ? Visibility.Visible : Visibility.Collapsed;
                 box.TextChanged += (a, b) => { ph.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; if (st.OnQuery != null) st.OnQuery(box.Text); };
                 box.PreviewKeyDown += (a, e) =>
@@ -290,10 +290,7 @@ namespace HallowBrowser
         // type-to-search: a letter typed while you're in the list (not in the page) opens the box with it
         void KfTypeToSearch(KfState st, TextCompositionEventArgs e)
         {
-            if (!st.Searchable || st.View != "list" || string.IsNullOrEmpty(e.Text) || Keyboard.FocusedElement is TextBox) return;
-            if (e.Text.Any(ch => char.IsControl(ch))) return;
-            e.Handled = true;
-            st.Query = (st.Query ?? "") + e.Text; st.Searching = true; KfRedraw(st, false); KfFocusSearch(st); KfQueryLater(st);
+            if (KfListTyped1292(st, e.Text, Keyboard.FocusedElement is TextBox)) e.Handled = true;   // 1.29.2: the rule (Keys1292.cs) - a leading space still presses the row
         }
         // the keys only the 1.29 list knows: Esc (back / clear / close), the menu key and Shift+F10 (the row's menu)
         bool KfKey129(KfState st, KeyEventArgs e)
@@ -302,7 +299,8 @@ namespace HallowBrowser
             if (key == Key.Escape)
             {
                 if (st.View != "list") { KfBack129(st); return true; }
-                if (st.Searching) { st.Searching = false; st.Query = ""; st.Rows = st.BaseRows.ToList(); st.ListRows = st.Rows; st.Hint = null; KfRedraw(st, false); KfFocusFirst(st); return true; }
+                if (st.Searching && st.NoLogins && KeysPick129.Clean(st.Query).Length == 0) return false;   // 1.29.2: nothing typed on a page with no logins - Esc closes
+                if (st.Searching) { st.Searching = st.NoLogins && st.NoLoginsSearch; st.Query = ""; st.Rows = st.BaseRows.ToList(); st.ListRows = st.Rows; st.Hint = null; KfRedraw(st, false); if (st.Searching) KfFocusSearch(st); else KfFocusFirst(st); return true; }
                 return false;
             }
             if (key == Key.Apps || (key == Key.F10 && (Keyboard.Modifiers & ModifierKeys.Shift) != 0))
@@ -364,17 +362,22 @@ namespace HallowBrowser
         }
 
         // ---- another site's login: the question in the list, Cancel focused
-        Task<string> KfAsk129(KfState st, KeysItem item)
+        // 1.29.2: what = fill / copy-pw / copy-2fa - the two copies of another site's login ask the same way (Keys1292.cs)
+        Task<string> KfAsk129(KfState st, KeysItem item, string what = "fill")
         {
             var host = Omni.HostOf(st.Url) ?? "this site";
-            if (!KeysFill.IsHttps(st.Url)) { KfBack129(st); Toast(KeysPick129.HttpsOnly, 6); return Task.FromResult(KeysPick129.HttpsOnly); }
-            st.View = "confirm"; st.Pending = item; st.Head = "Fill a login from another site?";
+            if (!KeysFill.IsHttps(st.Url)) { KfBack129(st); Toast(KeysPick1292.HttpsOnly(what), 6); return Task.FromResult(KeysPick1292.HttpsOnly(what)); }
+            Func<Task<string>> yes;
+            if (what == "copy-pw") yes = async () => { await CopyLoginPassword(st.Tab, st.Origin, item, true); return null; };
+            else if (what == "copy-2fa") yes = () => KfCopyTotp129(st, item, true);
+            else yes = () => KfFillLogin(st.Fst, item, false, true);
+            st.View = "confirm"; st.Pending = item; st.Head = KeysPick1292.AskHead(what); KfAsks++;
             st.Rows = new List<KfRow> {
-                new KfRow { Kind = "text", Title = KeysPick129.ConfirmTitle(KeysPick129.SavedFor(item), host), Sub = KeysPick129.ConfirmNote(host), Item = item },
+                new KfRow { Kind = "text", Title = KeysPick1292.AskTitle(what, KeysPick129.SavedFor(item), host), Sub = KeysPick129.ConfirmNote(host), Item = item },
                 new KfRow { Kind = "cancel", Icon = "xmark", Title = "Cancel", Stay = true, Go = () => { KfBack129(st); return Task.FromResult<string>(null); } },
-                new KfRow { Kind = "confirm", Icon = "key", Title = KeysPick129.FillOn(host), Sub = null, Accent = true, Item = item, Go = () => KfFillLogin(st.Fst, item, false, true) } };
+                new KfRow { Kind = "confirm", Icon = what == "fill" ? "key" : KeysPick129.IconOf(what), Title = KeysPick1292.YesLabel(what, host), Sub = null, Accent = true, Item = item, Go = yes } };
             KfRedraw(st, false); KfFocusFirst(st);
-            Kf129Last = "confirm: " + host;
+            Kf129Last = what == "fill" ? "confirm: " + host : "confirm " + what + ": " + host;
             return Task.FromResult<string>(null);
         }
         void KfBack129(KfState st)
@@ -402,8 +405,8 @@ namespace HallowBrowser
                 {
                     case "fill": if (other) { r.Stay = true; r.Go = () => KfAsk129(st, item); } else r.Go = () => KfFillLogin(st.Fst, item, false); break;
                     case "copy-user": r.Go = () => Task.FromResult(KfCopyUser129(item)); break;
-                    case "copy-pw": r.Go = async () => { await CopyLoginPassword(st.Tab, st.Origin, item, other); return null; }; break;
-                    case "copy-2fa": r.Go = () => KfCopyTotp129(st, item, other); break;
+                    case "copy-pw": if (other) { r.Stay = true; r.Go = () => KfAsk129(st, item, "copy-pw"); } else r.Go = async () => { await CopyLoginPassword(st.Tab, st.Origin, item, false); return null; }; break;   // 1.29.2: another site's asks first
+                    case "copy-2fa": if (other) { r.Stay = true; r.Go = () => KfAsk129(st, item, "copy-2fa"); } else r.Go = () => KfCopyTotp129(st, item, false); break;
                     case "show": r.Go = () => KfShowInKeys129(item); break;
                     case "not-here": r.Sub = "Hallow Keys stops offering it on " + (KfSite(st.Url) ?? "this site"); r.Go = () => KfNotHere129(st, item); break;
                 }
@@ -463,18 +466,23 @@ namespace HallowBrowser
             foreach (var a in KeysPick129.Options)
             {
                 var r = new KfRow { Kind = "opt-" + a, Icon = KeysPick129.IconOf(a), Title = KeysPick129.Label(a, null) };
-                switch (a)
-                {
-                    case "gen": r.Sub = "Copied, cleared from the clipboard in 30 seconds"; r.Go = () => KfGenCopy129(st); break;
-                    case "add": r.Sub = "Opens Hallow Keys"; r.Go = async () => { var w = await Task.Run(() => KeysLink.StartKeys()); return w == null ? "Opening Hallow Keys - add the login for " + (Omni.HostOf(st.Url) ?? "this site") + " there." : w.TrimEnd('.') + "."; }; break;
-                    case "open": r.Go = async () => { var w = await Task.Run(() => KeysLink.StartKeys()); return w == null ? "Opening Hallow Keys." : w.TrimEnd('.') + "."; }; break;
-                    case "settings": r.Go = () => { OpenSettingsAt("Passwords"); return Task.FromResult<string>(null); }; break;
-                }
+                KfOptGo129(st, r, a);
                 rows.Add(r);
             }
             st.View = "options"; st.Head = "Hallow Keys"; st.Rows = rows;
             KfRedraw(st, false); KfFocusFirst(st);
             Kf129Last = "options: " + string.Join(",", KeysPick129.Options);
+        }
+        // an option row's action (1.29.2: also the rows of a login page with no logins for it)
+        void KfOptGo129(KfState st, KfRow r, string a)
+        {
+            switch (a)
+            {
+                case "gen": r.Sub = "Copied, cleared from the clipboard in 30 seconds"; r.Go = () => KfGenCopy129(st); break;
+                case "add": r.Sub = "Opens Hallow Keys"; r.Go = async () => { var w = await Task.Run(() => KeysLink.StartKeys()); return w == null ? "Opening Hallow Keys - add the login for " + (Omni.HostOf(st.Url) ?? "this site") + " there." : w.TrimEnd('.') + "."; }; break;
+                case "open": r.Go = async () => { var w = await Task.Run(() => KeysLink.StartKeys()); return w == null ? "Opening Hallow Keys." : w.TrimEnd('.') + "."; }; break;
+                case "settings": r.Go = () => { OpenSettingsAt("Passwords"); return Task.FromResult<string>(null); }; break;
+            }
         }
         async Task<string> KfGenCopy129(KfState st)
         {
@@ -551,6 +559,7 @@ namespace HallowBrowser
                     st.View = "options";
                     foreach (var x in KeysPick129.Options) st.Rows.Add(new KfRow { Kind = "opt-" + x, Icon = KeysPick129.IconOf(x), Title = KeysPick129.Label(x, null), Sub = x == "gen" ? "Copied, cleared from the clipboard in 30 seconds" : x == "add" ? "Opens Hallow Keys" : null, Go = none });
                     break;
+                case "empty": case "empty-old": case "typed": case "askcopy": SnapKf1292(st, what); break;   // 1.29.2
                 default:   // the list: site icons, a folder-tinted letter, the 2FA row keeps its shield
                     st.Rows.Add(row(a, false)); st.Rows.Add(row(b, false));
                     var nofav = new KeysItem { Id = "f", Title = "Guild Hall", Username = "family@example.com", Site = "guildhall.example", Matched = "play.example", FolderColor = "#D97706" };

@@ -9,6 +9,13 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.29.2 - THE HALLOW KEYS LIST: TYPE TO SEARCH, SITES WITH NO LOGINS
+- With the list open under a username or email box, just type: the text stays in the page's box and the list searches
+  with it (all your logins with Hallow Keys 2.30). Typing in a password box never goes to the list.
+- On a sign-in page with no logins saved for the site, the list still opens: "Search your logins", Generate password,
+  Add a login for this site, Open Hallow Keys. (An older Hallow Keys: "Update Hallow Keys to 2.30 to search all logins".)
+- Copy password and Copy 2FA code of a login saved for another site ask first, like Fill ("Copy its password on Y?").
+
 WHAT'S NEW IN 1.29.1 - THE TAB FLOOD GUARD
 - Ctrl+T / Ctrl+Shift+T: at most 6 new tabs in 4 seconds; then opening pauses until 5 quiet seconds, with "Close the new tabs" and "Keep opening".
 - Ctrl+N: at most 2 new windows in 6 seconds.
