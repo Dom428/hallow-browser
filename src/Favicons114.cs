@@ -123,7 +123,9 @@ namespace HallowBrowser
             if (privateWindow || ReadOnly) return false;
             var key = Key(url); if (key == null) return false;
             var png = Normalize(image); if (png == null) return false;
-            return Put(key, png, true);
+            var done = Put(key, png, true);
+            var parent = KeysIcon130.ParentKey(url); if (parent != null && !HasExact(parent)) Put(parent, png, false);   // 1.30: also the main domain's, when it has none
+            return done;
         }
         // icons from another browser or a fetch: only for sites without one (a live tab's icon is never replaced)
         public static int AddMissing(IDictionary<string, byte[]> byKey)

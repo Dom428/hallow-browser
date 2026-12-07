@@ -46,6 +46,43 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.30: logos in the Hallow Keys list, 2FA codes on a NAS and on sign-ins that don't load a new page
+
+- **Every login in the Hallow Keys list shows its site's logo.** Before, most rows showed a letter. Why:
+  - Hallow Keys 2.31 and older never sent a picture.
+  - The browser only looked in its own icon cache under the login's main website. So a login saved for `example.com` missed the
+    icon kept for `accounts.example.com`.
+  - A device on your network lost its port: `192.168.1.20` is not `192.168.1.20:5443` in the cache.
+  - The browser has only a few built-in logos.
+
+  Now each row tries, in this order:
+  1. The browser's own icon (where the login is saved, with its port; for a login of this page, the page itself).
+  2. The site icon Hallow Keys keeps.
+  3. The browser's built-in logo.
+  4. Hallow Keys' built-in logo (about 80 sites).
+  5. The letter in the folder's colour.
+
+  A tab's icon is now also kept for the site's main domain when that has none yet.
+  With Hallow Keys 2.31 and older the list works as before (no pictures from Keys).
+- **2FA codes on a step that appears in the same page.** Many sign-ins show the 2FA step without loading a new page. The UGREEN NAS
+  web UI does this, and so do many single-page sites. The browser only looked for a 2FA box when a page loaded, so the code never
+  went in. Now the page tells the browser when a 2FA box appears. That message carries no values, at most once a second. After you
+  fill a login, its code goes in there, as it already did on a new page.
+  - 2FA boxes are found the way Hallow Keys 2.32's extension finds them: six small digit boxes without a length limit, "security
+    code" and "6-digit code" boxes.
+  - A code with under 5 seconds left waits for the next one.
+- **Your NAS, router and home server.**
+  - A login saved for a device on your own network matches only that exact address and port. Examples: `192.168.x.x`, `nas.local`,
+    a `ugnas` name or your UGREEN link address.
+  - The 2FA code goes in on its plain-http address only after you said **Allow on this local device** once. Hallow Keys asks that in
+    its own window.
+  - A 2FA code is **never** filled on a public http page.
+- **"Fill 2FA codes automatically"** (Hallow Keys 2.32) off: the browser shows "The 2FA code for X is ready" with a **Fill 2FA
+  code** button instead.
+- **Open and fill.** Hallow Keys 2.32's "Open and fill" button opens the site. Its sign-in page then fills that login once (within
+  2 minutes), followed by the 2FA code.
+- **Fixed:** the list's search box showed a second word, "search", over "Search logins".
+
 ## What's new in 1.29.2: the Hallow Keys list - type to search, sites with no logins, copies ask first
 
 - **Type to search.** With the Hallow Keys list open under a username or email box, just type: what you type stays in the page's

@@ -134,7 +134,8 @@ namespace HallowBrowser
         {
             object o; var fp = !(d.TryGetValue("forPage", out o) && o is bool && !(bool)o);
             return new KeysItem { Id = S(d, "id"), Title = S(d, "title"), Username = S(d, "username"), Totp = B(d, "totp"), Matched = S(d, "matched"), Site = S(d, "site"),
-                FolderColor = S(d, "folderColor").Length > 0 ? S(d, "folderColor") : null, FolderIcon = S(d, "folderIcon").Length > 0 ? S(d, "folderIcon") : null, ForPage = fp };
+                FolderColor = S(d, "folderColor").Length > 0 ? S(d, "folderColor") : null, FolderIcon = S(d, "folderIcon").Length > 0 ? S(d, "folderIcon") : null, ForPage = fp,
+                Icon = KeysIcon130.Clean(S(d, "icon")), IconKind = KeysIcon130.Kind(S(d, "iconKind")), Origin = S(d, "origin") };   // 1.30 (Keys130.cs)
         }
         // Hallow Keys' protocol ("status" proto: 230 = 2.30); 0 = older or not running. Kept 30 seconds.
         static int protoSeen; static DateTime protoAt = DateTime.MinValue;
@@ -151,7 +152,7 @@ namespace HallowBrowser
         {
             var a = new KfSearch();
             if (!Omni.IsWeb(pageUrl)) { a.State = "refused"; return a; }
-            var r = Ask(new Dictionary<string, object> { { "type", "search" }, { "url", pageUrl }, { "q", KeysPick129.Clean(q) } });
+            var r = Ask(new Dictionary<string, object> { { "type", "search" }, { "url", pageUrl }, { "q", KeysPick129.Clean(q) }, { "icons", true } });   // 1.30: + icons
             if (r == null) return a;
             if (B(r, "locked")) { a.State = "locked"; return a; }
             if (B(r, "busy")) { a.State = "busy"; a.Msg = S(r, "msg"); return a; }
@@ -218,7 +219,8 @@ namespace HallowBrowser
             var key = Ui.Icon("key", 11, "AccentBrush"); key.Margin = new Thickness(4, 0, 7, 0); g.Children.Add(key);
             if (st.Searching)
             {
-                var box = new TextBox { Style = Ui.S("Field"), Height = 26, Text = st.Query ?? "", MaxLength = KeysPick129.MaxQuery, Tag = "search", VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(0, 0, 4, 0) };
+                var box = new TextBox { Style = Ui.S("Field"), Height = 26, Text = st.Query ?? "", MaxLength = KeysPick129.MaxQuery, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(6, 2, 6, 2), Margin = new Thickness(0, 0, 4, 0) };
+                // 1.30: no Tag - the Field style shows a Tag as its own placeholder, so 1.29's Tag "search" drew "search" over "Search logins"
                 System.Windows.Automation.AutomationProperties.SetName(box, "Search Hallow Keys");
                 var ph = Ui.Muted(st.NoLogins ? KeysPick1292.SearchAll : "Search logins", 11.5); ph.IsHitTestVisible = false; ph.Margin = new Thickness(9, 0, 0, 0); ph.VerticalAlignment = VerticalAlignment.Center; ph.Tag = "placeholder";   // 1.29.2: "Search your logins" on a page with no logins for it
                 ph.Visibility = string.IsNullOrEmpty(box.Text) ? Visibility.Visible : Visibility.Collapsed;
@@ -239,11 +241,18 @@ namespace HallowBrowser
             return g;
         }
         // a login row's picture: the site's icon or logo; else a letter tile in the folder's colour (else the site's own colour)
-        public static FrameworkElement KfTile129(KfRow r, double size = 16)
+        // 1.30 (Keys130.cs): the browser's favicon cache (origin with its port, main website, matched website, this page) -> Keys' site
+        // icon -> the browser's logo -> Keys' logo -> the letter
+        public static FrameworkElement KfTile129(KfRow r, double size = 16, string pageUrl = null)
         {
             var url = KeysPick129.IconUrl(r.Item); var tint = KeysPick129.Tint(r.Item);
-            FrameworkElement e;
-            if (url != null && (SiteIcons.Image(url) != null || SiteIcons.Brand(url) != null)) e = SiteIcons.Element(url, size);
+            FrameworkElement e; string at; var pick = KeysIcon130.Pick(r.Item, pageUrl, out at);
+            if (pick == "favicon" || pick.StartsWith("brand:")) e = SiteIcons.Element(at, size);
+            else if (pick == "keys-site" || pick == "keys-logo")
+            {
+                var im = new Image { Source = KeysIcon130.Image(r.Item.Icon), Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center, Tag = pick, SnapsToDevicePixels = true };
+                RenderOptions.SetBitmapScalingMode(im, BitmapScalingMode.HighQuality); e = im;
+            }
             else
             {
                 e = SiteIcons.LetterTile(url ?? "https://x.invalid/", size);
@@ -560,6 +569,7 @@ namespace HallowBrowser
                     foreach (var x in KeysPick129.Options) st.Rows.Add(new KfRow { Kind = "opt-" + x, Icon = KeysPick129.IconOf(x), Title = KeysPick129.Label(x, null), Sub = x == "gen" ? "Copied, cleared from the clipboard in 30 seconds" : x == "add" ? "Opens Hallow Keys" : null, Go = none });
                     break;
                 case "empty": case "empty-old": case "typed": case "askcopy": SnapKf1292(st, what); break;   // 1.29.2
+                case "icons130": SnapKf130(st, row); break;   // 1.30: each kind of picture
                 default:   // the list: site icons, a folder-tinted letter, the 2FA row keeps its shield
                     st.Rows.Add(row(a, false)); st.Rows.Add(row(b, false));
                     var nofav = new KeysItem { Id = "f", Title = "Guild Hall", Username = "family@example.com", Site = "guildhall.example", Matched = "play.example", FolderColor = "#D97706" };

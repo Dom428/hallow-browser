@@ -689,7 +689,7 @@ namespace HallowBrowser
             if (!KeysLink.Running()) { await CheckKeysNotOpen(t, c, attempt); return; }   // 1.28.1: Keys installed but not open - the list's "Open Hallow Keys" and the key
             t.KeysNotOpen = false;
             var url = t.Url;
-            if (attempt == 0) await KfWatch(c, url);   // 1.26: the page tells the browser which box you click into (for its own suggestion list)
+            if (attempt == 0) { await KfWatch(c, url); await OtpWatch130(c, url); }   // 1.26: the page tells the browser which box you click into (for its own suggestion list); 1.30: and when a 2FA box appears later
             // 1.23: what the page has (password boxes, a 2FA box, a card or contact form - no values), in its top frame
             Dictionary<string, object> probe; try { probe = KeysFill.Parse(await c.ExecuteScriptAsync(KeysFill.Script(Omni.Origin(url), "probe", null))); } catch { return; }
             int pw = KeysFill.Int(probe, "pw"), otp = KeysFill.Int(probe, "otp"); bool forms = KeysFill.Flag(probe, "card") || KeysFill.Flag(probe, "identity"); int qr = KeysFill.Int(probe, "qr");   // 1.24: a 2FA setup page with a QR code
@@ -705,6 +705,7 @@ namespace HallowBrowser
                 if (items.Count == 0) { var state = await Task.Run(() => KeysLink.State()); t.KeysLocked = state == "locked"; }
                 t.KeysItems = pw > 0 ? items : new List<KeysItem>();
                 t.KeysTotp = items.Where(i => i.Totp).ToList();
+                if (pw > 0) await OpenFill130(t, c, url, items);   // 1.30: "Open and fill" in Hallow Keys 2.32
                 if (pw > 0) await KfAutoFill(t, c, url, items);   // 1.26: only with "Fill logins automatically" on (off by default) and exactly one login
             }
             else if (qr > 0) { var st2 = await Task.Run(() => KeysLink.State()); if (t.Url != url || t.Core != c) return; t.KeysLocked = st2 == "locked"; }

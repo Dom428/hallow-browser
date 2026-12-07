@@ -20,7 +20,7 @@ using System.Web.Script.Serialization;
 
 namespace HallowBrowser
 {
-    public class KeysItem { public string Id, Title, Username, Matched = "", Site = "", FolderColor, FolderIcon; public bool Totp, ForPage = true; }   // 1.23: Totp = this login has a 2FA code; 1.28.3: Matched = the saved website Keys matched (Keys 2.25+, "" before); 1.29: Site = its main website, the folder colour / icon (Keys 2.30+), ForPage = Keys offers it on this page (search: false = "Other logins")
+    public class KeysItem { public string Id, Title, Username, Matched = "", Site = "", FolderColor, FolderIcon, Icon, IconKind, Origin = ""; public bool Totp, ForPage = true; }   // 1.30: Icon = Keys' picture for the row (a checked PNG data address, Keys 2.32 with "icons"), IconKind "site" / "logo", Origin = scheme://host:port it's saved for   // 1.23: Totp = this login has a 2FA code; 1.28.3: Matched = the saved website Keys matched (Keys 2.25+, "" before); 1.29: Site = its main website, the folder colour / icon (Keys 2.30+), ForPage = Keys offers it on this page (search: false = "Other logins")
 
     public static partial class KeysLink
     {
@@ -83,7 +83,7 @@ namespace HallowBrowser
         public static List<KeysItem> Match(string pageUrl)
         {
             if (!Omni.IsWeb(pageUrl)) return new List<KeysItem>();
-            var r = Ask(new Dictionary<string, object> { { "type", "match" }, { "url", pageUrl } });
+            var r = Ask(new Dictionary<string, object> { { "type", "match" }, { "url", pageUrl }, { "icons", true } });   // 1.30: + the rows' icons (Keys 2.32; older ones ignore it)
             var list = new List<KeysItem>();
             object items; if (r == null || !B(r, "ok") || !r.TryGetValue("items", out items)) return list;
             foreach (var o in (items as System.Collections.IEnumerable) ?? new object[0])

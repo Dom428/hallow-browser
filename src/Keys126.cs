@@ -71,7 +71,7 @@ namespace HallowBrowser
                 if (json == null || json.Length > 2000) return null;
                 var d = js.Deserialize<Dictionary<string, object>>(json); if (d == null) return null;
                 object o; var m = new KfMsg { E = d.TryGetValue("e", out o) ? o as string : null, Kind = d.TryGetValue("k", out o) ? o as string : null };
-                if (m.E != "focus" && m.E != "blur" && m.E != "esc" && m.E != "down" && m.E != "up" && m.E != "move" && m.E != "type") return null;   // 1.27: "up" (arrow up: the last row)
+                if (m.E != "focus" && m.E != "blur" && m.E != "esc" && m.E != "down" && m.E != "up" && m.E != "move" && m.E != "type" && m.E != "otp") return null;   // 1.30: "otp" = a 2FA box appeared   // 1.27: "up" (arrow up: the last row)
                 if (m.E == "focus" && Array.IndexOf(Kinds, m.Kind) < 0) return null;
                 if (d.TryGetValue("s", out o) && o != null) { int s; if (int.TryParse(Convert.ToString(o, System.Globalization.CultureInfo.InvariantCulture), out s)) m.Seq = s; }
                 if (m.E == "type") { m.Q = KeysPick129.Clean(d.TryGetValue("q", out o) ? o as string : null); }   // 1.29.2: typing in the username box filters the list
@@ -177,7 +177,7 @@ namespace HallowBrowser
             var a = new KfAnswer();
             if (!Omni.IsWeb(pageUrl)) { a.State = "off"; return a; }
             var q = new Dictionary<string, object> { { "type", "match" }, { "url", pageUrl } };
-            if (kind == "card" || kind == "identity") q["kind"] = kind;
+            if (kind == "card" || kind == "identity") q["kind"] = kind; else q["icons"] = true;   // 1.30: + the rows' icons (Keys 2.32)
             var r = Ask(q);
             if (r == null) return a;
             if (B(r, "locked")) { a.State = "locked"; return a; }
@@ -241,6 +241,7 @@ namespace HallowBrowser
             if (m.E == "blur") { if (mine && !KfMouseOver() && !KfKeyboardIn()) KfClose(); return; }   // 1.27: not while you're in the list with the arrow keys
             if (m.E == "esc") { if (mine) KfClose(); return; }
             if (m.E == "down" || m.E == "up") { if (mine) KfFocusRows(m.E == "up"); return; }
+            if (m.E == "otp") { OnOtp130(t, c, source); return; }   // 1.30 (Keys130.cs)
             if (m.E == "type") { if (mine && Kf.Msg != null && Kf.Msg.Seq == m.Seq) KfPageTyped1292(Kf, m.Q); return; }   // 1.29.2 (Keys1292.cs)
             if (m.E == "move") { if (mine && Kf.Msg != null && Kf.Msg.Seq == m.Seq) { Kf.Msg.L = m.L; Kf.Msg.T = m.T; Kf.Msg.W = m.W; Kf.Msg.H = m.H; Kf.ShownAt = DateTime.Now; KfPlace(); } return; }
             if (t != Active) return;
@@ -524,7 +525,7 @@ namespace HallowBrowser
                 }
                 var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(26) }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 FrameworkElement ic;
-                if (r.Item != null && (r.Kind == "login" || r.Kind == "other")) ic = KfTile129(r);   // 1.29: the site's icon / a letter in the folder's colour
+                if (r.Item != null && (r.Kind == "login" || r.Kind == "other")) ic = KfTile129(r, 16, st.Url);   // 1.29: the site's icon / a letter in the folder's colour
                 else { ic = Ui.Icon(r.Icon, 13, r.Kind == "gensave" ? "Amber" : r.Hi ? "AccentBrush" : "Muted"); ic.VerticalAlignment = VerticalAlignment.Top; ic.Margin = new Thickness(0, 2, 0, 0); }
                 g.Children.Add(ic);
                 var tx = new StackPanel();

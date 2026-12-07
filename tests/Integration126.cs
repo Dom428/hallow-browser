@@ -383,7 +383,10 @@ namespace HallowBrowser.Tests
                 // ================= http
                 int t9 = Open("http://127.0.0.1:" + http.Port + "/login.html"); Thread.Sleep(1500);
                 shown = I(K6(), "shown"); click(t9, "u"); Thread.Sleep(1200);
-                Ok(I(K6(), "shown") == shown && vals(t9, "u,p") == "|", "an http page: no list (Hallow Keys never sends an https login to an http page)");
+                // 1.30: since 1.29.2 a sign-in page with no logins for it gets the list's "No logins saved" view (search, the options) - the rule
+                // here is that no https login is offered or filled on an http page
+                var k9 = K6(); var r9 = L(k9, "rows");
+                Ok((I(k9, "shown") == shown || !r9.Any(x => x.StartsWith("login|"))) && vals(t9, "u,p") == "|", "an http page: no login offered or filled (Hallow Keys never sends an https login to an http page): " + js.Serialize(r9));
 
                 // ================= Settings > Passwords
                 var al = J(Cmd("test-k6-allowed"));

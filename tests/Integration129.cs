@@ -134,7 +134,7 @@ namespace HallowBrowser.Tests
                 StartKeys(newKeys);
                 Ok(Wait(() => KeysAnswer(), s => s == "ready", 30000) == "ready", "the real Hallow Keys (" + kv + ") is running in its test mode (no window), unlocked");
                 var stt = KeysAsk(Q("type", "status"));
-                Ok(I(stt, "proto") == 230 && L(stt, "caps").Contains("search") && L(stt, "caps").Contains("crossSite"), "Keys 2.30 says proto 230 and its capabilities: " + S(stt, "proto") + " " + js.Serialize(L(stt, "caps")));
+                Ok(I(stt, "proto") >= 230 && L(stt, "caps").Contains("search") && L(stt, "caps").Contains("crossSite"), "Keys 2.30+ says proto 230 or later (2.32: 232) and its capabilities: " + S(stt, "proto") + " " + js.Serialize(L(stt, "caps")));
                 var psi = new ProcessStartInfo(exe, "") { UseShellExecute = false };
                 foreach (var k in psi.EnvironmentVariables.Keys.Cast<string>().Where(k => k.StartsWith("HALLOW_", StringComparison.OrdinalIgnoreCase)).ToList()) psi.EnvironmentVariables.Remove(k);
                 psi.EnvironmentVariables["HALLOW_BROWSER_TESTDIR"] = run; psi.EnvironmentVariables["HALLOW_BROWSER_OFFSCREEN"] = "1";
@@ -162,7 +162,7 @@ namespace HallowBrowser.Tests
 
                 // ---- B: Keys' search answer itself - only the listed fields, never a password, 2FA key or code
                 var sr = KeysAsk(Q("type", "search", "url", page, "q", "player"));
-                var allowed = new[] { "id", "title", "username", "site", "totp", "forPage", "folderColor", "folderIcon" };
+                var allowed = new[] { "id", "title", "username", "site", "totp", "forPage", "folderColor", "folderIcon", "origin", "icon", "iconKind" };   // 1.30: Keys 2.32 adds where it is saved (origin) and, when asked, the row's picture
                 var srItems = sr != null && sr.ContainsKey("items") ? ((System.Collections.ArrayList)sr["items"]).Cast<Dictionary<string, object>>().ToList() : new List<Dictionary<string, object>>();
                 Ok(B(sr, "ok") && srItems.Count == 4 && srItems.All(d => d.Keys.All(k => allowed.Contains(k))), "B: Keys' \"search\" rows carry only " + string.Join(", ", allowed) + " (4 rows)");
                 var raw = js.Serialize(sr ?? new Dictionary<string, object>());

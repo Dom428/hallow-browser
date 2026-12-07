@@ -117,15 +117,10 @@ namespace HallowBrowser
             return keysSaidSubmit && pinnedOrigin != null && IsHttps(currentUrl) && Omni.Origin(currentUrl) == pinnedOrigin;
         }
         // the 2FA code after a login fill: the same site (registrable domain), within 2 minutes, never https -> http
-        public static bool TotpNextOk(TotpNext p, string url, DateTime now)
-        {
-            if (p == null || now > p.Until || !Omni.IsWeb(url) || !Omni.IsWeb(p.Url)) return false;
-            if (IsHttps(p.Url) && !IsHttps(url)) return false;
-            var a = Registrable(Omni.HostOf(p.Url)); var b = Registrable(Omni.HostOf(url));
-            return a != null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
-        }
+        // 1.30: never a public http page; a device on your own network: the exact address and port (Totp130.NextOk)
+        public static bool TotpNextOk(TotpNext p, string url, DateTime now) { return Totp130.NextOk(p, url, now); }
         static readonly HashSet<string> Multi = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "com.au", "net.au", "org.au", "co.nz", "co.jp", "co.kr", "com.br", "com.mx", "co.in", "co.za", "com.cn", "com.tr", "com.pl", "co.il", "com.sg", "github.io", "netlify.app", "vercel.app", "pages.dev" };
+            "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "com.au", "net.au", "org.au", "co.nz", "co.jp", "co.kr", "com.br", "com.mx", "co.in", "co.za", "com.cn", "com.tr", "com.pl", "co.il", "com.sg", "github.io", "netlify.app", "vercel.app", "pages.dev", "ug.link" };   // 1.30: ug.link - each UGREEN link name is its own site
         public static string Registrable(string host)
         {
             if (string.IsNullOrEmpty(host)) return null;
@@ -157,18 +152,7 @@ namespace HallowBrowser
             var origin = Omni.Origin(url);
             bool card = KeysFill.Flag(probe, "card"), id = KeysFill.Flag(probe, "identity"); int otp = KeysFill.Int(probe, "otp"), pw = KeysFill.Int(probe, "pw");
             // the 2FA code right after a login fill: its next page on the same site
-            if (otp > 0 && KeysFill.TotpNextOk(t.TotpNext, url, DateTime.Now))
-            {
-                var p = t.TotpNext; t.TotpNext = null;
-                var r = await Task.Run(() => KeysLink.AskTotp(url, p.Id, p.Url, p.Cross));   // 1.29: another site's login: crossSite again (https, the page itself)
-                if (t.Url == url && t.Core == c && KeysLink.IsOk(r) && Omni.Origin(t.Core.Source) == origin)
-                {
-                    var code = KeysLink.Get(r, "totp"); r.Clear();
-                    var res = await KeysFill.Run(s => c.ExecuteScriptAsync(s), origin, "totp", new Dictionary<string, object> { { "totp", code } }); code = null;
-                    if (KeysFill.Int(res, "filled") > 0) { TotpAutoFills++; Toast("Filled the 2FA code for " + p.Title + " from Hallow Keys.", 4); }
-                }
-                else if (r != null) r.Clear();
-            }
+            if (otp > 0) await TotpNextFill130(t, c, url);   // 1.30 (Keys130.cs): local devices, waits for a fresh code, Keys' "allow" / "suggest"
             var off = new List<string>(); string o1 = null, o2 = null;
             var cards = card ? await Task.Run(() => KeysLink.MatchKind(url, "card", out o1)) : null;
             var ids = id ? await Task.Run(() => KeysLink.MatchKind(url, "identity", out o2)) : null;

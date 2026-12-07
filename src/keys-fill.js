@@ -6,6 +6,9 @@
 // (only after that click; Hallow Keys reads the codes); the probe's "qr" says a 2FA setup page shows a QR-looking picture.
 // 1.26: "watch" - tells the browser which kind of box you clicked into and where (no values), so it can open its own suggestion
 // list over the page; "login" / "gen" - the fill after you picked a login or "Use a strong password" in that list.
+// 1.30: "otpwatch" - tells the browser when a 2FA code box appears in a page that changes without loading (a sign-in that shows its
+// 2FA step in place, like a NAS's web UI) - no values, at most once a second; 2FA boxes as the Hallow Keys 2.32 extension finds them
+// (split boxes without maxlength, "security code" / "6-digit code" boxes, a 2FA box of type password is not a password box).
 (function (HK_ORIGIN, HK_ACTION, HK_DATA) {
   'use strict';
   try {
@@ -56,27 +59,43 @@
     }
     function desc(el) { return [el.getAttribute('name'), el.id, el.getAttribute('placeholder'), el.getAttribute('aria-label'), el.getAttribute('data-testid'), labelText(el)].join(' ').toLowerCase().replace(/\s+/g, ' '); }
     function ac(el) { return (el.getAttribute('autocomplete') || '').toLowerCase().split(/\s+/).filter(t => t && !/^section-/.test(t) && !['shipping', 'billing', 'home', 'work', 'mobile', 'fax', 'pager', 'on'].includes(t)); }
-    const passwords = () => { const l = [...document.querySelectorAll('input[type=password]')].filter(visible); return l.length ? l : shadowAll('input[type=password]').filter(visible); };
+    const pwBox = p => visible(p) && p.maxLength !== 1 && !looksOtp(p);   // 1.30: a 2FA box of type password isn't a password box
+    const passwords = () => { const l = [...document.querySelectorAll('input[type=password]')].filter(pwBox); return l.length ? l : shadowAll('input[type=password]').filter(pwBox); };
     function loginUsers() {
       const set = new Set();
       for (const p of passwords()) {
         const scope = scopeOf(p); const i = scope.indexOf(p);
-        for (let j = i - 1; j >= 0; j--) { const c = scope[j]; if (userTypes.includes(typeOf(c)) && visible(c) && !cardField(c)) { set.add(c); break; } if (c.type === 'password') break; }
+        for (let j = i - 1; j >= 0; j--) { const c = scope[j]; if (userTypes.includes(typeOf(c)) && visible(c) && !cardField(c) && !looksOtp(c)) { set.add(c); break; } if (c.type === 'password') break; }
         set.add(p);
       }
       return set;
     }
     // ---- 2FA code boxes
-    const otpRe = /one.?time|\botp|totp|2fa|mfa|two.?factor|verification.?code|verify.?code|auth\w*.?code|passcode|sms.?code|login.?code/i;
+    // 1.30: as the Hallow Keys 2.32 extension - "security code" is a card's only next to a card number; "login_code" is never a username
+    const notOtpRe = /captcha|promo|coupon|voucher|gift|zip|post.?code|postal|referr|invite|discount|country|area|phone|tel(ephone)?\b|card|cvc|cvv|search/i;
+    const numericish = i => /numeric|decimal/.test((i.getAttribute('inputmode') || '').toLowerCase()) || ['tel', 'number'].includes(typeOf(i)) || /\\d|\[0-9\]/.test(i.getAttribute('pattern') || '');
+    function looksOtp(i) {
+      if (!i || i.tagName !== 'INPUT') return false;
+      if (ac(i).includes('one-time-code')) return true;
+      const d = [i.name, i.id, i.placeholder, i.getAttribute('aria-label') || '', i.getAttribute('autocomplete') || '', i.getAttribute('data-testid') || ''].join(' ');
+      if (notOtpRe.test(d)) return false;
+      if (/one.?time|\botp|totp|2fa|mfa|two.?factor|verification.?code|verify.?code|auth\w*.?code|passcode|login.?code|security.?code|digit.?code/i.test(d)) return true;
+      return /\bcode\b|token|verif/i.test(d) && (numericish(i) || (i.maxLength >= 4 && i.maxLength <= 8));
+    }
+    const smallBox = i => { const r = i.getBoundingClientRect(); return r.width > 0 && r.width <= 72; };
     function otpFields() {
       const login = loginUsers();
-      const vis = [...document.querySelectorAll('input')].filter(i => ['text', 'tel', 'number', ''].includes(typeOf(i)) && !login.has(i) && !cardField(i) && visible(i));
-      const one = vis.find(i => ac(i).includes('one-time-code') && i.maxLength !== 1);
+      const cards = [...document.querySelectorAll('input')].some(x => visible(x) && cardField(x) === 'number');
+      const vis = [...document.querySelectorAll('input')].filter(i => ['text', 'tel', 'number', 'password', ''].includes(typeOf(i)) && !login.has(i) && !(cards && cardField(i)) && visible(i));
+      const one = vis.find(i => ac(i).includes('one-time-code') && i.maxLength !== 1 && !smallBox(i) && typeOf(i) !== 'password');
       if (one) return [one];
-      const groups = new Map();
-      for (const i of vis.filter(x => x.maxLength === 1)) { const k = i.form || (i.parentElement && i.parentElement.parentElement) || document.body; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); }
+      const groups = new Map();   // split boxes: 4-8 single-digit boxes side by side (maxlength 1, or small boxes in a row)
+      for (const i of vis.filter(x => x.maxLength === 1 || (x.maxLength < 0 || x.maxLength > 1) && smallBox(x) && (numericish(x) || looksOtp(x)))) {
+        const k = i.parentElement && [...i.parentElement.children].filter(c => c.tagName === 'INPUT').length >= 4 ? i.parentElement : (i.parentElement && i.parentElement.parentElement) || i.form || document.body;
+        if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i);
+      }
       for (const g of groups.values()) if (g.length >= 4 && g.length <= 8) return g;
-      const named = vis.find(i => i.maxLength !== 1 && otpRe.test([i.name, i.id, i.placeholder, i.getAttribute('aria-label') || '', i.getAttribute('autocomplete') || ''].join(' ')));
+      const named = vis.find(i => i.maxLength !== 1 && typeOf(i) !== 'password' && looksOtp(i));
       return named ? [named] : [];
     }
     // ---- cards
@@ -356,6 +375,21 @@
       window.addEventListener('scroll', moved, true); window.addEventListener('resize', moved);
       return 1;
     }
+    // 1.30: a 2FA box appearing without a page load (shown by script / CSS) -> { e: "otp", n } to the browser, at most once a second
+    function otpWatch() {
+      if (window.__hallowKeysOtp) return 0;
+      try { Object.defineProperty(window, '__hallowKeysOtp', { value: 1, writable: false, configurable: false, enumerable: false }); } catch (e) { return 0; }
+      let had = otpFields().length > 0, t = 0, last = 0, href = location.href;
+      const look = () => {
+        t = 0; const n = otpFields().length; const moved = location.href !== href; href = location.href;
+        if (n > 0 && (!had || moved) && Date.now() - last >= 1000) { last = Date.now(); try { chrome.webview.postMessage('hallow:kf\t' + JSON.stringify({ e: 'otp', n: Math.min(n, 8) })); } catch (e) { } }
+        had = n > 0;
+      };
+      const soon = () => { if (!t) t = setTimeout(look, 250); };
+      try { new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden', 'aria-hidden', 'type', 'disabled'] }); } catch (e) { return 0; }
+      window.addEventListener('popstate', soon); window.addEventListener('hashchange', soon);
+      return 1;
+    }
     // the box the fill is for: the focused one, else the one the list opened under (visible and still in the page)
     function target(test) {
       let c = null; try { c = typeof window.__hallowKeysCur === 'function' ? window.__hallowKeysCur() : null; } catch (e) { }
@@ -450,6 +484,7 @@
       case 'instant': out = { r: 'ok', submitted: instantSubmit() }; break;
       case 'chips': out = { r: 'ok', on: chips(HK_DATA.kinds || [], HK_DATA.dark === true, HK_DATA.accent) }; break;
       case 'watch': out = { r: 'ok', on: watch(HK_DATA.kinds || []) }; break;   // 1.26
+      case 'otpwatch': out = { r: 'ok', on: otpWatch() }; break;   // 1.30
       case 'login': out = Object.assign({ r: 'ok' }, fillLogin(HK_DATA.username, HK_DATA.password)); break;   // 1.26: after your pick in the list
       case 'gen': out = Object.assign({ r: 'ok' }, fillGen(HK_DATA.password)); break;   // 1.26: "Use a strong password"
       case 'check': out = Object.assign({ r: 'ok' }, checkLogin(HK_DATA.password)); break;   // 1.28.5: did the password stay?

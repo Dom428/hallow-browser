@@ -29,7 +29,7 @@ namespace HallowBrowser
                         if (k != null && k.Panel != null) notes = k.Panel.Children.OfType<TextBlock>().Where(x => (x.Tag as string) == "note" || (x.Tag as string) == "section").Select(x => x.Text).ToList();
                         return "ok " + js.Serialize(new Dictionary<string, object> {
                             { "open", k != null && k.Panel != null }, { "view", k == null ? null : k.View }, { "head", k == null ? null : k.Head }, { "searching", k != null && k.Searching },
-                            { "query", k == null ? null : k.Query }, { "box", box }, { "placeholder", ph }, { "noLogins", k != null && k.NoLogins }, { "boxParent", k == null || k.SearchBox == null || k.SearchBox.Parent == null ? null : k.SearchBox.Parent.GetType().Name }, { "rows", w.KfRowsShown() }, { "lines", notes },
+                            { "query", k == null ? null : k.Query }, { "box", box }, { "placeholder", ph }, { "noLogins", k != null && k.NoLogins }, { "boxTag", k == null || k.SearchBox == null ? null : k.SearchBox.Tag as string }, { "boxParent", k == null || k.SearchBox == null || k.SearchBox.Parent == null ? null : k.SearchBox.Parent.GetType().Name }, { "rows", w.KfRowsShown() }, { "lines", notes },
                             { "hint", k == null ? null : k.Hint }, { "pageTypes", BrowserWindow.KfPageTypes }, { "listTypes", BrowserWindow.KfListTypes }, { "emptyLists", BrowserWindow.KfEmptyLists },
                             { "asks", BrowserWindow.KfAsks }, { "last", BrowserWindow.Kf1292Last }, { "last129", BrowserWindow.Kf129Last }, { "shown", BrowserWindow.KfShown },
                             { "copied", w.LastCopiedNote }, { "toast", w.LastToast }, { "copies", BrowserWindow.PwCopies } });

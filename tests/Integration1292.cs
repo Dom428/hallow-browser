@@ -137,7 +137,7 @@ namespace HallowBrowser.Tests
                 StartKeys(newKeys);
                 Ok(Wait(() => KeysAnswer(), s => s == "ready", 30000) == "ready", "the real Hallow Keys (" + kv + ") is running in its test mode (no window), unlocked");
                 var stt = KeysAsk(Q("type", "status"));
-                Ok(I(stt, "proto") == 230 && L(stt, "caps").Contains("search") && L(stt, "caps").Contains("crossSite"), "Keys 2.30 says proto 230 and its capabilities: " + S(stt, "proto") + " " + js.Serialize(L(stt, "caps")));
+                Ok(I(stt, "proto") >= 230 && L(stt, "caps").Contains("search") && L(stt, "caps").Contains("crossSite"), "Keys 2.30+ says proto 230 or later (2.32: 232) and its capabilities: " + S(stt, "proto") + " " + js.Serialize(L(stt, "caps")));
                 var psi = new ProcessStartInfo(exe, "") { UseShellExecute = false };
                 foreach (var k in psi.EnvironmentVariables.Keys.Cast<string>().Where(k => k.StartsWith("HALLOW_", StringComparison.OrdinalIgnoreCase)).ToList()) psi.EnvironmentVariables.Remove(k);
                 psi.EnvironmentVariables["HALLOW_BROWSER_TESTDIR"] = run; psi.EnvironmentVariables["HALLOW_BROWSER_OFFSCREEN"] = "1";
@@ -199,7 +199,7 @@ namespace HallowBrowser.Tests
                 rows = listAt(t1, "u"); var c1 = K12();
                 Ok(B(c1, "open") && B(c1, "noLogins") && I(c1, "emptyLists") == el0 + 1 && S(c1, "last") == "empty: search", "C: the list opens on new.example.io's sign-in page with no logins for it: " + S(c1, "last"));
                 Ok(rows.Count == 4 && rows[0] == "section|No logins saved for new.example.io|" && rows[1].StartsWith("opt-gen|Generate password") && rows[2].StartsWith("opt-add|Add a login for this site") && rows[3].StartsWith("opt-open|Open Hallow Keys"), "C: \"No logins saved for new.example.io\", Generate password, Add a login for this site, Open Hallow Keys: " + js.Serialize(rows));
-                Ok(B(c1, "searching") && S(c1, "placeholder") == KeysPick1292.SearchAll && S(c1, "box") == "", "C: the search box is open, empty, \"" + S(c1, "placeholder") + "\" (searching " + B(c1, "searching") + ", box " + (c1.ContainsKey("box") && c1["box"] != null ? "[" + S(c1, "box") + "]" : "none") + ", " + S(c1, "boxParent") + ")");
+                Ok(B(c1, "searching") && S(c1, "placeholder") == KeysPick1292.SearchAll && S(c1, "box") == "" && S(c1, "boxTag") == "", "C: the search box is open, empty, one placeholder (1.30: no Tag hint drawn over it) \"" + S(c1, "placeholder") + "\" (searching " + B(c1, "searching") + ", box " + (c1.ContainsKey("box") && c1["box"] != null ? "[" + S(c1, "box") + "]" : "none") + ", " + S(c1, "boxParent") + ")");
                 Cmd("test-k1292-insert forum");
                 var c2 = Wait(K12, x => S(x, "query") == "forum" && S(x, "last129") == "search: keys 0+1", 8000); rows = L(c2, "rows");
                 Ok(rows.Count == 2 && rows[1].StartsWith("other|" + U3 + "|Forum"), "C: typing in the page's box finds the login saved for forum.example.org: " + js.Serialize(rows));

@@ -35,7 +35,7 @@ namespace HallowBrowser.Tests
             Ok(!KeysFill.TotpNextOk(p, "https://verify.shop.example/2fa", now.AddSeconds(121)), "1.23 2FA after a login: not after 2 minutes");
             Ok(!KeysFill.TotpNextOk(p, "https://shop-example.evil/2fa", now.AddSeconds(5)), "1.23 2FA after a login: never another site");
             Ok(!KeysFill.TotpNextOk(p, "http://login.shop.example/2fa", now.AddSeconds(5)), "1.23 2FA after a login: never https -> http");
-            Ok(!KeysFill.TotpNextOk(null, "https://login.shop.example/2fa", now), "1.23 2FA after a login: nothing waiting, nothing filled");
+            Ok(!KeysFill.TotpNextOk(null, "https://login.shop.example/2fa", now), "1.23 2FA after a login: nothing waiting, nothing filled");   // 1.30: public http never (V130Tests)
             Eq(KeysFill.TotpSeconds, 120, "1.23 2FA after a login: the window is 2 minutes (like the Keys extension)");
             Eq(KeysFill.Registrable("accounts.shop.example"), "shop.example", "1.23 registrable domain: accounts.shop.example -> shop.example");
             Eq(KeysFill.Registrable("www.bbc.co.uk"), "bbc.co.uk", "1.23 registrable domain: co.uk is a public suffix");

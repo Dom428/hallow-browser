@@ -185,6 +185,7 @@ namespace HallowBrowser
             if (cmd.StartsWith("test-k129-")) return V129(w, cmd.Substring(10), arg);  // 1.29: search, another site's login, the "⋯" menus
             if (cmd.StartsWith("test-fl-")) return V1291(w, cmd.Substring(8), arg);    // 1.29.1: the tab flood guard
             if (cmd.StartsWith("test-k1292-")) return V1292(w, cmd.Substring(11), arg);  // 1.29.2: type to search from the page, the list with no logins, copies ask first
+            if (cmd.StartsWith("test-k130-")) return V130(w, cmd.Substring(10), arg);    // 1.30: the list's icons, 2FA on a step without a new page, local devices, Open and fill
             return "error unknown test command";
         }
 

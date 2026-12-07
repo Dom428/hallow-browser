@@ -9,6 +9,17 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.30 - LOGOS IN THE HALLOW KEYS LIST, 2FA ON YOUR NAS
+- Every login in the Hallow Keys list shows its site's logo, in this order: the browser's own icon, the icon Hallow Keys
+  keeps, the browser's logo, Hallow Keys' logo (Hallow Keys 2.32), then a letter.
+- 2FA codes go in when the 2FA step appears in the same page (a UGREEN NAS, many single-page sign-ins), including six
+  separate digit boxes. A code about to change waits for the next one.
+- Devices on your own network (192.168.x.x, nas.local, your UGREEN link address) match only their exact address and
+  port. On plain http the code goes in only after you allowed it once in Hallow Keys. Never on a public http page.
+- "Fill 2FA codes automatically" off in Hallow Keys: a "Fill 2FA code" button instead. "Open and fill" in Hallow Keys
+  fills the site's sign-in page once.
+- Fixed: the list's search box showed "search" over "Search logins".
+
 WHAT'S NEW IN 1.29.2 - THE HALLOW KEYS LIST: TYPE TO SEARCH, SITES WITH NO LOGINS
 - With the list open under a username or email box, just type: the text stays in the page's box and the list searches
   with it (all your logins with Hallow Keys 2.30). Typing in a password box never goes to the list.
