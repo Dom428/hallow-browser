@@ -9,6 +9,13 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.31 - A FASTER START
+- From launch to the first page: about 0.67 s instead of 0.74 s (Brave 159 on the same PC: 0.35 s). The page engine now starts while
+  the window is being drawn, and your settings are read sooner.
+- Links from other apps reach an open Hallow Browser a little sooner.
+- A little less memory after the start.
+- Ads stay blocked from the very first page, also on a brand-new profile's first start.
+
 WHAT'S NEW IN 1.30 - LOGOS IN THE HALLOW KEYS LIST, 2FA ON YOUR NAS
 - Every login in the Hallow Keys list shows its site's logo, in this order: the browser's own icon, the icon Hallow Keys
   keeps, the browser's logo, Hallow Keys' logo (Hallow Keys 2.32), then a letter.

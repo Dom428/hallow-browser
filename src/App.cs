@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.30.0.0")]
-[assembly: AssemblyFileVersion("1.30.0.0")]
+[assembly: AssemblyVersion("1.31.0.0")]
+[assembly: AssemblyFileVersion("1.31.0.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.30";
+        public const string Version = "1.31";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -37,6 +37,7 @@ namespace HallowBrowser
         public static int Main(string[] args)
         {
             Engine.Mark("main");
+            PrimeReaders();   // 1.31 (Speed131.cs)
             // 1.12: "--single-argument" (what the ProgIDs pass, like Chrome): everything after it is ONE address - a crafted link can't
             // add switches (not even --cmd); only what comes before it is read as switches
             string singleArg = null;
@@ -60,10 +61,13 @@ namespace HallowBrowser
             var urls = DefaultBrowser.UrlsFromArgs(rest, cwd, File.Exists);
             if (singleArg != null) { var one = DefaultBrowser.ArgToUrl(singleArg, cwd, File.Exists); if (one != null) urls.Add(one); }
             var appUrl = appArg == null ? null : Omni.Interpret(appArg, "duckduckgo"); if (appUrl != null && !Omni.IsWeb(appUrl)) appUrl = null;
+            Engine.Mark("args");
+            if (wantProfile == null && HandOffFast(urls, appUrl, jump)) return 0;   // 1.31: a link for the running browser, before the profiles (Speed131.cs)
             Profiles = ProfileStore.EnsureMigrated();   // 1.6: the data from before profiles is the "Default" profile (nothing moves)
             var prof = (wantProfile != null ? Profiles.Find(wantProfile) : null) ?? Profiles.Find(Profiles.StartWith) ?? Profiles.Items[0];
             BrowserSettings.ProfileId = prof.Id;
             var leaf = BrowserSettings.TestDir != null ? "Test" + Path.GetFileName(BrowserSettings.TestDir.TrimEnd('\\')) : "";
+            Engine.Mark("profiles");
             bool created;
             var mutex = new Mutex(true, MutexName(prof.Id, leaf), out created);
             if (!created)
@@ -82,16 +86,19 @@ namespace HallowBrowser
                 }
                 return 1;
             }
+            // speed: the JIT compiles start-up code on spare cores, guided by a profile of the last start (no admin, no install step).
+            // 1.31: from here - the first thing the browser process does (1.9: after the settings); never in a process that only hands
+            // a link to a running browser, so that one never rewrites the profile
+            if (BrowserSettings.TestDir == null || Environment.GetEnvironmentVariable("HALLOW_BROWSER_NOMCJ") != "1")   // 1.9 tests: the benchmark measures it off too
+            try { Directory.CreateDirectory(BrowserSettings.LocalDir); System.Runtime.ProfileOptimization.SetProfileRoot(BrowserSettings.LocalDir); System.Runtime.ProfileOptimization.StartProfile("startup.jit"); } catch { }
+            Engine.Mark("mcj");
             try { CleanupRemovedProfiles(); } catch { }   // 1.28.2: removed profiles' page-engine folders, now that nothing runs
-            Crash.Install();
+            Crash.Install(); Engine.Mark("crash");
             var st0 = BrowserSettings.Load(); MarkRunning(st0); Engine.Mark("settings");   // 1.5: did it close properly last time?
             // 1.9: the engine's preference files are written on another core while the theme and the window are made (they used to be
             // written on the UI thread just before the engine started); the theme reuses these settings instead of reading them again
             if (!Speed19.Off("prefs")) Engine.PrefsTask = Task.Run(() => { Engine.WritePrefs(st0); Engine.Mark("prefs-written"); });
             if (!Speed19.Off("theme")) StartSettings = st0;
-            // speed: the JIT compiles start-up code on spare cores, guided by a profile of the last start (no admin, no install step)
-            if (BrowserSettings.TestDir == null || Environment.GetEnvironmentVariable("HALLOW_BROWSER_NOMCJ") != "1")   // 1.9 tests: the benchmark measures it off too
-            try { Directory.CreateDirectory(BrowserSettings.LocalDir); System.Runtime.ProfileOptimization.SetProfileRoot(BrowserSettings.LocalDir); System.Runtime.ProfileOptimization.StartProfile("startup.jit"); } catch { }
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };   // 1.4: more than one window - the last one closing quits
             A11y.Install();   // 1.9: names, help text and keyboard for every control; high contrast and "Show animations" followed live
             LoadTheme(app); Engine.Mark("theme");
@@ -103,6 +110,7 @@ namespace HallowBrowser
             var st = st0;
             Engine.Starting = Engine.Create(st);   // the page engine starts while the window is being built
             Engine.Mark("engine-started");
+            if (appUrl == null) Engine.WarmUp();   // 1.31: and its process with it (Speed131.cs)
             var w = new BrowserWindow(st, false); Register(w); Engine.Mark("window-built");
             var app0 = appUrl == null ? null : SiteApps.ForUrl(appUrl);   // 1.6: an installed site opens as its app window
             if (appUrl != null) w.MakeAppWindow(app0 ?? SiteApps.Adhoc(appUrl));

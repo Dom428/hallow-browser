@@ -46,6 +46,26 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.31: a faster start
+
+A side-by-side test against Brave 159 (empty test profiles, 10 starts each, in turns) showed where Hallow Browser was slower: from
+launch to the first page on screen it took **0.74 s**, Brave **0.35 s**. 1.31 takes **0.67 s**, about 9% faster. After the start, pages load as fast as in Brave
+(a heavy test page: Hallow 0.14 s, Brave 0.16 s) and scroll just as smoothly.
+
+- **The page engine starts sooner.** Hallow's engine (Microsoft Edge WebView2) only started its own process when the first tab
+  asked for it, about 0.4 s in. Now Hallow starts it in the background while the window is still being drawn, so the first tab gets
+  a running engine. Nothing is shown or loaded for this, and it is closed as soon as the first tab has its page.
+- **Settings are read sooner.** The first read of your settings took about 70 ms. Part of that work now happens on a spare core.
+- **Links from other apps** (Discord, an email, a desktop shortcut) reach an open Hallow Browser a little sooner: the small helper
+  that passes the link on is done in about 55 ms (before: about 70 ms).
+- **A little less memory after the start**: Hallow tidies up what the start left behind once it's idle (about 4 MB).
+- **Ads stay blocked from the very first page.** Once Hallow Shield is installed it filters from the moment the engine starts. On a
+  brand-new profile's very first start (Shield is still installing), the first page now waits for Shield (about a second) so even
+  that page's first ad request is never made.
+
+Where the rest of the gap to Brave is: Brave starts its engine as part of the app itself; Hallow starts Microsoft's engine as a separate
+runtime and has to wait for it (about 0.3 s). The next steps for start-up speed are on the [roadmap](ROADMAP.md).
+
 ## What's new in 1.30: logos in the Hallow Keys list, 2FA codes on a NAS and on sign-ins that don't load a new page
 
 - **Every login in the Hallow Keys list shows its site's logo.** Before, most rows showed a letter. Why:

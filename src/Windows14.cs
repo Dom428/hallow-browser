@@ -18,7 +18,7 @@ using Microsoft.Web.WebView2.Wpf;
 namespace HallowBrowser
 {
     // Shield's state for a profile (all normal windows share one; private windows share another)
-    public class ShieldBox { public string State = "starting", Id, Version, Folder, Note; public ShieldHost.Rules Fallback; public int Blocked; public bool ProfileDone; }
+    public class ShieldBox { public string State = "starting", Id, Version, Folder, Note; public ShieldHost.Rules Fallback; public int Blocked; public bool ProfileDone; public System.Threading.Tasks.Task Loading; }
 
     // one more window in session.json (the first window's tabs stay at the top, as in 1.3)
     [DataContract]

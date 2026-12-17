@@ -242,6 +242,7 @@ namespace HallowBrowser
             if (snap) return;
             try { await (Engine.Starting ?? Engine.Create(S)); }
             catch (Exception e) { Toast("The page engine didn't start. Details: WebView2: " + e.Message, 15); return; }
+            Engine.Mark("start-engine-ready");
             Engine.WriteNewTab(S, Program.AccentHex);
             RefreshNewTabData();   // 1.3: tiles and the Hallow strip (in the background)
             // 1.2: the current workspace's session (session.json is always the current workspace's); its groups and split come back too
@@ -254,7 +255,7 @@ namespace HallowBrowser
             if (session != null && S.RestoreSession) Program.RestoreWindows(session.Windows);   // 1.4: the other windows from last time
             CrashRecovery();   // 1.5: didn't close properly last time -> say so / "Restore your tabs"
             // background work after the first page is on its way
-            var _ = Dispatcher.BeginInvoke(new Action(async () => { await Task.Delay(1200); MakePrewarm(); await Task.Delay(800); Side.ReopenLast(); await Task.Delay(500); EnsureStores(); await Task.Delay(500); Vibe.Ambience(this); }), DispatcherPriority.ApplicationIdle);   // 1.6: the ambience (when it's on)
+            var _ = Dispatcher.BeginInvoke(new Action(async () => { await Task.Delay(1200); MakePrewarm(); await Task.Delay(800); Side.ReopenLast(); await Task.Delay(500); EnsureStores(); await Task.Delay(500); Vibe.Ambience(this); await Task.Delay(3000); Engine.TidyAfterStart(); }), DispatcherPriority.ApplicationIdle);   // 1.6: the ambience (when it's on)
             Live = new LiveWatcher(this); Live.Start();
             BackgroundChecks();
             WriteStatus();
@@ -294,8 +295,10 @@ namespace HallowBrowser
             t.View = v; t.Discarded = false; t.Ready = false;
             content.Children.Add(v); LayoutSplit();
             v.GotFocus += (a, b) => ViewFocused(Tabs.FirstOrDefault(x => x.View == v));
+            Engine.Mark("view-ensure-start");
             try { await EnsureCore(v); }
             catch (Exception e) { Toast("A page couldn't start: " + e.Message, 8); return; }
+            Engine.Mark("view-ensure-done"); Engine.WarmNotNeeded(Dispatcher);   // 1.31: the first view is here - the engine warm-up goes (when idle)
             if (t.View != v) return;
             Hook(t, v.CoreWebView2);
             if (nw == null && t.PendingUrl != null && TwitchAdRules.IsTwitch(t.PendingUrl)) { await TwReady(v.CoreWebView2); if (t.View != v) return; }   // 1.11
@@ -304,7 +307,12 @@ namespace HallowBrowser
             // neither swapped nor covered, and no player watchdog
             string nwUri = null; try { nwUri = nw != null ? nw.Uri : null; } catch { }
             if (nw != null && TwitchAdRules.IsTwitch(nwUri)) { await TwReady(v.CoreWebView2); if (t.View != v) return; }
-            if (nw == null && t.PendingUrl != null) { var u = t.PendingUrl; t.PendingUrl = null; Go(t, u); }
+            // 1.31: a profile that has never had Hallow Shield (its very first start): the first page waits for Shield to be installed
+            // (10 s at most), so even that page's first request is filtered. Once installed, Shield is part of the profile and blocks from
+            // the engine's start, so later starts never wait here.
+            if (nw == null && t.PendingUrl != null && SB.Loading != null && !SB.Loading.IsCompleted && string.IsNullOrEmpty(S.ShieldLoaded) && !Private)
+            { Engine.Mark("first-go-waits-for-shield"); await Task.WhenAny(SB.Loading, Task.Delay(10000)); if (t.View != v) return; }
+            if (nw == null && t.PendingUrl != null) { var u = t.PendingUrl; t.PendingUrl = null; Engine.Mark("first-go"); Go(t, u); }
         }
         void Go(Tab t, string url)
         {
@@ -508,7 +516,7 @@ namespace HallowBrowser
             try { st.IsPasswordAutosaveEnabled = false; st.IsGeneralAutofillEnabled = false; } catch { }
             try { c.SetVirtualHostNameToFolderMapping(Omni.NewTabHost, Engine.NewTabDir, CoreWebView2HostResourceAccessKind.Deny); } catch { }
             if (Private) { if (!privApplied) { privApplied = true; Engine.ApplyProfile(c.Profile, S); } }
-            else if (!SB.ProfileDone) { SB.ProfileDone = true; Engine.ApplyProfile(c.Profile, S); var _ = LoadShield(c.Profile); }
+            else if (!SB.ProfileDone) { SB.ProfileDone = true; Engine.ApplyProfile(c.Profile, S); SB.Loading = LoadShield(c.Profile); }
             if (S.DoNotTrack)
             {
                 try { c.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Document); } catch { }
@@ -627,7 +635,7 @@ namespace HallowBrowser
             st.AreDefaultContextMenusEnabled = true; st.IsStatusBarEnabled = false; st.AreDevToolsEnabled = true; st.IsZoomControlEnabled = true;
             st.AreBrowserAcceleratorKeysEnabled = true; st.IsBuiltInErrorPageEnabled = true;
             try { st.IsPasswordAutosaveEnabled = false; st.IsGeneralAutofillEnabled = false; } catch { }
-            if (!SB.ProfileDone) { SB.ProfileDone = true; Engine.ApplyProfile(c.Profile, S); var _ = LoadShield(c.Profile); }
+            if (!SB.ProfileDone) { SB.ProfileDone = true; Engine.ApplyProfile(c.Profile, S); SB.Loading = LoadShield(c.Profile); }
             if (S.DoNotTrack)
             {
                 try { c.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.Document); } catch { }
