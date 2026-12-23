@@ -9,6 +9,15 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.32 - THE READING LIST IN SYNC, APPS WITH THEIR OWN TASKBAR BUTTON
+- The reading list can sync between your PCs (Settings > Sync > Reading list, off by default). Turn it on when all your
+  PCs have 1.32 or newer: an older version removes the list from the sync file. Pages a sync removed can be put back
+  with Undo.
+- A site you installed as an app has its own taskbar button, with its own icon; pinning it pins the app.
+- The media button also sees players inside a page's frames (an embedded YouTube, Twitch or SoundCloud player):
+  Play / Pause and Next work on them.
+- The page engine's settings files are only written when a setting changed (a slightly lighter start).
+
 WHAT'S NEW IN 1.31 - A FASTER START
 - From launch to the first page: about 0.67 s instead of 0.74 s (Brave 159 on the same PC: 0.35 s). The page engine now starts while
   the window is being drawn, and your settings are read sooner.

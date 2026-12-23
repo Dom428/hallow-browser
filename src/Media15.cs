@@ -16,12 +16,12 @@ namespace HallowBrowser
 {
     public class MediaState { public int N; public bool Playing, Video, Next, Prev; public string Title; }
 
-    public static class Media
+    public static partial class Media
     {
         // in the page (top frame): remembers the page's own media-session handlers (so "next" does what the site's next does), and
         // answers state / toggle / next / prev for the browser
-        public const string Script = "(function(){try{if(window.top!==window||window.__hallowMedia)return;var H={};" +
-            "try{var ms=navigator.mediaSession;if(ms&&ms.setActionHandler){var o=ms.setActionHandler.bind(ms);ms.setActionHandler=function(a,h){try{H[a]=h;}catch(e){}return o(a,h);};}}catch(e){}" +
+        public const string Script = "(function(){try{if(window.__hallowMedia)return;var inFrame=window.top!==window;var H={};var send=function(){};" +
+            "try{var ms=navigator.mediaSession;if(ms&&ms.setActionHandler){var o=ms.setActionHandler.bind(ms);ms.setActionHandler=function(a,h){try{H[a]=h;send();}catch(e){}return o(a,h);};}}catch(e){}" +
             "var els=function(){return [].slice.call(document.querySelectorAll('video,audio'));};var J=JSON.stringify;" +
             "var M={state:function(){var e=els();var p=e.filter(function(x){return !x.paused&&!x.ended;});var t=null;try{var m=navigator.mediaSession&&navigator.mediaSession.metadata;if(m&&m.title)t=m.title+(m.artist?' - '+m.artist:'');}catch(x){}" +
             "return J({n:e.length,playing:p.length>0,video:p.some(function(x){return x.tagName==='VIDEO';}),next:!!H.nexttrack,prev:!!H.previoustrack,title:t});}," +
@@ -31,24 +31,29 @@ namespace HallowBrowser
             "prev:function(){if(H.previoustrack){try{H.previoustrack({action:'previoustrack'});return 'ok';}catch(x){}}return 'none';}};" +
             "Object.defineProperty(window,'__hallowMedia',{value:M,configurable:false,writable:false});" +
             "var said=0;document.addEventListener('play',function(){var n=Date.now();if(n-said<2000)return;said=n;try{window.chrome.webview.postMessage('hallow:media-play');}catch(e){}},true);" +   // also silent / muted media (Windows' "playing audio" flag misses those)
+            FrameState +   // 1.32: a frame tells the browser what it plays (Media132.cs)
             "}catch(e){}})();";
         public static MediaState Parse(string json)
         {
+            try { return ParseRaw(new JavaScriptSerializer().Deserialize<string>(json)); } catch { return null; }
+        }
+        public static MediaState ParseRaw(string s)   // 1.32: the state object itself (a frame posts it)
+        {
             try
             {
-                var s = new JavaScriptSerializer().Deserialize<string>(json); if (s == null) return null;
+                if (s == null) return null;
                 var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(s); if (d == null) return null;
                 object o; Func<string, bool> b = k => d.TryGetValue(k, out o) && o is bool && (bool)o;
                 return new MediaState { N = d.TryGetValue("n", out o) && o != null ? Convert.ToInt32(o) : 0, Playing = b("playing"), Video = b("video"), Next = b("next"), Prev = b("prev"), Title = d.TryGetValue("title", out o) ? o as string : null };
             }
             catch { return null; }
         }
-        public static async Task<MediaState> State(Tab t)
+        public static async Task<MediaState> TopState(Tab t)
         {
             var c = t == null ? null : t.Core; if (c == null) return null;
             try { return Parse(await Panels.Eval(c, "window.__hallowMedia?__hallowMedia.state():null")); } catch { return null; }   // DevTools: no user gesture handed to the page
         }
-        public static async Task<string> Do(Tab t, string what)
+        public static async Task<string> TopDo(Tab t, string what)
         {
             var c = t == null ? null : t.Core; if (c == null) return "none";
             if (what != "toggle" && what != "next" && what != "prev") return "none";

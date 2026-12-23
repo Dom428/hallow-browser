@@ -76,6 +76,7 @@ namespace HallowBrowser
         public Func<SyncRecord, string, string> CopyData;   // a conflict copy's content (rec, "PC name"), or null = no copy for this kind
         public string KeepDir;                              // where merged conflict files go (this PC's data folder)
         public int HistoryMax;                              // 1.7: history syncs here with this cap; 0 = not here (other PCs' pages pass through, encrypted)
+        public HashSet<string> PassThrough;                 // 1.32: kinds switched off on this PC: other PCs' records pass through untouched - never deleted, never taken
     }
     public class SyncOutcome
     {
@@ -113,7 +114,7 @@ namespace HallowBrowser
         }
 
         // brings this PC's records up to date against what it knew: new, changed (hash differs), gone (tombstone)
-        public static List<SyncRecord> Stamp(List<SyncRecord> local, SyncState st, string dev, string devName, DateTime nowUtc, bool joining = false)
+        public static List<SyncRecord> Stamp(List<SyncRecord> local, SyncState st, string dev, string devName, DateTime nowUtc, bool joining = false, HashSet<string> passThrough = null)
         {
             var now = nowUtc.Ticks; bool first = joining && st.Known.Count == 0;
             var known = st.Known.GroupBy(k => k.Id).ToDictionary(g => g.Key, g => g.First());
@@ -136,6 +137,7 @@ namespace HallowBrowser
             {
                 if (seen.Contains(k.Id)) continue;
                 if (NoTombstone(k.Kind)) continue;   // 1.7: not here this time isn't a delete
+                if (passThrough != null && passThrough.Contains(k.Kind)) continue;   // 1.32: a kind switched off on this PC isn't a delete either
                 if (k.Gone) { if (k.Time > now - TimeSpan.FromDays(365).Ticks) res.Add(k.Clone()); continue; }   // tombstones are let go after a year
                 res.Add(new SyncRecord { Id = k.Id, Kind = k.Kind, Gone = true, Vv = Vv.Bump(k.Vv, dev), Time = now, Dev = dev, DevName = devName, Hash = "" });
             }
@@ -248,7 +250,8 @@ namespace HallowBrowser
             if (st.Folder != null && !string.Equals(st.Folder, folder, StringComparison.OrdinalIgnoreCase)) st = new SyncState();   // another folder: start fresh
             st.Folder = folder;
             var main = Path.Combine(folder, FileName);
-            var mine = Stamp(local, st, o.Dev, o.DevName, DateTime.UtcNow, File.Exists(main));   // joining a folder that has a copy: its settings win
+            var pass = o.PassThrough ?? new HashSet<string>();   // 1.32
+            var mine = Stamp(local.Where(r => r != null && !pass.Contains(r.Kind)).ToList(), st, o.Dev, o.DevName, DateTime.UtcNow, File.Exists(main), pass);   // joining a folder that has a copy: its settings win
             var merged = mine; int conflicts = 0; string remoteDigest = null; var mergedFiles = new List<string>(); bool remoteEncrypted = false;
             if (File.Exists(main))
             {
@@ -279,11 +282,12 @@ namespace HallowBrowser
             // what this PC has to take
             var before = mine.Where(r => !r.Gone).ToDictionary(r => r.Id, r => r.Hash);
             var after = merged.Where(r => !r.Gone).ToList();
-            foreach (var r in after) { string h; if (!before.TryGetValue(r.Id, out h) || h != r.Hash) { res.ChangedKinds.Add(r.Kind); res.Incoming++; } }
+            foreach (var r in after) { if (pass.Contains(r.Kind)) continue; string h; if (!before.TryGetValue(r.Id, out h) || h != r.Hash) { res.ChangedKinds.Add(r.Kind); res.Incoming++; } }
             var afterIds = new HashSet<string>(after.Select(r => r.Id));
             foreach (var r in mine) if (!r.Gone && !afterIds.Contains(r.Id)) { res.ChangedKinds.Add(r.Kind); res.Incoming++; }
             res.Result = after;
-            st.Known = merged.Select(r => { var c = r.Clone(); c.Data = null; return c; }).ToList();
+            // 1.32: what passes through isn't remembered as known here - switching a kind on later never reads other PCs' records as deleted
+            st.Known = merged.Where(r => !pass.Contains(r.Kind)).Select(r => { var c = r.Clone(); c.Data = null; return c; }).ToList();
             st.Last = DateTime.Now.ToString("s");
             res.State2 = st;
             // the folder's copy: written when it's behind (or should be encrypted now, or not any more)

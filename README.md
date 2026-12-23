@@ -46,6 +46,25 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.32: the reading list in sync, apps with their own taskbar button, embedded players in the media controls
+
+- **The reading list syncs** (Settings > Sync > **Reading list**, off by default). Pages you saved for later (Ctrl+Shift+D), read or
+  unread, are on every PC that syncs through the same folder: save, mark read, remove - your other PCs follow, like bookmarks. Turn it
+  on when all your PCs have Hallow Browser 1.32 or newer: an older version doesn't know the reading list and removes it from the sync
+  file. If a sync removes pages, a note says so with **Undo**, which puts them back (here and in the sync file). A PC where the switch
+  is off leaves the other PCs' list alone (it never removes it), and when you turn it on there later both lists are put together.
+- **An installed site gets its own taskbar button.** A site you installed as an app (Menu > Apps > Install this site...) opened in
+  the browser's taskbar group with the browser's icon. Now its window is a button of its own, with the app's icon and name; pin it
+  and the pin starts the app. Its Start menu shortcut is the same button. Apps you installed before get this the first time you open them.
+- **Embedded players in the media controls.** The toolbar's media button (the note icon) now also sees videos and music inside a
+  frame on a page - a YouTube or Twitch player on a news site, a SoundCloud player on a blog. The tab shows as playing with the
+  player's title; Play / Pause and Next work on it. The browser only acts in the frame when you click.
+- **A slightly lighter start.** The page engine's settings files (third-party cookies, Do Not Track) were read and written back on every
+  start - the file grows to hundreds of KB with use. Now they're only written when a setting changed (a quick look instead: about
+  1.5 ms instead of about 26 ms per file on a 600 KB test file). The same for the spelling words.
+
+![1.32: Settings > Sync with the reading list switch (made-up folder)](docs/sync-reading-light.png)
+
 ## What's new in 1.31: a faster start
 
 A side-by-side test against Brave 159 (empty test profiles, 10 starts each, in turns) showed where Hallow Browser was slower: from

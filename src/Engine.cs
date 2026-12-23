@@ -71,7 +71,12 @@ namespace HallowBrowser
             {
                 var js = new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 };
                 Dictionary<string, object> d;
-                if (File.Exists(f)) { d = js.Deserialize<Dictionary<string, object>>(File.ReadAllText(f)); if (d == null) return; }
+                if (File.Exists(f))
+                {
+                    var text = File.ReadAllText(f);
+                    if (PrefsMatch(text, s)) { PrefsSkipped++; return; }   // 1.32: already as wanted - not parsed, not written again (Prefs132.cs)
+                    d = js.Deserialize<Dictionary<string, object>>(text); if (d == null) return;
+                }
                 else { Directory.CreateDirectory(Path.GetDirectoryName(f)); d = new Dictionary<string, object>(); }
                 object p; var profile = d.TryGetValue("profile", out p) ? p as Dictionary<string, object> : null;
                 if (profile == null) d["profile"] = profile = new Dictionary<string, object>();
@@ -81,6 +86,7 @@ namespace HallowBrowser
                 var tmp = f + ".hallow.tmp";
                 File.WriteAllText(tmp, js.Serialize(d), new UTF8Encoding(false));
                 if (File.Exists(f)) File.Replace(tmp, f, null); else File.Move(tmp, f);
+                PrefsWritten++;
             }
             catch { }
         }
@@ -138,6 +144,7 @@ namespace HallowBrowser
         // the new Local State text, or null when nothing changes (a broken file is left alone)
         public static string LocalStateJson(string existing, string template)
         {
+            if (template == null && existing != null && existing.IndexOf("\"dns_over_https\"", StringComparison.Ordinal) < 0) return null;   // 1.32: nothing to take out - no parse
             var js = new JavaScriptSerializer { MaxJsonLength = 64 * 1024 * 1024 };
             Dictionary<string, object> d;
             if (existing != null) { try { d = js.Deserialize<Dictionary<string, object>>(existing); } catch { return null; } if (d == null) return null; }

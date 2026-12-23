@@ -27,7 +27,29 @@ namespace HallowBrowser
         static string FilePath { get { return System.IO.Path.Combine(BrowserSettings.Dir, "reading-list.json"); } }
         public static List<ReadItem> Items { get { lock (gate) { Load(); return items.ToList(); } } }
         static void Load() { if (items != null) return; var f = BrowserSettings.Read<ReadFile>(FilePath); items = f == null || f.Items == null ? new List<ReadItem>() : f.Items.Where(x => x != null && Omni.IsWeb(x.Url)).ToList(); }
-        static void Save() { BrowserSettings.WriteFile(FilePath, new ReadFile { Items = items }, typeof(ReadFile)); }
+        static void Save() { BrowserSettings.WriteFile(FilePath, new ReadFile { Items = items }, typeof(ReadFile)); var h = Changed; if (h != null) try { h(); } catch { } }
+        public static Action Changed;   // 1.32: a change made here (sync then runs soon); never called for what sync brought in
+        // 1.32: what sync brought in (newest first, at most Max)
+        public static void Replace(IEnumerable<ReadItem> list)
+        {
+            lock (gate)
+            {
+                items = list.Where(x => x != null && Omni.IsWeb(x.Url)).GroupBy(x => x.Url).Select(g => g.First()).OrderByDescending(x => x.Added ?? "", StringComparer.Ordinal).Take(Max).ToList();
+                var h = Changed; Changed = null;
+                try { Save(); } finally { Changed = h; }
+            }
+        }
+        // 1.32: Undo after sync removed pages - they come back where they were (by when they were added), as they were
+        public static int Restore(IEnumerable<ReadItem> back)
+        {
+            lock (gate)
+            {
+                Load(); int n = 0;
+                foreach (var x in back.Where(x => x != null && Omni.IsWeb(x.Url))) if (!items.Any(y => y.Url == x.Url)) { items.Add(x); n++; }
+                items = items.OrderByDescending(x => x.Added ?? "", StringComparer.Ordinal).Take(Max).ToList();
+                if (n > 0) Save(); return n;
+            }
+        }
         public static void Reset() { lock (gate) items = null; }
         public static void UseForSnap(List<ReadItem> list) { lock (gate) items = list; }   // --snap: made-up items (never saved: --snap saves nothing)
         public static int Count(bool unreadOnly) { lock (gate) { Load(); return items.Count(x => !unreadOnly || !x.Read); } }
@@ -196,7 +218,7 @@ namespace HallowBrowser
                 sp.Children.Add(card);
             }
             if (list.Count == 0) sp.Children.Add(Ui.Muted(all.Count == 0 ? "Nothing saved yet. Ctrl+Shift+D (or the button above) saves the page you're on." : "All read.", 12));
-            sp.Children.Add(Ui.Muted("Kept on this PC only.", 10.5));
+            sp.Children.Add(Ui.Muted(w.S.SyncReadingList && !w.Private && w.SyncReady ? "Syncs with your other PCs (Settings > Sync)." : "Kept on this PC only.", 10.5));   // 1.32: or in sync
             return new ScrollViewer { Content = sp, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
         }
         FrameworkElement NotesView()

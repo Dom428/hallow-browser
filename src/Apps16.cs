@@ -254,6 +254,7 @@ namespace HallowBrowser
                 var lnk = Path.Combine(SiteApps.StartMenuDir, SiteApps.SafeName(app.Name) + (BrowserSettings.IsDefaultProfile ? "" : " (" + SiteApps.SafeName(Program.CurrentProfile.Name) + ")") + ".lnk");
                 if (app.Shortcut != null && app.Shortcut != lnk) try { File.Delete(app.Shortcut); } catch { }
                 app.Shortcut = SiteApps.CreateShortcut(lnk, Program.ExePath, SiteApps.ShortcutArgs(app.Url, BrowserSettings.ProfileId), app.Ico ?? Program.ExePath, app.Name + " - a site installed from Hallow Browser") ? lnk : null;
+                if (app.Shortcut != null) AppWindowId.SetOnShortcut(app.Shortcut, AppWindowId.For(BrowserSettings.ProfileId, app));   // 1.32: the shortcut and the app's window are one taskbar button
             }
             catch { }
             all.RemoveAll(a => a.Id == app.Id); all.Add(app); SiteApps.Save(all); AppsInstalled++;
@@ -277,6 +278,7 @@ namespace HallowBrowser
         public void MakeAppWindow(InstalledApp a)
         {
             App = a; Title = a.Name;
+            SourceInitialized += (x, y) => ApplyAppId132();   // 1.32: its own taskbar button
             ImageSource icon = null;
             try { if (a.Icon != null && File.Exists(a.Icon)) { var bi = new BitmapImage(); bi.BeginInit(); bi.CacheOption = BitmapCacheOption.OnLoad; bi.UriSource = new Uri(a.Icon); bi.EndInit(); bi.Freeze(); icon = bi; Icon = bi; } } catch { }
             var top = (Grid)root.Children[0];

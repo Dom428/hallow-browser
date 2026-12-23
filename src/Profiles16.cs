@@ -250,8 +250,10 @@ namespace HallowBrowser
             {
                 var f = Path.Combine(BrowserSettings.EngineProfileFolder(BrowserSettings.WebViewProfile), "Custom Dictionary.txt");
                 if ((s.SpellWords == null || s.SpellWords.Count == 0) && !File.Exists(f)) return;
+                var text = SpellRules.DictionaryFile(s.SpellWords ?? new List<string>());
+                if (File.Exists(f) && Engine.SameText(f, text)) return;   // 1.32: written only when the words changed
                 Directory.CreateDirectory(Path.GetDirectoryName(f));
-                File.WriteAllText(f, SpellRules.DictionaryFile(s.SpellWords ?? new List<string>()), new UTF8Encoding(false));
+                File.WriteAllText(f, text, new UTF8Encoding(false));
             }
             catch { }
         }

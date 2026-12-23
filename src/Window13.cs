@@ -528,6 +528,7 @@ namespace HallowBrowser
         public void StartSync()
         {
             if (snap || Private || !IsPrimary) return;   // 1.4: the first window syncs for all of them
+            HookReadingSync132();   // 1.32
             if (syncTimer == null) { syncTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMinutes(2) }; syncTimer.Tick += (a, b) => { var _ = SyncNow(false); }; }
             if (SyncReady) { syncTimer.Start(); SyncSoon(3); } else syncTimer.Stop();
         }
@@ -543,9 +544,10 @@ namespace HallowBrowser
         {
             var hist = HistorySyncing && History != null && History.Loaded;   // 1.7: history only encrypted; My filters as last read from Shield
             return new SyncInput { Settings = S, Bookmarks = Bookmarks, Saved = BrowserSettings.LoadSaved(), Spaces = Spaces, CurrentSpace = SpaceId, CurrentLive = Tabs.Count > 0 ? BuildSession() : null, Notes = PageNotes.All,
-                ShieldFilters = S.SyncShieldFilters ? ShieldFiltersCache : null, History = hist ? History : null, HistoryMax = hist ? S.SyncHistoryMax : 0 };
+                ShieldFilters = S.SyncShieldFilters ? ShieldFiltersCache : null, History = hist ? History : null, HistoryMax = hist ? S.SyncHistoryMax : 0,
+                Reading = ReadingSyncing ? ReadingList.Items : null };   // 1.32
         }
-        SyncOptions MakeSyncOptions(string pw) { return new SyncOptions { Dev = S.SyncDevice, DevName = Environment.MachineName, Password = pw, CopyData = SyncData.CopyData, KeepDir = BrowserSettings.Dir, HistoryMax = pw != null && HistorySyncing ? S.SyncHistoryMax : 0 }; }
+        SyncOptions MakeSyncOptions(string pw) { return new SyncOptions { Dev = S.SyncDevice, DevName = Environment.MachineName, Password = pw, CopyData = SyncData.CopyData, KeepDir = BrowserSettings.Dir, HistoryMax = pw != null && HistorySyncing ? S.SyncHistoryMax : 0, PassThrough = SyncPassThrough132() }; }
         DateTime filtersReadAt = DateTime.MinValue;
         public async Task<SyncOutcome> SyncNow(bool manual)
         {
@@ -585,6 +587,7 @@ namespace HallowBrowser
         void ApplySync(SyncInput input, SyncOutcome o)
         {
             var before = new { v = S.VerticalTabs, look = S.Look, acc = S.UseHallowAccent, search = S.Search, side = S.SidebarOn, bar = S.BookmarksBar, sites = string.Join(",", S.SidebarSites.Select(x => x.Id + x.Url + x.Name + x.Mobile)) };
+            var readBefore = input.Reading == null ? null : input.Reading.ToList();   // 1.32
             var done = SyncData.Apply(input, o.Result, o.ChangedKinds);
             if (o.ChangedKinds.Contains("set") || o.ChangedKinds.Contains("side"))
             {
@@ -601,6 +604,7 @@ namespace HallowBrowser
             if (o.ChangedKinds.Contains("note")) { PageNotes.Replace(input.Notes); Side.RefreshNative(); }   // 1.6
             if (input.ShieldFiltersIn != null && S.SyncShieldFilters) { var f = input.ShieldFiltersIn; ShieldFiltersCache = f; var _ = WriteShieldFilters(f); }   // 1.7: into Shield (its background recompiles them)
             if (o.ChangedKinds.Contains("ws")) { BrowserSettings.SaveWorkspaces(Spaces); UpdateSpaceButton(); }
+            if (o.ChangedKinds.Contains("read") && input.Reading != null && ApplyReading132(readBefore, input.Reading)) return;   // 1.32: pages removed by another PC: a note with Undo instead
             if (done.Count > 0 && o.Incoming > 0) Toast("Synced: " + string.Join(", ", done) + " came in from your other PC" + (o.Conflicts > 0 ? " (" + o.Conflicts + " changed on both - the newer one kept, the other bookmark kept as a conflict copy)" : "") + ".", 6);
         }
         void SyncNoted(SyncOutcome o, bool manual)
@@ -672,7 +676,8 @@ namespace HallowBrowser
             syncNoteBlock = Ui.Muted("Last sync: " + (S.SyncNote ?? "never"), 12, 8); items.Add(syncNoteBlock);
             if (LastSync != null) syncNoteBlock.SetResourceReference(TextBlock.ForegroundProperty, LastSync.State == "synced" ? "GreenText" : "AmberText");   // status text: green / amber text shades
             items.AddRange(SyncSettings17());   // 1.7: Shield's My filters, history (encrypted only)
-            items.Add(Ui.Muted("Synced: bookmarks and folders, saved sessions, workspaces (the one you're in keeps its open tabs), settings (not window places or per-PC choices like the RAM and CPU limiters), sidebar panels, page notes, Shield's My filters, and - only when you turn it on, and only encrypted - history. Changed on two PCs at once: the newer change wins and the other bookmark is kept as a \"conflict copy\". Never synced: cookies, passwords (Hallow Keys has its own sync), translation keys, open tabs of other windows.", 11.5, 0));
+            items.AddRange(SyncSettings132());  // 1.32: the reading list
+            items.Add(Ui.Muted("Synced: bookmarks and folders, saved sessions, workspaces (the one you're in keeps its open tabs), settings (not window places or per-PC choices like the RAM and CPU limiters), sidebar panels, page notes, Shield's My filters, the reading list when you turn it on, and - only when you turn it on, and only encrypted - history. Changed on two PCs at once: the newer change wins and the other bookmark is kept as a \"conflict copy\". Never synced: cookies, passwords (Hallow Keys has its own sync), translation keys, open tabs of other windows.", 11.5, 0));
             return items.ToArray();
         }
         // Settings > Bookmarks and new tab

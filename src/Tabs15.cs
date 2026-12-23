@@ -343,6 +343,7 @@ namespace HallowBrowser
         {
             if (!Private) { var _ = c.AddScriptToExecuteOnDocumentCreatedAsync(KeysLink.CaptureScript); }
             var __ = c.AddScriptToExecuteOnDocumentCreatedAsync(Media.Script);
+            HookMediaFrames132(c);   // 1.32: media inside frames
             if (S.Gestures) AddGestures(c);
             if (BrowserSettings.Offscreen) c.ContextMenuRequested += (a, e) => { MenusRequested++; e.Handled = true; };   // tests: never a menu on screen
         }

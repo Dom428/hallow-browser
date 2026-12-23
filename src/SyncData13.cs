@@ -27,7 +27,7 @@ namespace HallowBrowser
             "GameLight", "SleepMinutes", "Preconnect", "KeysOn", "ShieldAutoUpdate", "SidebarOn", "SidebarSleepMinutes", "LiveOn", "LiveChannels",
             "BandwidthKBps", "BandwidthGameOnly", "VerticalTabs", "VTabsCollapsed", "SidebarSide", "ReaderFontSize", "ReaderWidth", "KeepHistory",
             "BookmarksBar", "NewTabTopSites", "NewTabClock", "NewTabFamily", "NewTabPinned", "NewTabHidden", "TwitchAds", "TwitchAllow" };
-        public static readonly string[] Kinds = { "bm", "set", "saved", "ws", "side", "note", "shf", "hist" };   // 1.6: "note"; 1.7: Shield's My filters, history
+        public static readonly string[] Kinds = { "bm", "set", "saved", "ws", "side", "note", "shf", "hist", "read" };   // 1.6: "note"; 1.7: Shield's My filters, history; 1.32: the reading list
         static FieldInfo F(string n) { return typeof(BrowserSettings).GetField(n, BindingFlags.Public | BindingFlags.Instance); }
 
         static string Ser(object o) { return js.Serialize(o); }
@@ -67,6 +67,7 @@ namespace HallowBrowser
             // 1.7: Shield's My filters (only when they could be read) and history (only when it syncs - encrypted)
             if (i.ShieldFilters != null) res.Add(new SyncRecord { Id = "shf", Kind = "shf", Data = Ser(i.ShieldFilters.Replace("\r\n", "\n")) });
             if (i.History != null && i.HistoryMax > 0) res.AddRange(SyncHistory.Records(i.History.All(), i.HistoryMax));
+            if (i.Reading != null) res.AddRange(SyncReading.Records(i.Reading));   // 1.32: the reading list (when it syncs on this PC)
             if (i.Spaces != null && i.Spaces.Items != null)
                 foreach (var w in i.Spaces.Items)
                 {
@@ -170,6 +171,12 @@ namespace HallowBrowser
             {
                 var n = i.History.MergeSynced(result.Where(x => x.Kind == "hist").Select(SyncHistory.From).Where(x => x != null).ToList());
                 if (n > 0) done.Add("history");
+            }
+            if (kinds.Contains("read") && i.Reading != null)   // 1.32
+            {
+                var list = SyncReading.FromRecords(result.Where(x => x.Kind == "read"));
+                i.Reading.Clear(); i.Reading.AddRange(list);
+                done.Add("reading list");
             }
             if (kinds.Contains("saved") && i.Saved != null)
             {

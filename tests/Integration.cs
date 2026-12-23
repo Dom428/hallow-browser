@@ -83,6 +83,7 @@ namespace HallowBrowser.Tests
             if (mode == "v1163") return Integration1163.Main(exe, dir);   // 1.16.3: channel extensions over the video hidden, the cover check (the white Twitch player)
             if (mode == "v117") return Integration117.Main(exe, dir);   // 1.17: arrow keys in the address bar list, magnet links to Hallow Torrents
             if (mode == "v1285") return Integration1285.Main(exe, dir);   // 1.28.5: the REAL pair - a Google-style "verify it's you" page: the visible box filled (hidden boxes left alone, a page keeping its own copy), the page's account first, Copy password when it can't
+            if (mode == "v132") return Integration132.Main(exe, dir);   // 1.32: media in a frame, app windows' own taskbar IDs, preference files left alone
             if (mode == "v131") return Integration131.Main(exe, dir);   // 1.31: the faster start - Shield on the first page, the warm-up, the fast link hand-off
             if (mode == "v130") return Integration130.Main(exe, dir);   // 1.30: the REAL pair with Hallow Keys 2.32 - the list's icons, the NAS-like 2FA step on http on your own network (Allow once), public http never, Fill 2FA codes automatically off, Open and fill, Keys 2.31 still works
             if (mode == "v1292") return Integration1292.Main(exe, dir);   // 1.29.2: the REAL pair - typing in the page filters the list, the list with no logins for a site, copies of another site's login ask first

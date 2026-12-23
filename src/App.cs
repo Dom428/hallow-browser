@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.31.0.0")]
-[assembly: AssemblyFileVersion("1.31.0.0")]
+[assembly: AssemblyVersion("1.32.0.0")]
+[assembly: AssemblyFileVersion("1.32.0.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.31";
+        public const string Version = "1.32";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -337,6 +337,20 @@ namespace HallowBrowser
             {
                 SnapLight = light; LoadTheme(Application.Current);
                 var sfx = light ? "-light" : "";
+                // 1.32: Settings > Sync with the reading list's switch (sync on, a made-up folder), and the note with Undo after another PC
+                // removed pages (made-up pages) - at 1280 and 900 px
+                foreach (var width in new[] { 1280.0, 900.0 })
+                {
+                    var wsfx = width < 1000 ? "-900" : "";
+                    s.SyncOn = true; s.SyncFolder = @"D:\OneDrive\Hallow"; s.SyncReadingList = true; s.SyncNote = "14:05 - Synced with OneDrive";
+                    var w32 = new BrowserWindow(s, true) { Width = width, Height = 1500 }; w32.SnapFill("news", false, false); w32.SettingsQuery = "Reading list";
+                    w32.ContentGrid.Children.Add(Panels.SettingsPage(w32));
+                    Snap.Save(w32, Path.Combine(dir, "sync-reading" + wsfx + sfx + ".png"), (int)width, 1500); w32.Close();
+                    var u32 = new BrowserWindow(s, true) { Width = width, Height = 800 }; u32.SnapFill("news", false, false); u32.SnapReadingUndo132();
+                    Snap.Save(u32, Path.Combine(dir, "reading-undo" + wsfx + sfx + ".png"), (int)width, 800); u32.Close();
+                    s.SyncOn = false; s.SyncFolder = null; s.SyncReadingList = false; s.SyncNote = null;
+                }
+                if (Environment.GetEnvironmentVariable("HALLOW_BROWSER_SNAP_ONLY") == "132") continue;   // developer: just 1.32's pictures
                 // 1.29: the Hallow Keys list - site icons per login (a letter in the folder's colour when there's none), search ("For this site" /
                 // "Other logins"; an older Hallow Keys: this site's logins and the update hint), the question before another site's login,
                 // a login's "⋯" menu and the head's options - at 1280 and 900 px (made-up names and sites; nothing contacted)
