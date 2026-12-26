@@ -9,6 +9,9 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.33
+- Switches, tabs and option buttons work for screen readers and other accessibility tools (before, they only looked switched: nothing was saved).
+
 WHAT'S NEW IN 1.32 - THE READING LIST IN SYNC, APPS WITH THEIR OWN TASKBAR BUTTON
 - The reading list can sync between your PCs (Settings > Sync > Reading list, off by default). Turn it on when all your
   PCs have 1.32 or newer: an older version removes the list from the sync file. Pages a sync removed can be put back

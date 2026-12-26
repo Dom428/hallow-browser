@@ -411,7 +411,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             if (S.CookieDecline && !SignIn.IsIdentity(t.Url))
             {
                 var on = ConsentOn(t.Url); var h = host;
-                var sw = new CheckBox { Content = "Decline cookie banners on this site", IsChecked = on, Style = Ui.S("Switch"), Margin = new Thickness(18, 4, 0, 0), FontSize = 12 };
+                var sw = new SwitchBox { Content = "Decline cookie banners on this site", IsChecked = on, Style = Ui.S("Switch"), Margin = new Thickness(18, 4, 0, 0), FontSize = 12 };
                 sw.Click += (a, b) => SetConsentForSite(h, sw.IsChecked == true);
                 sw.Tag = "consent-site";
                 sp.Children.Add(sw);

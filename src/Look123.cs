@@ -13,7 +13,7 @@ namespace HallowBrowser
         {
             var sp = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
             var chev = Ui.Icon("chevron-right", 9, "Muted"); chev.Margin = new Thickness(0, 0, 8, 0);
-            var head = new ToggleButton { Content = Ui.Row(chev, Ui.T(title, 12, true, "Muted")), Style = Ui.S("Ghost"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(4, 3, 8, 3), Tag = "more" };
+            var head = new SwitchToggle { Content = Ui.Row(chev, Ui.T(title, 12, true, "Muted")), Style = Ui.S("Ghost"), HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(4, 3, 8, 3), Tag = "more" };
             System.Windows.Automation.AutomationProperties.SetName(head, title);
             var body = new StackPanel { Margin = new Thickness(21, 4, 0, 0), Visibility = Visibility.Collapsed };
             foreach (var l in lines) body.Children.Add(Ui.Muted("•  " + l, 11.5, 4));

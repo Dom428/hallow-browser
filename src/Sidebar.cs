@@ -453,7 +453,7 @@ namespace HallowBrowser
             sp.Children.Add(Ui.Label("Add a site"));
             var box = new TextBox { Style = Ui.S("Field"), Height = 28, Margin = new Thickness(0, 0, 0, 8) };
             sp.Children.Add(box);
-            var mobile = new CheckBox { Content = new TextBlock { Text = "Phone version" }, Style = Ui.S("Switch"), Margin = new Thickness(0, 0, 0, 8) };
+            var mobile = new SwitchBox { Content = new TextBlock { Text = "Phone version" }, Style = Ui.S("Switch"), Margin = new Thickness(0, 0, 0, 8) };
             sp.Children.Add(mobile);
             var msg = Ui.Muted("An address, e.g. discord.com or reddit.com. It stays signed in like a tab.", 11, 8); sp.Children.Add(msg);
             Popup pop = null;

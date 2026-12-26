@@ -46,6 +46,10 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.33
+
+- **Switches, tabs and option buttons work for screen readers and other accessibility tools** (before, they only looked switched: nothing was saved).
+
 ## What's new in 1.32: the reading list in sync, apps with their own taskbar button, embedded players in the media controls
 
 - **The reading list syncs** (Settings > Sync > **Reading list**, off by default). Pages you saved for later (Ctrl+Shift+D), read or

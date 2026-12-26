@@ -279,7 +279,7 @@ namespace HallowBrowser
                 var g = new Grid { Margin = new Thickness(12, 2, 6, 2) };
                 g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var label = Ui.Row(Ui.Icon(Toolbar118.Icon(id), 13, on ? "Text" : "Muted"), new TextBlock { Text = "  " + Toolbar118.Name(id) + (id == "home" ? " (left of the address bar)" : ""), VerticalAlignment = VerticalAlignment.Center });
-                var sw = new CheckBox { Content = label, IsChecked = on, Style = Ui.S("Switch"), Margin = new Thickness(0, 4, 0, 4), VerticalAlignment = VerticalAlignment.Center };
+                var sw = new SwitchBox { Content = label, IsChecked = on, Style = Ui.S("Switch"), Margin = new Thickness(0, 4, 0, 4), VerticalAlignment = VerticalAlignment.Center };
                 System.Windows.Automation.AutomationProperties.SetName(sw, "Show " + Toolbar118.Name(id));
                 sw.Click += (a, b) => { SetToolbarShown(iid, sw.IsChecked == true); refill(); };
                 g.Children.Add(sw);
@@ -609,7 +609,7 @@ namespace HallowBrowser
                 row.Click += (a, b) => { if (close != null) close(); OpenExtension(xx, Anchor(extBtn)); };
                 g.Children.Add(row);
                 bool pinned = IsPinned(xx);
-                var pin = new System.Windows.Controls.Primitives.ToggleButton { Style = Ui.S("Tool"), Width = 30, Height = 28, IsChecked = pinned, Content = Ui.Icon("thumbtack", 12, pinned ? "AccentBrush" : "Muted"), ToolTip = pinned ? "Unpin " + xx.Name + " from the toolbar" : "Pin " + xx.Name + " to the toolbar", Tag = "pin:" + xx.Id };
+                var pin = new SwitchToggle { Style = Ui.S("Tool"), Width = 30, Height = 28, IsChecked = pinned, Content = Ui.Icon("thumbtack", 12, pinned ? "AccentBrush" : "Muted"), ToolTip = pinned ? "Unpin " + xx.Name + " from the toolbar" : "Pin " + xx.Name + " to the toolbar", Tag = "pin:" + xx.Id };
                 pin.Click += (a, b) => { SetPinned(xx, pin.IsChecked == true); var on = pin.IsChecked == true; pin.Content = Ui.Icon("thumbtack", 12, on ? "AccentBrush" : "Muted"); pin.ToolTip = (on ? "Unpin " : "Pin ") + xx.Name + (on ? " from the toolbar" : " to the toolbar"); };
                 Grid.SetColumn(pin, 2); g.Children.Add(pin);
                 if (SidePanelPathOf(xx) != null)   // 1.20: "Open side panel" (in Hallow's sidebar)

@@ -400,8 +400,8 @@ namespace HallowBrowser
                     card.SetResourceReference(Border.BackgroundProperty, "PanelHi");   // 1.22: a soft surface, no outline
                     var g = new StackPanel();
                     g.Children.Add(Ui.T(prof.Label, 13, true, "Text", 4));
-                    var cb = new CheckBox { Content = "Bookmarks (counting...)", IsChecked = true, Margin = new Thickness(0, 2, 0, 2) };
-                    var ch = new CheckBox { Content = "History (counting...)", IsChecked = true, Margin = new Thickness(0, 2, 0, 6) };
+                    var cb = new SwitchBox { Content = "Bookmarks (counting...)", IsChecked = true, Margin = new Thickness(0, 2, 0, 2) };
+                    var ch = new SwitchBox { Content = "History (counting...)", IsChecked = true, Margin = new Thickness(0, 2, 0, 6) };
                     cb.SetResourceReference(Control.ForegroundProperty, "Text"); ch.SetResourceReference(Control.ForegroundProperty, "Text");
                     var note = Ui.Muted("", 11, 4); note.Visibility = Visibility.Collapsed;
                     Button go = null;
