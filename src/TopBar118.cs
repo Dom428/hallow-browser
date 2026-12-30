@@ -388,7 +388,7 @@ namespace HallowBrowser
                 var img = new Image { Source = Qr.Image(q), Width = 172, Height = 172, Margin = new Thickness(0, 12, 0, 4), HorizontalAlignment = HorizontalAlignment.Center, Stretch = Stretch.Uniform };
                 RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor); RenderOptions.SetEdgeMode(img, EdgeMode.Aliased);
                 img.Tag = "qr"; System.Windows.Automation.AutomationProperties.SetName(img, "QR code of the page's address");
-                sp.Children.Add(new Border { Child = img, CornerRadius = new CornerRadius(6), HorizontalAlignment = HorizontalAlignment.Center });
+                sp.Children.Add(new Border { Child = img, CornerRadius = new CornerRadius(9), HorizontalAlignment = HorizontalAlignment.Center });
                 var cap = Ui.Muted("Scan it with a phone's camera. Made on this PC - the address isn't sent anywhere.", 11); cap.TextAlignment = TextAlignment.Center; cap.Margin = new Thickness(4, 2, 4, 2); sp.Children.Add(cap);
             }
             else sp.Children.Add(Ui.Muted("The address is too long for a QR code - copy the link instead.", 11, 4));
@@ -663,8 +663,8 @@ namespace HallowBrowser
         void FitStrip118(int vis, double chips)
         {
             double room = Math.Max(100, stripHost.ActualWidth - 40);
-            int pins = Tabs.Count(t => t.Pinned && t.Header.Visibility == Visibility.Visible);   // 1.19: pinned tabs keep their small width
-            bool over; var w = TabFit.Width(room - pins * (PinRules.Width + 1), vis - pins, chips, out over);
+            int pins = Tabs.Count(t => t.Pinned && t.Header.Visibility == Visibility.Visible);   // 1.19: pinned tabs keep their small width (1.34: 3 px between tabs, 1 of them is in TabFit)
+            bool over; var w = TabFit.Width(room - pins * (PinRules.Width + 3) - 2 * (vis - pins), vis - pins, chips, out over);
             stripOverflow = over;
             scrollL.Visibility = scrollR.Visibility = over ? Visibility.Visible : Visibility.Collapsed;
             stripScroll.Width = over ? Math.Max(80, room - 2 * TabFit.Arrows) : double.NaN;

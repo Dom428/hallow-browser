@@ -262,7 +262,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
             t.TitleBlock.Visibility = Visibility.Collapsed; t.RightBox.Visibility = Visibility.Collapsed; t.CloseBtn.Visibility = Visibility.Collapsed;
             t.IconHost.Margin = new Thickness((PinRules.Width - 16) / 2, 0, (PinRules.Width - 16) / 2, 0);
             t.Header.Width = PinRules.Width;
-            if (S.VerticalTabs) { t.Header.HorizontalAlignment = HorizontalAlignment.Left; t.Header.CornerRadius = new CornerRadius(6); t.Header.Margin = new Thickness(2, 1, 2, 1); t.Header.Height = double.NaN; }
+            if (S.VerticalTabs) { t.Header.HorizontalAlignment = HorizontalAlignment.Left; t.Header.CornerRadius = new CornerRadius(10); t.Header.Margin = new Thickness(2, 1, 2, 1); t.Header.Height = double.NaN; }
             if (!S.TabPreviews) t.Header.ToolTip = t.Title + " (pinned)";
         }
         public List<UIElement> TabMenuRows119(Tab t, Action<Action> run)

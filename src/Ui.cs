@@ -51,7 +51,7 @@ namespace HallowBrowser
         public static StackPanel PageHead(string icon, string title, string sub = null)
         {
             var sp = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
-            var r = Row(Icon(icon, 20, "AccentBrush"), new Border { Width = 12 }, T(title, 24, true, "Text")); sp.Children.Add(r);
+            var r = Row(Icon(icon, 20, "Muted"), new Border { Width = 12 }, T(title, 24, true, "Text")); sp.Children.Add(r);
             if (sub != null) { var m = Muted(sub, 12.5); m.Margin = new Thickness(0, 6, 0, 0); sp.Children.Add(m); }
             return sp;
         }
@@ -99,7 +99,7 @@ namespace HallowBrowser
         {
             // 1.22: a card is a lighter surface with 10 px corners - no outline (the border is the card's own colour, so code that marks a
             // card can still colour it)
-            var b = new Border { Child = child, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(pad), Margin = new Thickness(0, 0, 0, 12) };
+            var b = new Border { Child = child, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(16), Padding = new Thickness(pad), Margin = new Thickness(0, 0, 0, 12) };
             b.SetResourceReference(Border.BackgroundProperty, "Panel"); b.SetResourceReference(Border.BorderBrushProperty, "Panel");
             return b;
         }
@@ -126,7 +126,7 @@ namespace HallowBrowser
         }
         public static Border Flyout(UIElement child, double width)
         {
-            var b = new Border { Child = child, Width = width, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(6) };
+            var b = new Border { Child = child, Width = width, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(6) };
             b.SetResourceReference(Border.BackgroundProperty, "Panel"); b.SetResourceReference(Border.BorderBrushProperty, "LineDim");   // 1.22: a quieter edge
             return b;
         }

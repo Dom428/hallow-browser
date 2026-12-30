@@ -136,12 +136,13 @@ namespace HallowBrowser
             var key = t.Group != null ? GroupRules.Key(t.Group.Color) : null;
             if (!v)
             {
-                t.Header.CornerRadius = new CornerRadius(8, 8, 0, 0); t.Header.Margin = new Thickness(0, 6, 1, 0); t.Header.HorizontalAlignment = HorizontalAlignment.Left;
-                t.GroupLine.HorizontalAlignment = HorizontalAlignment.Stretch; t.GroupLine.VerticalAlignment = VerticalAlignment.Bottom; t.GroupLine.Width = double.NaN; t.GroupLine.Height = 2; t.GroupLine.Margin = new Thickness(8, 0, 8, 0);
+                g.Height = 26; t.Header.CornerRadius = new CornerRadius(10); t.Header.Margin = new Thickness(0, 5, 3, 5);   // 1.34: rounded all round, free-standing in the strip
+                t.Header.HorizontalAlignment = HorizontalAlignment.Left;
+                t.GroupLine.HorizontalAlignment = HorizontalAlignment.Stretch; t.GroupLine.VerticalAlignment = VerticalAlignment.Bottom; t.GroupLine.Width = double.NaN; t.GroupLine.Height = 2; t.GroupLine.Margin = new Thickness(10, 0, 10, 0);
             }
             else
             {
-                t.Header.Width = double.NaN; t.Header.HorizontalAlignment = HorizontalAlignment.Stretch; t.Header.CornerRadius = new CornerRadius(6);
+                g.Height = 30; t.Header.Width = double.NaN; t.Header.HorizontalAlignment = HorizontalAlignment.Stretch; t.Header.CornerRadius = new CornerRadius(10);
                 t.Header.Margin = new Thickness(ic ? 6 : t.Group != null ? 16 : 6, 1, 6, 1);
                 t.GroupLine.HorizontalAlignment = HorizontalAlignment.Left; t.GroupLine.VerticalAlignment = VerticalAlignment.Stretch; t.GroupLine.Width = 3; t.GroupLine.Height = double.NaN; t.GroupLine.Margin = new Thickness(0, 7, 0, 7);
             }
@@ -169,7 +170,7 @@ namespace HallowBrowser
             if (dropChip == g) chip.SetResourceReference(Border.BackgroundProperty, "PanelHi"); else chip.Background = Brushes.Transparent;
             if (!S.VerticalTabs)
             {
-                chip.CornerRadius = new CornerRadius(7); chip.BorderThickness = new Thickness(1.5); chip.Padding = new Thickness(8, 1, 8, 1); chip.Margin = new Thickness(4, 6, 4, 0); chip.Height = 22; chip.VerticalAlignment = VerticalAlignment.Center;
+                chip.CornerRadius = new CornerRadius(10); chip.BorderThickness = new Thickness(1.5); chip.Padding = new Thickness(8, 1, 8, 1); chip.Margin = new Thickness(3, 0, 6, 0); chip.Height = 22; chip.VerticalAlignment = VerticalAlignment.Center;
                 var cnt = Ui.Muted(g.Collapsed ? "  " + n : "", 11); cnt.VerticalAlignment = VerticalAlignment.Center;
                 chip.Child = Ui.Row(name, cnt);
             }
@@ -181,7 +182,7 @@ namespace HallowBrowser
             }
             else
             {
-                chip.CornerRadius = new CornerRadius(6); chip.BorderThickness = new Thickness(0); chip.Padding = new Thickness(8, 4, 8, 4); chip.Margin = new Thickness(6, 8, 6, 2); chip.Height = double.NaN;
+                chip.CornerRadius = new CornerRadius(9); chip.BorderThickness = new Thickness(0); chip.Padding = new Thickness(8, 4, 8, 4); chip.Margin = new Thickness(6, 8, 6, 2); chip.Height = double.NaN;
                 var gr = new Grid();
                 gr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) }); gr.ColumnDefinitions.Add(new ColumnDefinition()); gr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); gr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var dot = new Ellipse { Width = 9, Height = 9, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left }; dot.SetResourceReference(Shape.FillProperty, key); gr.Children.Add(dot);

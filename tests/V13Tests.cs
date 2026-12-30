@@ -455,7 +455,7 @@ namespace HallowBrowser.Tests
             }
             Ok(bad == 0, "light mode: every text colour the browser uses reaches 4.5:1 on the light surfaces, accent buttons and the game chip filled (8 accents)" + (bad == 0 ? "" : " - " + string.Join("; ", misses.Distinct().Take(8))));
             var ota = Look.TextAccent("#F07820");
-            Ok(Look.Contrast(ota, Look.LPanel2) >= 4.5 && ota.StartsWith("#A"), "light mode: orange text accent darkened against #EEEAF5 too (" + ota + ")");
+            Ok(Look.Contrast(ota, Look.LPanel2) >= 4.5 && ota.StartsWith("#A"), "light mode: orange text accent darkened against #EBEDF1 too (" + ota + ")");
             Ok(Look.FillOf("#8B5CF6") != "#8B5CF6" && Look.TextOnFill(Look.FillOf("#8B5CF6")) == "#FFFFFF", "light mode: violet fills darken to take white text (Toolkit 5.16 rule)");
             Eq(Look.FillOf("#F07820"), "#F07820", "light mode: orange stays a real orange fill (near-black text)");
         }

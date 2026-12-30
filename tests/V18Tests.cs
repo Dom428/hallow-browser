@@ -86,7 +86,7 @@ namespace HallowBrowser.Tests
         {
             Ok(Look.Contrast(SponsorBlock.BtnText, SponsorBlock.BtnBg) >= 7 && Look.Contrast(SponsorBlock.NoteText, SponsorBlock.BtnBg) >= 7, "contrast: the Skip button and its note on the video (" + Math.Round(Look.Contrast(SponsorBlock.NoteText, SponsorBlock.BtnBg), 1) + ":1) - the same in dark, light and private windows");
             var p = BrowserWindow.PrivatePalette;
-            var pairs = new[] { Tuple.Create("dark Muted on Panel (the card's notes)", Look.Contrast("#9790A8", "#1C1726")), Tuple.Create("light Muted on Panel", Look.Contrast(Look.LMuted, Look.LPanel)), Tuple.Create("private Muted on Panel", Look.Contrast(p["Muted"], p["Panel"])), Tuple.Create("private Text on Panel", Look.Contrast(p["Text"], p["Panel"])) };
+            var pairs = new[] { Tuple.Create("dark Muted on Panel (the card's notes)", Look.Contrast("#8F959F", "#16191D")), Tuple.Create("light Muted on Panel", Look.Contrast(Look.LMuted, Look.LPanel)), Tuple.Create("private Muted on Panel", Look.Contrast(p["Muted"], p["Panel"])), Tuple.Create("private Text on Panel", Look.Contrast(p["Text"], p["Panel"])) };
             foreach (var x in pairs) Ok(x.Item2 >= 4.5, "contrast: " + x.Item1 + " " + Math.Round(x.Item2, 2) + ":1");
         }
     }

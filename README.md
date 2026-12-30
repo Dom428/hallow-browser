@@ -46,6 +46,13 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.34: a new look
+
+- **A new look**: neutral black or clean white instead of purple, rounder corners, and tabs that sit as rounded shapes in the strip.
+  The new tab page, Settings, History and the browser's other pages match. Orange (or your Hallow accent) is only on the main button,
+  what's selected and what needs you. Everything is where it was. Private windows stay purple, so you can tell them apart, and Shield
+  and the padlock keep their colours.
+
 ## What's new in 1.33
 
 - **Switches, tabs and option buttons work for screen readers and other accessibility tools** (before, they only looked switched: nothing was saved).

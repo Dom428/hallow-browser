@@ -167,7 +167,7 @@ namespace HallowBrowser
             var line = new SolidColorBrush(light ? Color.FromRgb(0x9A, 0xA0, 0xAA) : Color.FromRgb(0x4A, 0x50, 0x5C));
             var col = new StackPanel { Width = 320, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 60, 0, 0) };
             col.Children.Add(new TextBlock { Text = "Hi Sam", Foreground = fg, FontSize = 22, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 6) });
-            var chip = new Border { BorderBrush = line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 2, 10, 3), HorizontalAlignment = HorizontalAlignment.Left, Child = new TextBlock { Text = "sam.player@example.com", Foreground = fg, FontSize = 12 } };
+            var chip = new Border { BorderBrush = line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(16), Padding = new Thickness(10, 2, 10, 3), HorizontalAlignment = HorizontalAlignment.Left, Child = new TextBlock { Text = "sam.player@example.com", Foreground = fg, FontSize = 12 } };
             col.Children.Add(chip);
             col.Children.Add(new TextBlock { Text = "To continue, first verify it's you", Foreground = fg, FontSize = 13, Margin = new Thickness(0, 12, 0, 4) });
             col.Children.Add(new Border { Height = 34, CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), BorderBrush = line, Background = new SolidColorBrush(light ? Colors.White : Color.FromRgb(0x22, 0x25, 0x2C)),

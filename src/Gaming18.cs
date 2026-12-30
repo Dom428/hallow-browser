@@ -179,7 +179,7 @@ namespace HallowBrowser
 
         // ---- the page's part: segments in, a skip (or a Skip button) when the video gets there. Shadow DOM, so the page's
         // styles can't touch it; inside the full-screen element when there is one. Updated by running it again.
-        public const string BtnBg = "#14101B", BtnText = "#FFFFFF", NoteText = "#ECE8F4";
+        public const string BtnBg = "#0F1114", BtnText = "#FFFFFF", NoteText = "#ECEEF1";
         public static string Script(string videoId, IList<SbSegment> segs, string mode, string accent)
         {
             var data = js.Serialize(new Dictionary<string, object> { { "vid", videoId }, { "mode", mode },

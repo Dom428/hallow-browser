@@ -95,7 +95,7 @@ namespace HallowBrowser
             var col = new StackPanel { MaxWidth = 760, Margin = new Thickness(28, 26, 28, 40), HorizontalAlignment = HorizontalAlignment.Center }; pg.Col = col;
             foreach (var h in header) col.Children.Add(h);
             // search
-            var sb = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Height = 38, Margin = new Thickness(0, 0, 0, 6) };   // 1.22: 10 px corners like the cards
+            var sb = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Height = 38, Margin = new Thickness(0, 0, 0, 6) };
             sb.SetResourceReference(Border.BackgroundProperty, "FieldBg"); sb.SetResourceReference(Border.BorderBrushProperty, "LineDim");
             var sg = new Grid(); sg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) }); sg.ColumnDefinitions.Add(new ColumnDefinition()); sg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             sg.Children.Add(Ui.Icon("magnifying-glass", 12, "Muted"));

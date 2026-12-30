@@ -108,7 +108,7 @@ namespace HallowBrowser
             stripHost = new Grid { ClipToBounds = true }; Grid.SetColumn(stripHost, 1);
             var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom };
             strip = new StackPanel { Orientation = Orientation.Horizontal };
-            newBtn = Ui.Tool("plus", "New tab (Ctrl+T)", () => NewTab(Omni.NewTabUrl, true), 12); newBtn.Margin = new Thickness(4, 6, 0, 0); newBtn.VerticalAlignment = VerticalAlignment.Center; Chrome(newBtn);   // 1.9: centred on the tabs (they start 6 px down; it sat 2 px high)
+            newBtn = Ui.Tool("plus", "New tab (Ctrl+T)", () => NewTab(Omni.NewTabUrl, true), 12); newBtn.Margin = new Thickness(2, 0, 0, 0); newBtn.VerticalAlignment = VerticalAlignment.Center; Chrome(newBtn);   // 1.9: centred on the tabs (1.34: they have 5 px above and below)
             BuildStrip118(sp); sp.Children.Add(newBtn);   // 1.18: the strip scrolls (arrows) when the tabs don't fit
             stripHost.Children.Add(sp); stripHost.SizeChanged += (a, b) => FitTabs();
             top.Children.Add(stripHost);
@@ -135,7 +135,7 @@ namespace HallowBrowser
             var left = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
             back = Ui.Tool("arrow-left", "Back (Alt+Left)", GoBack); fwd = Ui.Tool("arrow-right", "Forward (Alt+Right)", GoForward); reload = Ui.Tool("arrow-rotate-right", "Reload (F5)", ReloadOrStop);
             left.Children.Add(back); left.Children.Add(fwd); left.Children.Add(reload); bar.Children.Add(left);
-            addressBox = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Height = 30, Margin = new Thickness(2, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+            addressBox = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Height = 30, Margin = new Thickness(2, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
             addressBox.SetResourceReference(Border.BackgroundProperty, "FieldBg"); addressBox.SetResourceReference(Border.BorderBrushProperty, "LineDim");
             Grid.SetColumn(addressBox, 1);
             var ag = new Grid(); ag.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); ag.ColumnDefinitions.Add(new ColumnDefinition()); ag.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -383,7 +383,7 @@ namespace HallowBrowser
             t.RightBox = Ui.Row(t.SplitMark, t.SoundBtn); t.RightBox.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(t.RightBox, 2); g.Children.Add(t.RightBox);
             t.CloseBtn = new Button { Style = Ui.S("Tool"), Width = 20, Height = 20, Margin = new Thickness(2, 0, 6, 0), Content = Ui.Icon("xmark", 9, "Muted"), ToolTip = "Close tab (Ctrl+W)" };
             t.CloseBtn.Click += (a, b) => CloseTab(t); Grid.SetColumn(t.CloseBtn, 3); g.Children.Add(t.CloseBtn);
-            t.Header = new TabHeader(t, this) { Child = g, CornerRadius = new CornerRadius(8, 8, 0, 0), Margin = new Thickness(0, 6, 1, 0), Width = 200, Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = S.TabPreviews ? null : t.Title, HorizontalAlignment = HorizontalAlignment.Left };   // 1.5: the hover preview replaces the tooltip
+            t.Header = new TabHeader(t, this) { Child = g, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 5, 3, 5), Width = 200, BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent, Background = Brushes.Transparent, Cursor = Cursors.Hand, ToolTip = S.TabPreviews ? null : t.Title, HorizontalAlignment = HorizontalAlignment.Left };   // 1.5: the hover preview replaces the tooltip
             Chrome(t.Header);
             Point down = new Point(); bool dragging = false, outside = false;
             t.Header.MouseLeftButtonDown += (a, b) =>

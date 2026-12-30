@@ -273,8 +273,8 @@
         host.style.cssText = 'position:fixed;z-index:2147483647;left:' + Math.max(0, r.left) + 'px;top:' + (r.bottom + 4) + 'px;';
         const sh = host.attachShadow({ mode: 'closed' });
         const dark = st.dark;
-        const bg = dark ? '#1d2027' : '#ffffff', fg = dark ? '#e8eaf0' : '#1d2027', line = dark ? '#343946' : '#d7dbe3', acc = st.accent || (dark ? '#f08a3c' : '#c05a10');
-        sh.innerHTML = '<style>button{all:initial;display:flex;align-items:center;gap:8px;font:600 12.5px "Segoe UI",system-ui,sans-serif;color:' + fg + ';background:' + bg + ';border:1px solid ' + line + ';border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18)}button:hover{border-color:' + acc + '}button:focus-visible{outline:2px solid ' + acc + ';outline-offset:1px}i{width:8px;height:8px;border-radius:4px;background:' + acc + '}</style>' +
+        const bg = dark ? '#16191d' : '#ffffff', fg = dark ? '#eceef1' : '#16181c', line = dark ? '#292e35' : '#d9dde3', acc = st.accent || (dark ? '#f08a3c' : '#c05a10');
+        sh.innerHTML = '<style>button{all:initial;display:flex;align-items:center;gap:8px;font:600 12.5px "Segoe UI",system-ui,sans-serif;color:' + fg + ';background:' + bg + ';border:1px solid ' + line + ';border-radius:12px;padding:7px 12px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18)}button:hover{border-color:' + acc + '}button:focus-visible{outline:2px solid ' + acc + ';outline-offset:1px}i{width:8px;height:8px;border-radius:4px;background:' + acc + '}</style>' +
           '<button type="button" title="Opens Hallow Browser\'s key menu"><i></i>' + (kind === 'card' ? 'Fill a card from Hallow Keys' : 'Fill contact info from Hallow Keys') + '</button>';
         sh.querySelector('button').addEventListener('mousedown', e => e.preventDefault());
         sh.querySelector('button').addEventListener('click', e => { if (!e.isTrusted) return; hide(); try { chrome.webview.postMessage('hallow:keychip\t' + kind); } catch (x) { } });

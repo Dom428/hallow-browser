@@ -396,7 +396,7 @@ namespace HallowBrowser
                 foreach (var p in found)
                 {
                     var prof = p;
-                    var card = new Border { BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 0, 0, 8) };
+                    var card = new Border { BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 0, 0, 8) };
                     card.SetResourceReference(Border.BackgroundProperty, "PanelHi");   // 1.22: a soft surface, no outline
                     var g = new StackPanel();
                     g.Children.Add(Ui.T(prof.Label, 13, true, "Text", 4));

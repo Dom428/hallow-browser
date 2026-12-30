@@ -213,7 +213,7 @@ namespace HallowBrowser
                 var bs = Ui.Row(Ui.Tool(it.Read ? "eye-slash" : "check", it.Read ? "Mark as unread" : "Mark as read", () => { ReadingList.SetRead(x.Url, !x.Read); RefreshNative(); }, 11), Ui.Tool("xmark", "Remove from the list", () => { ReadingList.Remove(x.Url); RefreshNative(); }, 11));
                 foreach (Button b in bs.Children) { b.Width = 26; b.Height = 24; }
                 Grid.SetColumn(bs, 1); g.Children.Add(bs);
-                var card = new Border { Child = g, Padding = new Thickness(8, 6, 4, 6), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 0, 6) };
+                var card = new Border { Child = g, Padding = new Thickness(8, 6, 4, 6), CornerRadius = new CornerRadius(9), BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 0, 6) };
                 card.SetResourceReference(Border.BackgroundProperty, "Panel"); card.SetResourceReference(Border.BorderBrushProperty, "LineDim");
                 sp.Children.Add(card);
             }

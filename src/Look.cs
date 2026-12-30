@@ -19,7 +19,7 @@ namespace HallowBrowser
     {
         public const string Follow = "follow", Light = "light", Dark = "dark";
         // the light palette (spec); dark = each app's own Theme.xaml values, unchanged
-        public const string LBg = "#F6F4FA", LPanel = "#FFFFFF", LPanel2 = "#EEEAF5", LBorder = "#DAD3E6", LText = "#1E1A26", LMuted = "#6B6478", LLilac = "#7758BF",   // 1.3: was #7A5CC0 (4.30:1 on #EEEAF5)
+        public const string LBg = "#F5F6F8", LPanel = "#FFFFFF", LPanel2 = "#EBEDF1", LBorder = "#D9DDE3", LText = "#16181C", LMuted = "#5F6570", LLilac = "#363B44",   // 1.34: the Graphite look (soft grey, not lilac)
             LGreenText = "#1B7A44", LAmberText = "#8F5B00",   // 1.3: green / amber as small text (the icon shades are just under 4.5:1)
             LGreen = "#1E8E4F", LAmber = "#A66A00", LRed = "#C2333F";
 
@@ -80,7 +80,7 @@ namespace HallowBrowser
         public static double Contrast(string a, string b) { double x = Lum(C(a)), y = Lum(C(b)); return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05); }
 
         // the accent for TEXT and thin lines on light backgrounds: darkened in HSL until it reaches 4.5:1 on white, the light background
-        // and (1.3) the darkest light surface, #EEEAF5 (strip, hover, rail) - default orange -> about #A94E0B. Unchanged when it already does.
+        // and (1.3) the darkest light surface, #EBEDF1 (strip, hover, rail) - default orange -> about #A94E0B. Unchanged when it already does.
         public static string TextAccent(string hex)
         {
             var c = C(hex); double h, s, l; ToHsl(c, out h, out s, out l);
@@ -136,15 +136,15 @@ namespace HallowBrowser
         // The solid accent (#F07820, the lighter #F59A50) becomes the text accent (darkened until 4.5:1); the see-through accent
         // forms (#33F07820 fills) keep the real accent and are swapped by Accent.ApplyTo afterwards. No glows in light.
         public static readonly Dictionary<string, string> KeyLight = new Dictionary<string, string> {
-            { "Bg", LBg }, { "Strip", LPanel2 }, { "Bar", LPanel }, { "Panel", LPanel }, { "PanelHi", LPanel2 }, { "TabOn", LPanel }, { "TabHover", LBg },
-            { "FieldBg", LBg }, { "FieldFocus", LPanel }, { "Line", LBorder }, { "LineDim", LBorder }, { "Text", LText }, { "Muted", LMuted }, { "Lilac", LLilac },
-            { "AccentGlow", "#00F07820" }, { "OnAccent", LText }, { "Green", LGreen }, { "Amber", LAmber }, { "GreenText", LGreenText }, { "AmberText", LAmberText }, { "Red", LRed }, { "PageBg", LBg }, { "Rail", LPanel2 }, { "BadgeBg", LRed },
+            { "Bg", LBg }, { "Strip", LBg }, { "Bar", LBg }, { "Panel", LPanel }, { "PanelHi", LPanel2 }, { "TabOn", LPanel }, { "TabHover", LPanel2 },
+            { "FieldBg", LPanel }, { "FieldFocus", LPanel }, { "Line", LBorder }, { "LineDim", LBorder }, { "Text", LText }, { "Muted", LMuted }, { "Lilac", LLilac },
+            { "AccentGlow", "#00F07820" }, { "OnAccent", LText }, { "Green", LGreen }, { "Amber", LAmber }, { "GreenText", LGreenText }, { "AmberText", LAmberText }, { "Red", LRed }, { "PageBg", LBg }, { "Rail", LBg }, { "SwitchOff", "#7D838E" }, { "Thumb", "#C3C8D0" }, { "BadgeBg", LRed },
             // 1.2: tab group colours, dark enough for text on the light strip (4.5:1)
             { "GroupBlue", "#2858A8" }, { "GroupRed", "#B02A38" }, { "GroupYellow", "#7A5600" }, { "GroupGreen", "#1A7442" }, { "GroupPink", "#A42D6C" },
-            { "GroupPurple", "#6741B5" }, { "GroupCyan", "#0E6A76" }, { "GroupOrange", "#9C4A0A" }, { "GroupGrey", "#5C5768" } };
+            { "GroupPurple", "#6741B5" }, { "GroupCyan", "#0E6A76" }, { "GroupOrange", "#9C4A0A" }, { "GroupGrey", "#5B5F64" } };
         public static readonly Dictionary<string, string> TemplateLight = new Dictionary<string, string> {
-            { "#1E1829", LPanel }, { "#463C58", "#CFC6DE" }, { "#221C2E", LPanel }, { "#2A2336", LPanel2 }, { "#9790A8", LMuted }, { "#3A3248", "#CFC6DE" },
-            { "#ECE8F4", LText }, { "#14101B", LBg }, { "#110E17", LPanel2 }, { "#1C1726", LPanel } };
+            { "#1A1D22", LPanel }, { "#1F2329", LPanel2 }, { "#8F959F", LMuted }, { "#292E35", LBorder }, { "#22262C", LBorder },
+            { "#ECEEF1", LText }, { "#0F1114", LBg }, { "#16191D", LPanel } };
         public static string LightXaml(string xaml, string accent)
         {
             var ta = TextAccent(accent);

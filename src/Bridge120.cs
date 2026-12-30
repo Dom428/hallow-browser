@@ -337,7 +337,7 @@ namespace HallowBrowser
             string fg = c.Level == ExtCompat.Full ? "GreenText" : c.Level == ExtCompat.Bridge ? "AccentBrush" : "AmberText";
             var ic = Ui.Icon(icon, 12, fg); ic.Margin = new Thickness(0, 2, 7, 0); ic.VerticalAlignment = VerticalAlignment.Top;
             var head = Ui.T(c.Title, card ? 13 : 12.5, true, fg); head.TextWrapping = TextWrapping.Wrap;
-            var badge = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(8, 2, 10, 3), HorizontalAlignment = HorizontalAlignment.Left, BorderThickness = new Thickness(1), Child = Ui.Row(ic, head) };
+            var badge = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(8, 2, 10, 3), HorizontalAlignment = HorizontalAlignment.Left, BorderThickness = new Thickness(1), Child = Ui.Row(ic, head) };
             badge.SetResourceReference(Border.BorderBrushProperty, "LineDim"); badge.SetResourceReference(Border.BackgroundProperty, "PanelHi");
             sp.Children.Add(badge);
             Func<string, double, double, TextBlock> line = (s, size, bottom) => { var tb = Ui.Muted(s, size, bottom); tb.TextWrapping = TextWrapping.Wrap; tb.MaxWidth = 640; tb.HorizontalAlignment = HorizontalAlignment.Left; return tb; };
@@ -591,10 +591,10 @@ namespace HallowBrowser
                 sp.Children.Add(Ui.Muted("Saved with chrome.storage - made-up notes for this picture.", 11.5, 10));
                 foreach (var n in new[] { "Patch 7.2: ranked starts at level 10", "Buy the season pass after the sale", "Clip the 1v3 from Tuesday's stream" })
                 {
-                    var b = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 0, 0, 6), Child = Ui.T(n, 12.5, false, "Text") };
+                    var b = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 0, 0, 6), Child = Ui.T(n, 12.5, false, "Text") };
                     b.SetResourceReference(Border.BackgroundProperty, "PanelHi"); sp.Children.Add(b);
                 }
-                var box = new Border { CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 7, 10, 7), BorderThickness = new Thickness(1), Child = Ui.Muted("Write a note...", 12) };
+                var box = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(10, 7, 10, 7), BorderThickness = new Thickness(1), Child = Ui.Muted("Write a note...", 12) };
                 box.SetResourceReference(Border.BorderBrushProperty, "Line"); sp.Children.Add(box);
             }
             else

@@ -1,22 +1,22 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Hallow Browser - the "Hallow console" look: the family's dark purple-black, the Hallow accent (#F07820 here is swapped for
-         the theme.json accent, also in its #AARRGGBB forms; #F59A50 = a lighter accent; #1A0E04 = text on the accent) and lilac
-         secondaries. EVERY colour of the browser's own chrome is a resource here, so a light theme is one more dictionary. -->
-    <SolidColorBrush x:Key="Bg" Color="#14101B"/>
-    <SolidColorBrush x:Key="Strip" Color="#110E17"/>
-    <SolidColorBrush x:Key="Bar" Color="#1C1726"/>
-    <SolidColorBrush x:Key="Panel" Color="#1C1726"/>
-    <SolidColorBrush x:Key="PanelHi" Color="#2A2336"/>
-    <SolidColorBrush x:Key="TabOn" Color="#1C1726"/>
-    <SolidColorBrush x:Key="TabHover" Color="#1A1522"/>
-    <SolidColorBrush x:Key="FieldBg" Color="#110E17"/>
-    <SolidColorBrush x:Key="FieldFocus" Color="#0E0B13"/>
-    <SolidColorBrush x:Key="Line" Color="#3A3248"/>
-    <SolidColorBrush x:Key="LineDim" Color="#2A2336"/>
-    <SolidColorBrush x:Key="Text" Color="#ECE8F4"/>
-    <SolidColorBrush x:Key="Muted" Color="#9790A8"/>
-    <SolidColorBrush x:Key="Lilac" Color="#A98BE0"/>
+    <!-- Hallow Browser - the Graphite look (1.34): the family's neutral near-black, the Hallow accent (#F07820 here is swapped for
+         the theme.json accent, also in its #AARRGGBB forms; #F59A50 = a lighter accent; #1A0E04 = text on the accent) and soft grey
+         secondaries (the key is still "Lilac"). EVERY colour of the browser's own chrome is a resource here, so a light theme is one more dictionary. -->
+    <SolidColorBrush x:Key="Bg" Color="#0F1114"/>
+    <SolidColorBrush x:Key="Strip" Color="#0F1114"/>
+    <SolidColorBrush x:Key="Bar" Color="#0F1114"/>
+    <SolidColorBrush x:Key="Panel" Color="#16191D"/>
+    <SolidColorBrush x:Key="PanelHi" Color="#1F2329"/>
+    <SolidColorBrush x:Key="TabOn" Color="#1F2329"/>
+    <SolidColorBrush x:Key="TabHover" Color="#1A1D22"/>
+    <SolidColorBrush x:Key="FieldBg" Color="#1A1D22"/>
+    <SolidColorBrush x:Key="FieldFocus" Color="#1A1D22"/>
+    <SolidColorBrush x:Key="Line" Color="#292E35"/>
+    <SolidColorBrush x:Key="LineDim" Color="#22262C"/>
+    <SolidColorBrush x:Key="Text" Color="#ECEEF1"/>
+    <SolidColorBrush x:Key="Muted" Color="#8F959F"/>
+    <SolidColorBrush x:Key="Lilac" Color="#C8CCD3"/>
     <SolidColorBrush x:Key="AccentBrush" Color="#F07820"/>
     <SolidColorBrush x:Key="AccentLight" Color="#F59A50"/>
     <SolidColorBrush x:Key="AccentSoft" Color="#33F07820"/>
@@ -32,10 +32,13 @@
     <SolidColorBrush x:Key="AccentBtnText" Color="#1A0E04"/>
     <!-- 1.22: the knob of a switch that's on (white on the accent, light and dark) -->
     <SolidColorBrush x:Key="Knob" Color="#FFFFFF"/>
+    <!-- 1.34: the track of a switch that's off, and the scroll bars' thumb -->
+    <SolidColorBrush x:Key="SwitchOff" Color="#555B66"/>
+    <SolidColorBrush x:Key="Thumb" Color="#3A4048"/>
     <SolidColorBrush x:Key="GreenText" Color="#6ED28C"/>
     <SolidColorBrush x:Key="AmberText" Color="#F0BE5A"/>
     <SolidColorBrush x:Key="CloseHover" Color="#C42B1C"/>
-    <SolidColorBrush x:Key="Rail" Color="#110E17"/>
+    <SolidColorBrush x:Key="Rail" Color="#0F1114"/>
     <SolidColorBrush x:Key="BadgeBg" Color="#D13C48"/>
     <!-- 1.2: tab group colours (labels, stripes); light values in Look.KeyLight -->
     <SolidColorBrush x:Key="GroupBlue" Color="#7DB2FF"/>
@@ -46,21 +49,21 @@
     <SolidColorBrush x:Key="GroupPurple" Color="#BCA2FF"/>
     <SolidColorBrush x:Key="GroupCyan" Color="#66D6E2"/>
     <SolidColorBrush x:Key="GroupOrange" Color="#FFAA66"/>
-    <SolidColorBrush x:Key="GroupGrey" Color="#ABA6B8"/>
-    <Color x:Key="PageBg">#14101B</Color>
+    <SolidColorBrush x:Key="GroupGrey" Color="#ABAEB4"/>
+    <Color x:Key="PageBg">#0F1114</Color>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Courier New</FontFamily>
 
     <Style x:Key="{x:Static SystemParameters.FocusVisualStyleKey}">
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle Margin="-2" Stroke="#F07820" StrokeThickness="2" RadiusX="3" RadiusY="3" SnapsToDevicePixels="True"/>
+                    <Rectangle Margin="-2" Stroke="#F07820" StrokeThickness="2" RadiusX="11" RadiusY="11" SnapsToDevicePixels="True"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
-    <!-- buttons (1.22, the calmer Hallow look as Hallow Hub 2.28): a soft filled shape, no outline, 8 px corners; a veil of the text
+    <!-- buttons (1.22, the calmer Hallow look as Hallow Hub 2.28): a soft filled shape, no outline, 10 px corners; a veil of the text
          colour under the mouse (lighter in dark, darker in light). The accent is kept for the one primary action (Accent) -->
     <Style x:Key="Btn" TargetType="ButtonBase">
         <Setter Property="Foreground" Value="{DynamicResource Text}"/>
@@ -73,8 +76,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ButtonBase">
                     <Grid>
-                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"/>
-                        <Border x:Name="hl" Background="{DynamicResource Text}" Opacity="0" CornerRadius="8"/>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="10"/>
+                        <Border x:Name="hl" Background="{DynamicResource Text}" Opacity="0" CornerRadius="10"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -111,8 +114,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
                     <Grid>
-                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="8"/>
-                        <Border x:Name="hl" Background="{DynamicResource Text}" Opacity="0" CornerRadius="8"/>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10"/>
+                        <Border x:Name="hl" Background="{DynamicResource Text}" Opacity="0" CornerRadius="10"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -170,8 +173,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ButtonBase">
                     <Grid>
-                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="8"/>
-                        <Border x:Name="hl" Background="{DynamicResource Text}" Opacity="0" CornerRadius="8"/>
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="10"/>
+                        <Border x:Name="hl" Background="{DynamicResource Text}" Opacity="0" CornerRadius="10"/>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -215,7 +218,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -248,12 +251,12 @@
         <Setter Property="CaretBrush" Value="#F07820"/>
         <Setter Property="SelectionBrush" Value="#F07820"/>
         <Setter Property="Background" Value="{DynamicResource FieldBg}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource LineDim}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
         <Setter Property="Padding" Value="8,5"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
-                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12">
                         <Grid>
                             <!-- 1.23: a placeholder from Tag (a string), shown while the box is empty -->
                             <TextBlock x:Name="hint" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Muted}" Margin="{TemplateBinding Padding}" Padding="2,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" TextTrimming="CharacterEllipsis"/>
@@ -274,12 +277,12 @@
         <Setter Property="CaretBrush" Value="#F07820"/>
         <Setter Property="SelectionBrush" Value="#F07820"/>
         <Setter Property="Background" Value="{DynamicResource FieldBg}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource LineDim}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
         <Setter Property="Padding" Value="8,5"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
-                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -301,13 +304,13 @@
                     <Grid Background="Transparent">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <!-- 1.22: a filled track (no outline): muted when off, the accent with a white knob when on -->
-                        <Border x:Name="track" Width="36" Height="20" CornerRadius="10" Background="{DynamicResource Line}" VerticalAlignment="Top" Margin="0,0,12,0">
-                            <Ellipse x:Name="knob" Width="14" Height="14" Fill="{DynamicResource Muted}" HorizontalAlignment="Left" Margin="3,0,0,0"/>
+                        <Border x:Name="track" Width="36" Height="20" CornerRadius="10" Background="{DynamicResource SwitchOff}" VerticalAlignment="Top" Margin="0,0,12,0">
+                            <Ellipse x:Name="knob" Width="14" Height="14" Fill="{DynamicResource Knob}" HorizontalAlignment="Left" Margin="3,0,0,0"/>
                         </Border>
                         <ContentPresenter Grid.Column="1" VerticalAlignment="Top" Margin="0,1,0,0"/>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="knob" Property="Fill" Value="{DynamicResource Text}"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="track" Property="Background" Value="{DynamicResource Muted}"/></Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="track" Property="Background" Value="{DynamicResource AccentBrush}"/>
                             <Setter TargetName="knob" Property="Fill" Value="{DynamicResource Knob}"/><Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="knob" Property="Margin" Value="0,0,3,0"/>
@@ -324,7 +327,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="t" CornerRadius="3" Background="{DynamicResource Line}"/>
+                    <Border x:Name="t" CornerRadius="3" Background="{DynamicResource Thumb}"/>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="Background" Value="{DynamicResource Muted}"/></Trigger>
                         <Trigger Property="IsDragging" Value="True"><Setter TargetName="t" Property="Background" Value="{DynamicResource Muted}"/></Trigger>
@@ -376,7 +379,7 @@
             </Trigger>
         </Style.Triggers>
     </Style>
-    <!-- tool tips: a small panel with 6 px corners, in the theme's colours (light and dark) -->
+    <!-- tool tips: a small panel with 9 px corners, in the theme's colours (light and dark) -->
     <Style TargetType="ToolTip">
         <Setter Property="LayoutTransform" Value="{DynamicResource UiScaleTransform}"/>
         <Setter Property="Background" Value="{DynamicResource Panel}"/>
@@ -387,7 +390,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="{TemplateBinding Padding}">
                         <ContentPresenter/>
                     </Border>
                 </ControlTemplate>

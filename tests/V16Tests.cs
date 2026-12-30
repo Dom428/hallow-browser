@@ -296,7 +296,7 @@ namespace HallowBrowser.Tests
         {
             // the profile chip: the name (Text) on a 15% tint of the profile's colour over the title strip, in all three looks
             var p = BrowserWindow.PrivatePalette;
-            var looks = new[] { Tuple.Create("dark", "#ECE8F4", "#110E17"), Tuple.Create("light", Look.LText, Look.LPanel2), Tuple.Create("private", p["Text"], p["Strip"]) };
+            var looks = new[] { Tuple.Create("dark", "#ECEEF1", "#0F1114"), Tuple.Create("light", Look.LText, Look.LPanel2), Tuple.Create("private", p["Text"], p["Strip"]) };
             double worst = 99; string where = "";
             foreach (var l in looks) foreach (var c in ProfileStore.Colors) { var bg = Blend(c, 0x26 / 255.0, l.Item3); var k = Look.Contrast(l.Item2, bg); if (k < worst) { worst = k; where = l.Item1 + " " + c; } }
             Ok(worst >= 4.5, "contrast: the profile chip's name on every profile colour, dark / light / private >= 4.5:1 (worst " + worst.ToString("0.00") + ", " + where + ")");
@@ -304,7 +304,7 @@ namespace HallowBrowser.Tests
             double wd = 99; foreach (var l in looks.Take(2)) foreach (var c in ProfileStore.Colors) wd = Math.Min(wd, Look.Contrast(c, l.Item3));
             Ok(wd >= 1.6, "contrast: profile colours stand out from the title strip (shapes, with the name next to them; worst " + wd.ToString("0.00") + ")");
             // the sleeping tab's leaf (GreenText) on the tab strip
-            var leaf = new[] { Look.Contrast("#6ED28C", "#110E17"), Look.Contrast(Look.LGreenText, Look.LPanel2), Look.Contrast("#6ED28C", p["Strip"]) };
+            var leaf = new[] { Look.Contrast("#6ED28C", "#0F1114"), Look.Contrast(Look.LGreenText, Look.LPanel2), Look.Contrast("#6ED28C", p["Strip"]) };
             Ok(leaf.All(x => x >= 3), "contrast: the leaf on a sleeping tab, dark / light / private >= 3:1 (" + string.Join(", ", leaf.Select(x => x.ToString("0.00"))) + ")");
             // the new tab page's Play button text on the accent (dark: the accent, light: the darkened text accent)
             foreach (var acc in new[] { "#F07820", "#8B5CF6", "#22C55E", "#3B82F6" })

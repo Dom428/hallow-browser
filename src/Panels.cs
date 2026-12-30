@@ -493,7 +493,7 @@ namespace HallowBrowser
                 foreach (var ch in S.LiveChannels.ToList())
                 {
                     var c = ch; string seen = null; if (w.Live != null) w.Live.LastSeen.TryGetValue(c, out seen);
-                    var chip = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Padding = new Thickness(10, 3, 4, 3), Margin = new Thickness(0, 0, 6, 6) };
+                    var chip = new Border { CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1), Padding = new Thickness(10, 3, 4, 3), Margin = new Thickness(0, 0, 6, 6) };
                     chip.SetResourceReference(Border.BorderBrushProperty, seen == "live" ? "Red" : "Line"); chip.SetResourceReference(Border.BackgroundProperty, "PanelHi");
                     var x = Ui.Tool("xmark", "Stop following", () => { S.LiveChannels = S.LiveChannels.Where(y => y != c).ToList(); S.Save(); fill(); }, 9); x.Width = 20; x.Height = 20;
                     chip.Child = Ui.Row(Ui.Icon(LiveCheck.IsTwitch(c) ? "twitch" : "youtube", 12, "Lilac"), new TextBlock { Text = "  " + LiveCheck.Name(c) + (seen == "live" ? "  - LIVE" : ""), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) }, x);
@@ -544,15 +544,15 @@ namespace HallowBrowser
             col.Children.Add(Ui.T("HALLOW NEWS", 12, true, "Lilac", 6));
             col.Children.Add(Ui.T("Season 7 patch notes: faster matchmaking, new maps and a quieter lobby", 26, true, "Text", 10));
             col.Children.Add(Ui.Muted("Made-up page for a screenshot  -  5 min read", 12, 18));
-            var hero = new Border { Height = 210, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 0, 18) };
-            hero.Background = Look.IsLight ? new LinearGradientBrush(Color.FromRgb(0xE6, 0xDC, 0xF7), Color.FromRgb(0xF6, 0xF4, 0xFA), 35) : new LinearGradientBrush(Color.FromRgb(0x3A, 0x26, 0x5C), Color.FromRgb(0x14, 0x10, 0x1B), 35);
+            var hero = new Border { Height = 210, CornerRadius = new CornerRadius(16), Margin = new Thickness(0, 0, 0, 18) };
+            hero.Background = Look.IsLight ? new LinearGradientBrush(Color.FromRgb(0xDD, 0xE3, 0xEC), Color.FromRgb(0xF5, 0xF6, 0xF8), 35) : new LinearGradientBrush(Color.FromRgb(0x2A, 0x32, 0x3D), Color.FromRgb(0x0F, 0x11, 0x14), 35);
             var hs = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
             hs.Children.Add(Ui.Icon("gamepad", 64, "AccentBrush")); hero.Child = hs; col.Children.Add(hero);
             foreach (var p in new[] { "The new season brings two maps, a reworked lobby and matchmaking that finds a game in half the time. Here's everything that changed.",
                 "Ranked play now starts at level 10, and the season pass has 20 more tiers. Teams of two can queue together in every mode.",
                 "Performance: the new shader cache cuts loading times on most PCs, and the frame limiter now works in menus too." })
                 col.Children.Add(Ui.T(p, 14.5, false, "Text", 12));
-            var ad = new Border { Height = 70, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Margin = new Thickness(0, 6, 0, 0) };
+            var ad = new Border { Height = 70, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Margin = new Thickness(0, 6, 0, 0) };
             ad.SetResourceReference(Border.BorderBrushProperty, "LineDim");
             var adt = Ui.Muted("An ad was here - Hallow Shield blocked it", 12); adt.HorizontalAlignment = HorizontalAlignment.Center; adt.VerticalAlignment = VerticalAlignment.Center; ad.Child = adt;
             col.Children.Add(ad);

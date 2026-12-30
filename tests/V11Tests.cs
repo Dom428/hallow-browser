@@ -114,12 +114,12 @@ namespace HallowBrowser.Tests
             var light = Accent.ApplyTo(Look.LightXaml(x, "#F07820"), "#F07820");
             var rd = (System.Windows.ResourceDictionary)System.Windows.Markup.XamlReader.Parse(light);
             Func<string, string> col = k => { var o = rd[k]; var c = o is System.Windows.Media.SolidColorBrush ? ((System.Windows.Media.SolidColorBrush)o).Color : (System.Windows.Media.Color)o; return "#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2"); };
-            Eq(col("Bg"), "#F6F4FA", "light: background");
+            Eq(col("Bg"), "#F5F6F8", "light: background");
             Eq(col("Panel"), "#FFFFFF", "light: panels");
-            Eq(col("Text"), "#1E1A26", "light: text");
-            Eq(col("PageBg"), "#F6F4FA", "light: page background behind pages");
+            Eq(col("Text"), "#16181C", "light: text");
+            Eq(col("PageBg"), "#F5F6F8", "light: page background behind pages");
             Ok(col("AccentBrush") == Look.TextAccent("#F07820"), "light: the accent is the darkened text accent (" + col("AccentBrush") + ")");
-            var darkLeft = new[] { "#14101B", "#110E17", "#1C1726", "#2A2336", "#ECE8F4", "#1E1829", "#221C2E" }.Where(h => light.IndexOf(h, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            var darkLeft = new[] { "#0F1114", "#16191D", "#1A1D22", "#1F2329", "#22262C", "#292E35", "#ECEEF1", "#8F959F", "#14101B", "#1C1726" }.Where(h => light.IndexOf(h, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
             Ok(darkLeft.Count == 0, "light: no dark colour left anywhere in the theme (" + string.Join(" ", darkLeft) + ")");
             Ok(Regex.IsMatch(light, "#33F07820"), "light: see-through accent fills keep the real accent");
             var lightBlue = Accent.ApplyTo(Look.LightXaml(x, "#3B82F6"), "#3B82F6");
@@ -140,8 +140,8 @@ namespace HallowBrowser.Tests
             var db = ((System.Windows.Media.SolidColorBrush)dark["BadgeBg"]).Color; Ok(Look.Contrast("#FFFFFF", "#" + db.R.ToString("X2") + db.G.ToString("X2") + db.B.ToString("X2")) >= 4.5, "badge text on the dark badge");
             // the new tab page in light
             var nt = Engine.NewTabHtml("duckduckgo", "#F07820", true);
-            Ok(nt.Contains("color-scheme content=light") && nt.Contains("#F6F4FA") && nt.Contains("<html lang=en class=light>") && nt.Contains(Look.TextAccent("#F07820")), "new tab page: light version");
-            Ok(Engine.NewTabHtml("duckduckgo", "#F07820").Contains("#14101B"), "new tab page: dark unchanged");
+            Ok(nt.Contains("color-scheme content=light") && nt.Contains("#F5F6F8") && nt.Contains("<html lang=en class=light>") && nt.Contains(Look.TextAccent("#F07820")), "new tab page: light version");
+            Ok(Engine.NewTabHtml("duckduckgo", "#F07820").Contains("#0F1114"), "new tab page: dark version");
             File.Delete(f);
         }
 

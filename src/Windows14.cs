@@ -299,7 +299,7 @@ namespace HallowBrowser
         {
             wsBtn.Visibility = Visibility.Collapsed;
             var top = (Grid)root.Children[0];
-            privChip = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(9, 2, 10, 2), Margin = new Thickness(8, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(1), ToolTip = "A private window: no history, no session, nothing saved or synced - only downloads are kept. Pages here don't see your sign-ins. Shield runs as its network-only fallback here." };
+            privChip = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(9, 2, 10, 2), Margin = new Thickness(8, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(1), ToolTip = "A private window: no history, no session, nothing saved or synced - only downloads are kept. Pages here don't see your sign-ins. Shield runs as its network-only fallback here." };
             privChip.Background = new SolidColorBrush(Color.FromRgb(0x4A, 0x23, 0x7A)); privChip.BorderBrush = new SolidColorBrush(Color.FromRgb(0x8E, 0x5C, 0xD6));
             var ic = Ui.Icon("mask", 13, "Text"); ic.Fill = Brushes.White; ic.Margin = new Thickness(0, 0, 6, 0);
             var tx = new TextBlock { Text = "PRIVATE", FontSize = 10.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Foreground = Brushes.White, FontFamily = (FontFamily)FindResource("MonoFont") };
@@ -339,7 +339,7 @@ namespace HallowBrowser
             var h = Ui.Row(Ui.T("PRIVATE", 28, true, "Lilac"), Ui.T(" WINDOW", 28, false, "Text")); h.HorizontalAlignment = HorizontalAlignment.Center; h.Margin = new Thickness(0, 0, 0, 10); sp.Children.Add(h);
             foreach (var line in new[] { "Nothing from this window is kept: no history, no session, no cookies or site data after you close it, no bookmark or sync changes. Downloads stay in your Downloads folder.", "Sites here don't see your sign-ins. Your network, your work or school and the sites themselves can still see what you visit." })
             { var m = Ui.Muted(line, 13, 8); m.TextAlignment = TextAlignment.Center; m.TextWrapping = TextWrapping.Wrap; sp.Children.Add(m); }
-            var box = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 14, 0, 0), Width = 560, Child = Ui.Muted("Search DuckDuckGo or type an address", 14) };
+            var box = new Border { CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 14, 0, 0), Width = 560, Child = Ui.Muted("Search DuckDuckGo or type an address", 14) };
             box.SetResourceReference(Border.BackgroundProperty, "FieldBg"); box.SetResourceReference(Border.BorderBrushProperty, "Line"); sp.Children.Add(box);
             var bg = new Grid { Tag = "mock" }; bg.SetResourceReference(Panel.BackgroundProperty, "Bg"); bg.Children.Add(sp); content.Children.Add(bg);
             Address.Text = "";

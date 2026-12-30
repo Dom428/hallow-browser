@@ -103,11 +103,11 @@ namespace HallowBrowser
         public static readonly string[] Backgrounds = { "hallow", "game", "image", "plain" };
         // id, name, two glow colours and the base (dark), the same for light
         public static readonly string[][] Gradients = {
-            new[] { "ember", "Ember", "#F07820", "#7C3AED", "#120D18", "#FFE6D2", "#E9DDFB", "#F7F4FA" },
-            new[] { "dusk", "Dusk", "#DB2777", "#4F46E5", "#110D1A", "#FBDCEB", "#DEDCFB", "#F7F4FA" },
+            new[] { "ember", "Ember", "#F07820", "#B91C1C", "#0F1114", "#FFE6D2", "#FBE0DC", "#F5F6F8" },
+            new[] { "dusk", "Dusk", "#DB2777", "#4F46E5", "#0F1114", "#FBDCEB", "#DEDCFB", "#F5F6F8" },
             new[] { "aurora", "Aurora", "#10B981", "#6366F1", "#0B1216", "#D5F5E9", "#DFE0FC", "#F4F8F7" },
             new[] { "ocean", "Ocean", "#0EA5E9", "#1D4ED8", "#0B1019", "#D6EEFB", "#DAE3FB", "#F4F7FB" },
-            new[] { "graphite", "Graphite", "#6B7280", "#9790A8", "#111014", "#E6E6EA", "#ECE9F2", "#F6F5F8" } };
+            new[] { "graphite", "Graphite", "#6B7280", "#8F959F", "#0F1114", "#E2E5EA", "#EBEDF1", "#F5F6F8" } };
         public static readonly string[] PicTypes = { ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp" };
         public const long MaxPicBytes = 15 * 1024 * 1024;
         public static string BgDir { get { return Path.Combine(Engine.NewTabDir, "bg"); } }

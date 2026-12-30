@@ -284,7 +284,7 @@ namespace HallowBrowser
             if (!page) return g;
             // 1.22: a file-type tile on the left; a finished download's buttons show under the mouse or the keyboard (running ones keep
             // pause / cancel in sight)
-            var tile = new Border { Width = 36, Height = 36, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Child = Ui.Icon(FileIcon(name), 15, "Muted") };
+            var tile = new Border { Width = 36, Height = 36, CornerRadius = new CornerRadius(12), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Child = Ui.Icon(FileIcon(name), 15, "Muted") };
             tile.SetResourceReference(Border.BackgroundProperty, "PanelHi");
             g.ColumnDefinitions.Insert(0, new ColumnDefinition { Width = GridLength.Auto }); Grid.SetColumn(info, 1); Grid.SetColumn(acts, 2); g.Children.Add(tile);
             g.Margin = new Thickness(0);

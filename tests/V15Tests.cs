@@ -182,7 +182,7 @@ namespace HallowBrowser.Tests
             Ok(b.Background is SolidColorBrush && ((SolidColorBrush)b.Background).Color.ToString().EndsWith(BrowserWindow.PrivatePalette["Panel"].TrimStart('#')), "private flyouts: a flyout's background resolves to the private panel colour");
             // the new badges and notes: Defender clean / threat / not checked, the info bar, as small text
             var p = BrowserWindow.PrivatePalette;
-            string dPanel = "#1C1726", dBg = "#14101B";
+            string dPanel = "#16191D", dBg = "#0F1114";
             foreach (var fg in new[] { new[] { "GreenText", "#6ED28C", Look.LGreenText }, new[] { "Red", "#E05A64", Look.LRed }, new[] { "AmberText", "#F0BE5A", Look.LAmberText } })
             {
                 var cd = Math.Min(Look.Contrast(fg[1], dPanel), Look.Contrast(fg[1], dBg)); var cl = Math.Min(Look.Contrast(fg[2], Look.LPanel), Look.Contrast(fg[2], Look.LBg)); var cp = Math.Min(Look.Contrast(fg[1], p["Panel"]), Look.Contrast(fg[1], p["Bg"]));

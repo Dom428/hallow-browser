@@ -498,7 +498,7 @@ function drawCover() {
         cover.host = document.createElement('hallow-adbreak');
         cover.root = cover.host.attachShadow({ mode: 'closed' });
         cover.root.innerHTML = '<style>:host{all:initial;position:fixed;z-index:2147483647;display:block}div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;' +
-            'background:#14101B;color:#ECE8F4;font:15px "Segoe UI",sans-serif;border:1px solid ' + CFG.accent + ';box-sizing:border-box}b{font:600 22px "Segoe UI",sans-serif;color:#fff}small{font-size:12px;opacity:.8}i{display:block;width:44px;height:3px;border-radius:2px;background:' + CFG.accent + '}</style>' +
+            'background:#0F1114;color:#ECEEF1;font:15px "Segoe UI",sans-serif;border:1px solid ' + CFG.accent + ';box-sizing:border-box}b{font:600 22px "Segoe UI",sans-serif;color:#fff}small{font-size:12px;opacity:.8}i{display:block;width:44px;height:3px;border-radius:2px;background:' + CFG.accent + '}</style>' +
             '<div><i></i><b id=t></b><small id=s></small></div>';
     }
     if (cover.host.parentNode !== parent) parent.appendChild(cover.host);
@@ -944,7 +944,7 @@ function drawBadge() {
     if (!badge.host) {
         badge.host = document.createElement('hallow-backup');
         badge.root = badge.host.attachShadow({ mode: 'closed' });
-        badge.root.innerHTML = '<style>:host{all:initial;position:fixed;z-index:2147483646;display:block;pointer-events:none}span{display:block;font:600 11px "Segoe UI",sans-serif;color:#ECE8F4;background:rgba(20,16,27,.72);' +
+        badge.root.innerHTML = '<style>:host{all:initial;position:fixed;z-index:2147483646;display:block;pointer-events:none}span{display:block;font:600 11px "Segoe UI",sans-serif;color:#ECEEF1;background:rgba(15,17,20,.72);' +
             'border-left:3px solid ' + CFG.accent + ';border-radius:4px;padding:2px 7px;white-space:nowrap}</style><span id=t></span>';
     }
     if (badge.host.parentNode !== parent) parent.appendChild(badge.host);

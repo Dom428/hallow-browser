@@ -9,6 +9,11 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.34 - A NEW LOOK
+- A new look: neutral black or clean white instead of purple, rounder corners, and tabs that sit as rounded shapes in
+  the strip. The new tab page, Settings and the browser's other pages match. Everything is where it was.
+- Private windows stay purple, so you can tell them apart; Shield and the padlock keep their colours.
+
 WHAT'S NEW IN 1.33
 - Switches, tabs and option buttons work for screen readers and other accessibility tools (before, they only looked switched: nothing was saved).
 

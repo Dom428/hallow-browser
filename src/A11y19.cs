@@ -82,7 +82,7 @@ namespace HallowBrowser
                 case "AccentBrush": case "AccentLight": case "AccentBtnLine": case "CloseHover": case "BadgeBg": return "hi";
                 case "OnAccent": return "hitext";
             }
-            return key != null && (key.StartsWith("Group") || key == "Line" || key == "LineDim") ? "text" : null;
+            return key != null && (key.StartsWith("Group") || key == "Line" || key == "LineDim" || key == "Thumb") ? "text" : null;
         }
         static double Lum(string hex)
         {
@@ -130,7 +130,7 @@ namespace HallowBrowser
             walk(doc.DocumentElement);
             foreach (var cm in doc.SelectNodes("//comment()").Cast<XmlNode>().ToList()) cm.ParentNode.RemoveChild(cm);   // (the notes name the palette)
             // the focus outline: thicker in high contrast
-            return doc.OuterXml.Replace("Margin=\"-2\" Stroke=", "Margin=\"-3\" Stroke=").Replace("StrokeThickness=\"2\" RadiusX=\"3\"", "StrokeThickness=\"3\" RadiusX=\"3\"");
+            return doc.OuterXml.Replace("Margin=\"-2\" Stroke=", "Margin=\"-3\" Stroke=").Replace("StrokeThickness=\"2\" RadiusX=", "StrokeThickness=\"3\" RadiusX=");
         }
 
         // ================================================================ names, help text and keyboard for every control (class handlers)
@@ -538,8 +538,10 @@ namespace HallowBrowser
         void HighContrastTab(Tab x, bool on)
         {
             if (x.Header == null) return;
-            if (A11y.HighContrast) { x.Header.BorderThickness = on ? new Thickness(2, 2, 2, 0) : new Thickness(0); x.Header.SetResourceReference(Border.BorderBrushProperty, "AccentBrush"); }
-            else if (x.Header.BorderThickness != new Thickness(0)) x.Header.BorderThickness = new Thickness(0);
+            // 1.34: a thin line round the open tab; in high contrast a thicker one in the highlight colour (the tab keeps its height)
+            bool hc = A11y.HighContrast; x.Header.BorderThickness = new Thickness(hc && on ? 2 : 1);
+            if (on) x.Header.SetResourceReference(Border.BorderBrushProperty, hc ? "AccentBrush" : "Line"); else x.Header.BorderBrush = Brushes.Transparent;
+            var c = x.Header.Child as FrameworkElement; if (c != null) c.Height = (S.VerticalTabs ? 30 : 26) - (hc && on ? 2 : 0);
         }
     }
 }

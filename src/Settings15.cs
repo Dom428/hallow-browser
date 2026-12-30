@@ -87,7 +87,7 @@ namespace HallowBrowser
                 nl.Children.Clear();
                 foreach (var h in S.NeverSave.ToList())
                 {
-                    var hh = h; var chip = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Padding = new Thickness(10, 3, 4, 3), Margin = new Thickness(0, 0, 6, 6) };
+                    var hh = h; var chip = new Border { CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1), Padding = new Thickness(10, 3, 4, 3), Margin = new Thickness(0, 0, 6, 6) };
                     chip.SetResourceReference(Border.BorderBrushProperty, "Line"); chip.SetResourceReference(Border.BackgroundProperty, "PanelHi");
                     var x = Ui.Tool("xmark", "Offer again for this site", () => { S.NeverSave.Remove(hh); S.Save(); fill(); }, 9); x.Width = 20; x.Height = 20;
                     chip.Child = Ui.Row(new TextBlock { Text = h, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) }, x); nl.Children.Add(chip);

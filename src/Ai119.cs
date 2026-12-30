@@ -354,7 +354,7 @@ namespace HallowBrowser
                 if (t.Streaming) { aiStreamBox = tb; if ((t.Text ?? "").Length == 0) tb.Text = "…"; }
                 sp.Children.Add(tb);
                 if (t.Note != null) { var n = Ui.T(t.Note, 11, false, t.Failed ? "AmberText" : "Muted"); n.TextWrapping = TextWrapping.Wrap; n.Margin = new Thickness(0, 4, 0, 0); sp.Children.Add(n); }
-                var bubble = new Border { Child = sp, Padding = new Thickness(10, 7, 10, 8), CornerRadius = new CornerRadius(10), Margin = new Thickness(me ? 28 : 0, 0, me ? 0 : 12, 8), HorizontalAlignment = me ? HorizontalAlignment.Right : HorizontalAlignment.Stretch, BorderThickness = new Thickness(1) };
+                var bubble = new Border { Child = sp, Padding = new Thickness(10, 7, 10, 8), CornerRadius = new CornerRadius(14), Margin = new Thickness(me ? 28 : 0, 0, me ? 0 : 12, 8), HorizontalAlignment = me ? HorizontalAlignment.Right : HorizontalAlignment.Stretch, BorderThickness = new Thickness(1) };
                 bubble.SetResourceReference(Border.BackgroundProperty, me ? "AccentSoft" : "Panel"); bubble.SetResourceReference(Border.BorderBrushProperty, me ? "AccentSoft" : "LineDim");
                 bubble.Tag = me ? "ai-user" : "ai-claude";
                 aiList.Children.Add(bubble);
@@ -373,7 +373,7 @@ namespace HallowBrowser
                     var label = new TextBlock { Text = (aiPageTitle ?? aiPageUrl) + "  (" + aiPageText.Length.ToString("N0") + " characters" + (aiPageCut ? ", cut to " + AiApi.PageMax.ToString("N0") : "") + ")", TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, FontSize = 11.5, Margin = new Thickness(6, 0, 4, 0) };
                     var cg = new Grid(); cg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); cg.ColumnDefinitions.Add(new ColumnDefinition()); cg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                     var ic = Ui.Icon("newspaper", 11, "AccentBrush"); cg.Children.Add(ic); Grid.SetColumn(label, 1); cg.Children.Add(label); Grid.SetColumn(x, 2); cg.Children.Add(x);
-                    var chip = new Border { Child = cg, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(8, 2, 2, 2), Margin = new Thickness(0, 0, 0, 6), Tag = "ai-chip", ToolTip = "Sent with your next question: " + aiPageUrl };
+                    var chip = new Border { Child = cg, CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Padding = new Thickness(8, 2, 2, 2), Margin = new Thickness(0, 0, 0, 6), Tag = "ai-chip", ToolTip = "Sent with your next question: " + aiPageUrl };
                     chip.SetResourceReference(Border.BackgroundProperty, "PanelHi"); chip.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
                     aiChipHost.Children.Add(chip);
                 }

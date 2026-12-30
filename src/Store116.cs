@@ -20,7 +20,7 @@ namespace HallowBrowser
             "function id(){var m=location.pathname.match(/\\/detail\\/(?:[^\\/]+\\/)?([a-p]{32})(?:\\/|$)/);return m?m[1]:null;}" +
             "function put(){var i=id(),b=document.getElementById('hallow-cws-add');if(!i){if(b)b.remove();return;}if(b){b.dataset.id=i;return;}" +
             "b=document.createElement('button');b.id='hallow-cws-add';b.dataset.id=i;b.textContent='Add to Hallow Browser';" +
-            "b.style.cssText='position:fixed;right:24px;bottom:24px;z-index:2147483647;padding:12px 20px;border:0;border-radius:22px;background:#7C3AED;color:#fff;font:600 14px Segoe UI,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)';" +
+            "b.style.cssText='position:fixed;right:24px;bottom:24px;z-index:2147483647;padding:12px 20px;border:1px solid #454C56;border-radius:14px;background:#16191D;color:#fff;font:600 14px Segoe UI,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.35)';" +
             "b.onclick=function(){try{chrome.webview.postMessage('hallow:cws\\t'+b.dataset.id);}catch(x){}};(document.body||document.documentElement).appendChild(b);}" +
             "document.addEventListener('DOMContentLoaded',put);setInterval(put,1000);})();";
         void Hook116(CoreWebView2 c)

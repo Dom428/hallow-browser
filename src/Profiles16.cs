@@ -334,7 +334,7 @@ namespace HallowBrowser
             var dot = new System.Windows.Shapes.Ellipse { Width = 9, Height = 9, Fill = new SolidColorBrush(col), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
             var tx = new TextBlock { Text = cur.Name, FontSize = 11.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 140, TextTrimming = TextTrimming.CharacterEllipsis };
             tx.SetResourceReference(TextBlock.ForegroundProperty, "Text");
-            var bd = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(9, 2, 10, 2), BorderThickness = new Thickness(1), Child = Ui.Row(dot, tx), Background = new SolidColorBrush(Color.FromArgb(0x26, col.R, col.G, col.B)), BorderBrush = new SolidColorBrush(Color.FromArgb(0x99, col.R, col.G, col.B)) };
+            var bd = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(9, 2, 10, 2), BorderThickness = new Thickness(1), Child = Ui.Row(dot, tx), Background = new SolidColorBrush(Color.FromArgb(0x26, col.R, col.G, col.B)), BorderBrush = new SolidColorBrush(Color.FromArgb(0x99, col.R, col.G, col.B)) };
             var b = new Button { Style = Ui.S("Tool"), Width = double.NaN, Height = 30, Padding = new Thickness(0), Margin = new Thickness(6, 0, 4, 0), Content = bd, ToolTip = "Profile: " + cur.Name + " - click to switch or add a profile", VerticalAlignment = VerticalAlignment.Center };
             b.Click += (a, e) => ProfileFlyout(b);
             System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(b, true);
@@ -505,7 +505,7 @@ namespace HallowBrowser
                 foreach (var w in S.SpellWords.ToList())
                 {
                     var ww = w; var x = Ui.Tool("xmark", "Remove this word", () => { S.SpellWords.Remove(ww); S.Save(); Engine.WriteSpellWords(S); fill(); }, 9); x.Width = 20; x.Height = 20;
-                    var chip = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Padding = new Thickness(10, 3, 4, 3), Margin = new Thickness(0, 0, 6, 6), Child = Ui.Row(new TextBlock { Text = w, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) }, x) };
+                    var chip = new Border { CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1), Padding = new Thickness(10, 3, 4, 3), Margin = new Thickness(0, 0, 6, 6), Child = Ui.Row(new TextBlock { Text = w, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) }, x) };
                     chip.SetResourceReference(Border.BorderBrushProperty, "Line"); chip.SetResourceReference(Border.BackgroundProperty, "PanelHi"); wl.Children.Add(chip);
                 }
                 if (S.SpellWords.Count == 0) wl.Children.Add(Ui.Muted("Your dictionary: no words yet (right-click a misspelled word > Add to dictionary).", 11.5));

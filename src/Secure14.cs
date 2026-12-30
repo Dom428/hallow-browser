@@ -77,15 +77,16 @@ namespace HallowBrowser
         public static string Interstitial(string host, string httpUrl, string reason, bool light)
         {
             var js = new JavaScriptSerializer();
-            string bg = light ? "#F6F4FA" : "#14101B", card = light ? "#FFFFFF" : "#1C1626", fg = light ? "#1E1A26" : "#ECE8F4", muted = light ? "#5E5670" : "#B0A8C2", line = light ? "#DAD3E6" : "#3A3248", amber = light ? "#8A5200" : "#F5B544";
+            string bg = light ? "#F5F6F8" : "#0F1114", card = light ? "#FFFFFF" : "#16191D", fg = light ? "#16181C" : "#ECEEF1", muted = light ? "#5F6570" : "#8F959F", line = light ? "#D9DDE3" : "#292E35", amber = light ? "#8A5200" : "#F5B544";
+            var fill = Look.FillOf(Program.AccentHex ?? Accent.Default); var onFill = Look.TextOnFill(fill);   // 1.34: the main button in the accent
             Func<string, string> h = s => WebUtility.HtmlEncode(s ?? "");
             return "<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=color-scheme content=" + (light ? "light" : "dark") + "><title>Not secure: " + h(host) + "</title><style>" +
                 "html,body{margin:0;height:100%;background:" + bg + ";color:" + fg + ";font:15px 'Segoe UI',system-ui,sans-serif}body{display:flex;align-items:center;justify-content:center}" +
                 // 1.22: the calmer look - a card without an outline, a small uppercase label, soft secondary buttons
-                ".c{max-width:560px;margin:24px;padding:28px 32px;background:" + card + ";border-radius:12px" + (light ? ";box-shadow:0 1px 3px #1E1A2614" : "") + "}h1{font-size:21px;font-weight:600;margin:10px 0 10px}" +
+                ".c{max-width:560px;margin:24px;padding:28px 32px;background:" + card + ";border-radius:18px" + (light ? ";box-shadow:0 1px 3px #16181C14" : "") + "}h1{font-size:21px;font-weight:600;margin:10px 0 10px}" +
                 ".i{font:600 11px 'Segoe UI',system-ui,sans-serif;letter-spacing:.06em;color:" + amber + "}p{color:" + muted + ";line-height:1.5;margin:0 0 12px}code{color:" + fg + ";word-break:break-all}" +
-                "button{font:600 13px 'Segoe UI',sans-serif;padding:9px 16px;border-radius:8px;border:1px solid transparent;background:" + line + "88;color:" + fg + ";cursor:pointer;margin:8px 8px 0 0}" +
-                "button.p{background:#7C3AED;border-color:#7C3AED;color:#fff}button:hover{filter:brightness(1.12)}</style></head><body><div class=c>" +
+                "button{font:600 13px 'Segoe UI',sans-serif;padding:9px 16px;border-radius:12px;border:1px solid transparent;background:" + line + "88;color:" + fg + ";cursor:pointer;margin:8px 8px 0 0}" +
+                "button.p{background:" + fill + ";border-color:" + fill + ";color:" + onFill + "}button:hover{filter:brightness(1.12)}</style></head><body><div class=c>" +
                 "<div class=i>HTTPS-ONLY MODE</div><h1>This site doesn't support a secure connection</h1>" +
                 "<p><b>" + h(host) + "</b>: " + h(reason) + ". If you continue, what you send and see there can be read or changed on the way (on public Wi-Fi, for example).</p>" +
                 "<p><code>" + h(httpUrl) + "</code></p>" +

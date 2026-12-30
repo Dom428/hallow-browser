@@ -223,7 +223,7 @@ namespace HallowBrowser.Tests
                 Ok(!B(Look(), "light") && S(Look(), "scheme") == "Dark", "theme.json mode dark: dark browser, dark pages");
                 File.WriteAllText(theme, "{\"accent\":\"#F07820\",\"mode\":\"light\"}");
                 var lk = Wait(Look, x => B(x, "light"), 10000);
-                Ok(B(lk, "light") && S(lk, "bg") == "#FFF6F4FA" && S(lk, "scheme") == "Light", "theme.json mode light: the browser turns light live (" + S(lk, "bg") + "), pages get Light");
+                Ok(B(lk, "light") && S(lk, "bg") == "#FFF5F6F8" && S(lk, "scheme") == "Light", "theme.json mode light: the browser turns light live (" + S(lk, "bg") + "), pages get Light");
                 Cmd("test-nav " + ai + " " + page);
                 Ok(Val(Cmd("test-eval " + ai + " matchMedia('(prefers-color-scheme: light)').matches")) == "true", "a page sees prefers-color-scheme: light");
                 Cmd("test-capture " + ai + " " + Path.Combine(dir, "..", "page-light.png"));
