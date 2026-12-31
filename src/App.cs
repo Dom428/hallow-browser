@@ -20,14 +20,14 @@ using Microsoft.Web.WebView2.Core;
 [assembly: AssemblyTitle("Hallow Browser")]
 [assembly: AssemblyProduct("Hallow Browser")]
 [assembly: AssemblyDescription("A fast browser for gamers, with Hallow Shield built in")]
-[assembly: AssemblyVersion("1.35.0.0")]
-[assembly: AssemblyFileVersion("1.35.0.0")]
+[assembly: AssemblyVersion("1.36.0.0")]
+[assembly: AssemblyFileVersion("1.36.0.0")]
 
 namespace HallowBrowser
 {
     public static partial class Program
     {
-        public const string Version = "1.35";
+        public const string Version = "1.36";
         public const string SdkVersion = "1.0.4314.35";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
         public static string AccentHex = Accent.Default;
@@ -428,8 +428,7 @@ namespace HallowBrowser
                     }
                     var ps = new BrowserWindow(s, true) { Width = width, Height = 1000 }; ps.SnapFill("news", false, false); ps.ProfileChrome();
                     ps.ContentGrid.Children.Add(Panels.SettingsPage(ps));
-                    foreach (var ci in ps.SettingsPg.Cards) if (ci.Section != "Profiles") ci.Card.Visibility = Visibility.Collapsed;
-                    foreach (var hd in ps.SettingsPg.Heads) if (hd.Key != "Profiles") hd.Value.Visibility = Visibility.Collapsed;
+                    SettingsLayout.Only(ps.SettingsPg, "Profiles");
                     Snap.Save(ps, Path.Combine(dir, "settings-profiles" + wsfx + sfx + ".png"), width, 1000); ps.Close();
                     Profiles = null;
                 }
@@ -465,8 +464,7 @@ namespace HallowBrowser
                         s.PrefsSyncOn = on; s.PrefsSyncFolder = on ? @"C:\Users\Player\OneDrive\Hallow" : null; s.PrefsNote = on ? "14:02 - Saved this PC's new tab and settings to the folder" : null;
                         var pw8 = new BrowserWindow(s, true) { Width = width, Height = 1000 }; pw8.SnapFill("news", false, false);
                         pw8.ContentGrid.Children.Add(Panels.SettingsPage(pw8));
-                        foreach (var ci in pw8.SettingsPg.Cards) if (ci.Title != "New tab and settings file") ci.Card.Visibility = Visibility.Collapsed;
-                        foreach (var hd in pw8.SettingsPg.Heads) if (hd.Key != "Sync") hd.Value.Visibility = Visibility.Collapsed;
+                        SettingsLayout.Only(pw8.SettingsPg, "Sync", "New tab and settings file");
                         Snap.Save(pw8, Path.Combine(dir, "settings-prefs-file" + (on ? "-sync" : "") + wsfx + sfx + ".png"), width, 1000); pw8.Close();
                     }
                     s.PrefsSyncOn = false; s.PrefsSyncFolder = null; s.PrefsNote = null;
@@ -499,8 +497,7 @@ namespace HallowBrowser
                         KeysLink.SnapAllowed = al.Value;
                         var pw7 = new BrowserWindow(s, true) { Width = width, Height = 1100 }; pw7.SnapFill("news", false, false);
                         pw7.ContentGrid.Children.Add(Panels.SettingsPage(pw7));
-                        foreach (var ci in pw7.SettingsPg.Cards) if (ci.Title != "Passwords") ci.Card.Visibility = Visibility.Collapsed;
-                        foreach (var hd in pw7.SettingsPg.Heads) if (hd.Key != "Privacy & security") hd.Value.Visibility = Visibility.Collapsed;
+                        SettingsLayout.Only(pw7.SettingsPg, "Privacy & security", "Passwords");
                         Snap.Save(pw7, Path.Combine(dir, al.Key + wsfx + sfx + ".png"), width, 1100); pw7.Close();
                     }
                     KeysLink.SnapAllowed = null;
@@ -525,8 +522,7 @@ namespace HallowBrowser
                     KeysLink.SnapAllowed = new KeysAllow { State = "ready", FromPrefs = true, Logins = true, Totp = true, Cards = true, Contacts = false, Instant = false, SaveNew = true, SaveUpdate = true };   // 1.27: Keys' own switches
                     var pwin = new BrowserWindow(s, true) { Width = width, Height = 1000 }; pwin.SnapFill("news", false, false);
                     pwin.ContentGrid.Children.Add(Panels.SettingsPage(pwin));
-                    foreach (var ci in pwin.SettingsPg.Cards) if (ci.Title != "Passwords") ci.Card.Visibility = Visibility.Collapsed;   // only the Passwords card (and its section)
-                    foreach (var hd in pwin.SettingsPg.Heads) if (hd.Key != "Privacy & security") hd.Value.Visibility = Visibility.Collapsed;
+                    SettingsLayout.Only(pwin.SettingsPg, "Privacy & security", "Passwords");
                     Snap.Save(pwin, Path.Combine(dir, "settings-passwords" + wsfx + sfx + ".png"), width, 1000); pwin.Close();
                     KeysLink.SnapAllowed = null;
                 }
@@ -579,7 +575,9 @@ namespace HallowBrowser
                 var ws = new BrowserWindow(s, true) { Width = 1280, Height = 800 };
                 ws.SnapFill("news", false, false);
                 var set = Panels.SettingsPage(ws); ws.ContentGrid.Children.Add(set);
-                Snap.Save(ws, Path.Combine(dir, "settings" + sfx + ".png"), 1280, 5600);
+                Snap.Save(ws, Path.Combine(dir, "settings" + sfx + ".png"), 1280, 900);
+                foreach (var sec in SettingsLayout.Sections) { SettingsLayout.Only(ws.SettingsPg, sec); Snap.Save(ws, Path.Combine(dir, "settings-all-" + sec.Split(' ')[0].ToLowerInvariant() + sfx + ".png"), 1280, sec == "General" ? 4200 : 2400); }   // 1.36: each section whole
+                SettingsLayout.Only(ws.SettingsPg, "Gaming"); Snap.Save(ws, Path.Combine(dir, "settings-wide" + sfx + ".png"), 1900, 900); Snap.Save(ws, Path.Combine(dir, "settings-narrow" + sfx + ".png"), 760, 700);
                 ws.Close(); Profiles = null;
                 // 1.7: Settings filtered by a search, with a translation service set up (a made-up NAS address)
                 s.TranslateProvider = "libre"; s.TranslateLibreUrl = "http://192.168.1.20:5000";

@@ -160,6 +160,47 @@
         </Setter>
     </Style>
 
+    <!-- 1.36: Settings' list: a section (the open one filled) and, under it, its cards -->
+    <Style x:Key="NavItem" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="Margin" Value="0,0,0,2"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid Background="Transparent">
+                        <Border x:Name="b" CornerRadius="12"/>
+                        <Border x:Name="hl" Background="{DynamicResource Text}" Opacity="0" CornerRadius="12"/>
+                        <ContentPresenter Margin="13,0,8,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.05"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource PanelHi}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="NavSub" TargetType="ButtonBase">
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ButtonBase">
+                    <Grid Background="Transparent">
+                        <Border x:Name="hl" Background="{DynamicResource Text}" Opacity="0" CornerRadius="9" Margin="34,0,0,0"/>
+                        <ContentPresenter Margin="43,0,8,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+                    </Grid>
+                    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hl" Property="Opacity" Value="0.05"/></Trigger></ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- toolbar icon buttons: flat, a soft square on hover -->
     <Style x:Key="Tool" TargetType="ButtonBase">
         <Setter Property="Foreground" Value="{DynamicResource Text}"/>
@@ -302,12 +343,13 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Background="Transparent">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <!-- 1.36: the words first, the switch at the right edge, so the switches line up -->
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <!-- 1.22: a filled track (no outline): muted when off, the accent with a white knob when on -->
-                        <Border x:Name="track" Width="36" Height="20" CornerRadius="10" Background="{DynamicResource SwitchOff}" VerticalAlignment="Top" Margin="0,0,12,0">
+                        <Border x:Name="track" Width="36" Height="20" CornerRadius="10" Background="{DynamicResource SwitchOff}" VerticalAlignment="Center" Margin="20,0,0,0" Grid.Column="1">
                             <Ellipse x:Name="knob" Width="14" Height="14" Fill="{DynamicResource Knob}" HorizontalAlignment="Left" Margin="3,0,0,0"/>
                         </Border>
-                        <ContentPresenter Grid.Column="1" VerticalAlignment="Top" Margin="0,1,0,0"/>
+                        <ContentPresenter VerticalAlignment="Center" Margin="0,1,0,0"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="track" Property="Background" Value="{DynamicResource Muted}"/></Trigger>
@@ -317,6 +359,27 @@
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
                     </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 1.36: round sliders (Sounds and ambience) -->
+    <Style x:Key="SlBar" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/><Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"><Border Background="{TemplateBinding Background}" CornerRadius="3" Height="6"/></Border></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="Slider">
+        <Setter Property="IsMoveToPointEnabled" Value="True"/>
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Track x:Name="PART_Track" Orientation="Horizontal">
+                        <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource SlBar}" Command="Slider.DecreaseLarge" Background="{DynamicResource AccentBrush}"/></Track.DecreaseRepeatButton>
+                        <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource SlBar}" Command="Slider.IncreaseLarge" Background="{DynamicResource Line}"/></Track.IncreaseRepeatButton>
+                        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Width="16" Height="16" Fill="{DynamicResource AccentBrush}"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+                    </Track>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

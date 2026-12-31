@@ -221,7 +221,7 @@ namespace HallowBrowser.Tests
                 Cmd("test-z-settings-type zzqx nothing"); ss = J(Cmd("test-z-settings-state")); Ok(B(ss, "empty") && I(ss, "shown") == 0, "settings: no match says so");
                 Cmd("test-z-settings-type "); var so = D(J(Cmd("test-z-settings-state")), "offset");
                 var secOff = Val(Cmd("test-z-settings-section Sync")); double sOff; double.TryParse(secOff, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out sOff);
-                Ok(sOff > 200, "settings: the section links scroll to the section (Sync at " + sOff + ")");
+                ss = J(Cmd("test-z-settings-state")); Ok(sOff >= 0 && A(ss, "sections").SequenceEqual(new[] { "Sync" }) && A(ss, "cards").All(c => c.StartsWith("Sync|")), "settings: a section in the list opens that section alone (" + string.Join(", ", A(ss, "cards")) + ")");
                 Cmd("test-z-settings-type jump list"); var jj = J(Cmd("test-z-settings-jump"));
                 Ok((S(jj, "target") ?? "").Contains("Jump list on the taskbar") && B(jj, "inView"), "settings: Enter jumps to the first matching setting (in view at " + D(jj, "y") + ")");
                 var pal = L(Cmd("test-z-palette cookies"));

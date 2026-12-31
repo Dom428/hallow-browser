@@ -295,11 +295,7 @@ namespace HallowBrowser
         public static FrameworkElement SettingsPage(BrowserWindow w)
         {
             var S = w.S;
-            var col = new StackPanel { MaxWidth = 760, Margin = new Thickness(28, 26, 28, 40), HorizontalAlignment = HorizontalAlignment.Center };
-            // 1.22: a plain page title (the app's icon, "Settings") and a muted line with the version (1.22.1: the engine is in About)
-            var h = Ui.Row(new Image { Source = Ui.AppIcon(), Width = 28, Height = 28, Margin = new Thickness(0, 0, 12, 0) }, Ui.T("Settings", 26, true, "Text"));
-            col.Children.Add(h);
-            var sub = Ui.Muted("Hallow Browser " + Program.Version, 12, 18); sub.Margin = new Thickness(0, 6, 0, 18); col.Children.Add(sub);
+            var col = new StackPanel();   // the cards are made here, then laid out by SettingsLayout.Build
             var cards = new List<Tuple<string, Border>>();   // 1.7: every card with its title, laid out in sections at the end
             Func<string, UIElement[], Border> card = (title, items) => { var sp = new StackPanel(); sp.Children.Add(Ui.Title(title)); foreach (var i in items) sp.Children.Add(i); var b = Ui.Card(sp, 20); cards.Add(Tuple.Create(title, b)); return b; };
             Action save = () => S.Save();
@@ -412,11 +408,10 @@ namespace HallowBrowser
 
             // 1.7: sections, section links and search (SettingsPage17.cs)
             foreach (var c in cards) col.Children.Remove(c.Item2);
-            col.Children.Remove(h); col.Children.Remove(sub);
-            var pg = SettingsLayout.Build(w, new List<UIElement> { h, sub }, cards);
+            var pg = SettingsLayout.Build(w, cards);
             w.SettingsPg = pg;
             if (!string.IsNullOrEmpty(w.SettingsQuery)) pg.Box.Text = w.SettingsQuery;
-            return pg.Scroll;
+            return pg.Root;
         }
 
         // ---------------------------------------------------------------- 1.2: Settings > Tabs and workspaces

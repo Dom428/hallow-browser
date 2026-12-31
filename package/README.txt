@@ -9,6 +9,10 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.36 - A TIDIER SETTINGS
+- Settings has a list of its sections on the left and shows one section at a time instead of one very long page. The
+  search box stays at the top and still looks through everything. Switches line up on the right.
+
 WHAT'S NEW IN 1.35 - UPDATING IN ONE CLICK
 - The "new version is out" message has an Update now button, and Settings > About > Check for updates turns into
   Update to ... when there is one. The window doesn't freeze while it downloads.

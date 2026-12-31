@@ -107,7 +107,7 @@ namespace HallowBrowser
         {
             var sp = new StackPanel(); sp.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
             if (sub != null) sp.Children.Add(Muted(sub, 11.5));
-            var c = new SwitchBox { Content = sp, IsChecked = on, Style = S("Switch") };
+            var c = new SwitchBox { Content = sp, IsChecked = on, Style = S("Switch"), Margin = new Thickness(0, 4, 0, 14) };
             c.Click += (s, e) => changed(c.IsChecked == true);
             return c;
         }
