@@ -21,11 +21,11 @@ namespace HallowBrowser.Tests
 
         static void Version()
         {
-            Eq(Program.Version, "1.34", "1.32: version");
+            Eq(Program.Version, "1.35", "1.32: version");
             var a = typeof(Program).Assembly;
             var fv = (System.Reflection.AssemblyFileVersionAttribute)Attribute.GetCustomAttribute(a, typeof(System.Reflection.AssemblyFileVersionAttribute));
-            Eq(a.GetName().Version.ToString(), "1.34.0.0", "1.32: assembly version");
-            Eq(fv == null ? null : fv.Version, "1.34.0.0", "1.32: file version");
+            Eq(a.GetName().Version.ToString(), "1.35.0.0", "1.32: assembly version");
+            Eq(fv == null ? null : fv.Version, "1.35.0.0", "1.32: file version");
         }
 
         static ReadItem It(string u, string t, string added, bool read = false) { return new ReadItem { Url = u, Title = t, Added = added, Read = read, ReadAt = read ? "2026-12-01T10:00:00" : null }; }

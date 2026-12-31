@@ -9,6 +9,10 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.35 - UPDATING IN ONE CLICK
+- The "new version is out" message has an Update now button, and Settings > About > Check for updates turns into
+  Update to ... when there is one. The window doesn't freeze while it downloads.
+
 WHAT'S NEW IN 1.34 - A NEW LOOK
 - A new look: neutral black or clean white instead of purple, rounder corners, and tabs that sit as rounded shapes in
   the strip. The new tab page, Settings and the browser's other pages match. Everything is where it was.

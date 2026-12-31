@@ -1091,7 +1091,7 @@ namespace HallowBrowser
                 if (!DateTime.TryParse(S.LastUpdateCheck, out last) || now - last > TimeSpan.FromHours(20))
                 {
                     var r = Updater.Latest();
-                    Dispatcher.BeginInvoke(new Action(() => { S.LastUpdateCheck = now.ToString("s"); S.Save(); if (Updater.IsNewer(r)) { Update = r; UpdateNote = "Hallow Browser " + Updater.Ver(r.Version) + " is out."; Toast(UpdateNote + " Open the menu to update.", 8); } }));
+                    Dispatcher.BeginInvoke(new Action(() => { S.LastUpdateCheck = now.ToString("s"); S.Save(); if (Updater.IsNewer(r)) { Update = r; UpdateNote = "Hallow Browser " + Updater.Ver(r.Version) + " is out."; OfferUpdate(); } }));
                 }
                 if (S.ShieldAutoUpdate && (!DateTime.TryParse(S.LastShieldCheck, out last) || now - last > TimeSpan.FromHours(20)))
                 {

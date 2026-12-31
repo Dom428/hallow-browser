@@ -46,6 +46,12 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.35: updating in one click
+
+- **The "new version is out" message has an Update now button** (before, it told you to find the menu yourself). In Settings > About,
+  **Check for updates** turns into **Update to ...** when there is one. It's still in the ☰ menu too.
+- **The window doesn't freeze while an update downloads**, and pressing the button twice doesn't start it twice.
+
 ## What's new in 1.34: a new look
 
 - **A new look**: neutral black or clean white instead of purple, rounder corners, and tabs that sit as rounded shapes in the strip.

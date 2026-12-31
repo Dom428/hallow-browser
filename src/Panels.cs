@@ -37,9 +37,15 @@ namespace HallowBrowser
         public static void Menu(BrowserWindow w, UIElement at) { Menu113.Open(w, at); }
         public static void DoUpdate(BrowserWindow w)
         {
-            w.SaveSession(); Program.Updating = true;   // 1.6: no startup boost across an update
-            var err = Updater.Install(w.Update);
-            if (err != null) w.Toast(err, 8); else w.Toast("Updating - Hallow Browser restarts with your tabs.", 6);
+            if (w.Update == null || Program.Updating) return;   // a second press while it downloads does nothing
+            var r = w.Update; w.SaveSession(); Program.Updating = true;   // 1.6: no startup boost across an update
+            w.Toast("Downloading Hallow Browser " + Updater.Ver(r.Version) + "...", 60);
+            // 1.35: off the window's thread, so pages keep working while it downloads
+            Task.Run(() => { try { return Updater.Install(r); } catch (Exception e) { return "Update failed: " + e.Message; } }).ContinueWith(t => w.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (t.Result != null) { Program.Updating = false; w.Toast(t.Result, 8); }
+                else { w.SaveSession(); w.Toast("Updating - Hallow Browser restarts with your tabs.", 20); }
+            })));
         }
 
         public static void TabMenu(BrowserWindow w, Tab t)
@@ -392,7 +398,7 @@ namespace HallowBrowser
             col.Children.Add(card("About", new UIElement[] {
                 Ui.Muted("Hallow Browser " + Program.Version + " - a Chromium browser on Microsoft Edge WebView2 (runtime " + (Engine.RuntimeVersion ?? "?") + ", SDK " + Program.SdkVersion + ").", 12, 4),
                 Ui.Muted("Hallow Browser never makes itself your default browser. To use it for links, choose it in Windows: Settings > General > Default browser takes you there.", 12, 8),
-                Ui.Row(Ui.Btn("Check for updates", () => { w.Toast("Checking...", 2); Task.Run(() => Updater.Latest()).ContinueWith(r => w.Dispatcher.BeginInvoke(new Action(() => { if (Updater.IsNewer(r.Result)) { w.Update = r.Result; w.Toast("Hallow Browser " + Updater.Ver(r.Result.Version) + " is out - open the menu to update.", 6); } else w.Toast(r.Result == null ? "The update server couldn't be reached." : "You have the newest version.", 4); }))); }, false, "arrows-rotate"),
+                Ui.Row(w.UpdateButton135(),
                         Ui.Btn("Open data folder", () => { try { Process.Start(BrowserSettings.Dir); } catch { } }, false, "folder-open")),
                 new Border { Height = 8 },
                 // 1.22.1: everything that powers the browser, named here (everyday screens use Hallow's own words)
