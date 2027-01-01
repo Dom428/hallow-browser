@@ -9,6 +9,12 @@ HOW TO INSTALL
 2. Right-click the zip > Extract All
 3. Double-click INSTALL.bat (no admin needed)
 
+WHAT'S NEW IN 1.37 - UPLOADS FINISH
+- A tab that is uploading stays awake, also while you play a game. Before, a long upload in a background tab stopped when
+  the tab went to sleep.
+- Pick sites that never go to sleep by themselves: right-click a tab > Never put this site to sleep, or Settings >
+  Memory saver and battery.
+
 WHAT'S NEW IN 1.36 - A TIDIER SETTINGS
 - Settings has a list of its sections on the left and shows one section at a time instead of one very long page. The
   search box stays at the top and still looks through everything. Switches line up on the right.

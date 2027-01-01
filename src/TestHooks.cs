@@ -186,6 +186,9 @@ namespace HallowBrowser
             if (cmd.StartsWith("test-fl-")) return V1291(w, cmd.Substring(8), arg);    // 1.29.1: the tab flood guard
             if (cmd.StartsWith("test-k1292-")) return V1292(w, cmd.Substring(11), arg);  // 1.29.2: type to search from the page, the list with no logins, copies ask first
             if (cmd.StartsWith("test-k130-")) return V130(w, cmd.Substring(10), arg);    // 1.30: the list's icons, 2FA on a step without a new page, local devices, Open and fill
+            if (cmd == "test-uploads") return Program.OnUi(w, () => { double g; if (double.TryParse(arg, out g)) UploadTracker.GraceSeconds = g; return "ok " + js.Serialize(w.Tabs.Select(t => w.Uploading(t)).ToList()); });   // 1.37: which tabs are uploading ([seconds]: the time after the last piece)
+            if (cmd == "test-uploads-open") return Program.OnUi(w, () => "ok " + js.Serialize(w.Tabs.Select(t => UploadWatch.Open(t.Core)).ToList()));
+            if (cmd == "test-awake") return Program.OnUi(w, () => { var a = arg.Split(' '); return "ok " + (w.AwakeSite(a[0], a.Length > 1 && a[1] == "1") ?? "null"); });
             if (cmd.StartsWith("test-v132-")) return V132(w, cmd.Substring(10), arg);    // 1.32: app windows' taskbar IDs, media in frames, preference files, the reading list in sync
             return "error unknown test command";
         }

@@ -59,7 +59,8 @@ namespace HallowBrowser
             sp.Children.Add(Ui.MenuRow(t.Muted ? "volume-high" : "volume-xmark", t.Muted ? "Unmute site" : "Mute tab", "Ctrl+Shift+M", () => run(() => w.ToggleMute(t))));
             sp.Children.Add(Ui.MenuRow("volume-xmark", "Mute all other tabs", null, () => run(() => w.MuteOthers(t))));
             sp.Children.Add(Ui.MenuRow("up-right-from-square", t.PoppedOut ? "Bring video back" : "Pop out video", null, () => run(() => { if (t.PoppedOut) Pip.Return(w, t); else Pip.PopOut(w, t); })));
-            sp.Children.Add(Ui.MenuRow("moon", "Put to sleep", null, () => run(() => w.Discard(t))));
+            sp.Children.Add(Ui.MenuRow("moon", "Put to sleep", null, () => run(() => w.SleepByHand(t))));
+            var aw = w.AwakeRow(t, run); if (aw != null) sp.Children.Add(aw);   // 1.37
             // 1.2: groups, split view, workspaces, vertical tabs
             sp.Children.Add(Sep());
             // 1.9: easier to find - "Add tab to new group", and "Add to group" opens the list of groups
@@ -356,7 +357,7 @@ namespace HallowBrowser
             col.Children.Add(card("Accessibility", w.AccessibilitySettings()));   // 1.9: UI scale, high contrast, animations, keyboard
 
             col.Children.Add(card("Speed and gaming", new UIElement[] {
-                Ui.Switch("Gaming-light mode", "While a game runs: background tabs sleep, the browser drops to a lower priority. Tabs playing sound stay awake.", S.GameLight, on => { S.GameLight = on; save(); w.Tick(true); }),
+                Ui.Switch("Gaming-light mode", "While a game runs: background tabs sleep, the browser drops to a lower priority. Tabs playing sound or uploading stay awake.", S.GameLight, on => { S.GameLight = on; save(); w.Tick(true); }),
                 Ui.Switch("CPU limiter", "The browser always runs below normal priority, so games and other apps come first.", S.CpuLimiter, on => { S.CpuLimiter = on; save(); w.Tick(true); }),
                 Ui.Switch("Show the game mode icon", "A small controller in the title bar, only while game mode is on.", S.GameChip, on => { S.GameChip = on; save(); foreach (var x in Program.Windows) x.Tick(true); }),   // 1.9
 

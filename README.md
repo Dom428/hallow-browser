@@ -46,6 +46,13 @@ Hallow Browser **never makes itself your default browser**. It registers as a br
 choose it yourself: **Settings > General > Default browser > "Make Hallow my default browser"** opens Windows' Default apps page
 for Hallow Browser - click **Set default** at the top (or click HTTPS, then HTTP, then .html, and pick Hallow Browser each time).
 
+## What's new in 1.37: uploads finish
+
+- **A tab that is uploading stays awake.** Before, a long upload in a background tab (a NAS's page, a cloud drive) stopped when the tab
+  went to sleep: after the sleep time, at once when a game started, or when memory ran short. It sleeps again two minutes after the last
+  piece is sent. Only the size of what is sent is looked at. Uploads over a WebSocket aren't noticed - use the list below for such a site.
+- **Sites that never go to sleep by themselves**: right-click a tab > Never put this site to sleep, or Settings > Memory saver and battery.
+
 ## What's new in 1.36: a tidier Settings
 
 - **Settings has a list of its sections on the left**, with the open section's cards under it, and shows one section at a time instead

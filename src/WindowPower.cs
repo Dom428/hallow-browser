@@ -272,7 +272,7 @@ namespace HallowBrowser
         public int SleepGroup(TabGroup g)
         {
             int n = 0;
-            foreach (var t in Tabs.Where(x => x.Group == g).ToList()) { if (t == Active || t.Audible || t.PoppedOut || t.View == null) continue; Discard(t); n++; }
+            foreach (var t in Tabs.Where(x => x.Group == g).ToList()) { if (t == Active || t.Audible || t.PoppedOut || t.View == null) continue; Discard(t); if (t.Discarded) n++; }
             Toast(n == 0 ? "Nothing in " + g.Name + " to put to sleep." : n + (n == 1 ? " tab" : " tabs") + " of " + g.Name + " asleep - they load again when you click them.", 4);
             Changed(); return n;
         }

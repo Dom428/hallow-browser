@@ -146,7 +146,7 @@ namespace HallowBrowser
             SidebarSide = "auto"; ReaderFontSize = 18; ReaderWidth = "medium"; KeepHistory = true; NewTabTopSites = true; NewTabClock = true; NewTabFamily = true;   // PageColors stays "dark" here: Fix() moves 1.0's default to "follow"
             HttpsOnly = true; SecureDns = "off"; ShareShieldCounts = true;
             SaveLogins = true; DownloadScan = true; TabPreviews = true;
-            Defaults16(); Defaults17(); Defaults18(); Defaults19(); Defaults110(); Defaults114(); Defaults115(); Defaults119(); Defaults125(); Defaults126();
+            Defaults16(); Defaults17(); Defaults18(); Defaults19(); Defaults110(); Defaults114(); Defaults115(); Defaults119(); Defaults125(); Defaults126(); Defaults137();
         }
 
         public static BrowserSettings Load()
@@ -203,7 +203,7 @@ namespace HallowBrowser
             if (Typed == null) Typed = new List<string>();
             Typed.RemoveAll(string.IsNullOrWhiteSpace);
             if (Typed.Count > 200) Typed.RemoveRange(200, Typed.Count - 200);
-            Fix16(); Fix17(); Fix18(); Fix19(); Fix110(); Fix119(); Fix120(); Fix125();
+            Fix16(); Fix17(); Fix18(); Fix19(); Fix110(); Fix119(); Fix120(); Fix125(); Fix137();
             if (double.IsNaN(Width) || Width < 480) Width = 1280;
             if (double.IsNaN(Height) || Height < 360) Height = 820;
         }

@@ -93,7 +93,7 @@ namespace HallowBrowser
                 C(a.Muted ? "Unmute tab" : "Mute tab", "Ctrl+Shift+M", a.Muted ? "volume-high" : "volume-xmark", () => w.ToggleMute(a));
                 C("Mute all other tabs", null, "volume-xmark", () => w.MuteOthers(a));
                 C("Close other tabs", null, "xmark", () => w.CloseOthers(a));
-                C("Put tab to sleep", null, "moon", () => w.Discard(a));
+                C("Put tab to sleep", null, "moon", () => w.SleepByHand(a));
                 C("Pop out video", null, "up-right-from-square", () => Pip.PopOut(w, a));
                 if (Omni.IsWeb(a.Url))   // 1.7: translate, and casting through Edge (WebView2 can't cast)
                 {

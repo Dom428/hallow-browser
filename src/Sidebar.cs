@@ -404,7 +404,7 @@ namespace HallowBrowser
         }
         public async Task Sleep(SidePanel p)
         {
-            var c = p.Core; if (c == null || p.Shown || p.Asleep) return;
+            var c = p.Core; if (c == null || p.Shown || p.Asleep || UploadWatch.Busy(c)) return;   // 1.37: not while it uploads
             try { if (await c.TrySuspendAsync()) { p.Asleep = true; Refresh(p); } } catch { }
         }
         public void ReopenLast()

@@ -107,7 +107,7 @@ namespace HallowBrowser
             {
                 if (what == "close") { w.CloseTab(r.Tab); return "closed"; }
                 if (r.Tab == w.Active) return "the tab you're looking at stays awake";
-                w.Discard(r.Tab); return r.Tab.Discarded ? "asleep" : "kept awake (playing sound or popped out)";
+                w.Discard(r.Tab); return r.Tab.Discarded ? "asleep" : "kept awake (" + (w.Uploading(r.Tab) ? "uploading" : "playing sound or popped out") + ")";
             }
             if (r.Panel != null)
             {
@@ -205,8 +205,8 @@ namespace HallowBrowser
             if (c == null) return;
             try
             {
-                if (bytesPerSecond > 0) { await c.CallDevToolsProtocolMethodAsync("Network.enable", "{}"); await c.CallDevToolsProtocolMethodAsync("Network.emulateNetworkConditions", Params(bytesPerSecond)); }
-                else { await c.CallDevToolsProtocolMethodAsync("Network.emulateNetworkConditions", Params(-1)); await c.CallDevToolsProtocolMethodAsync("Network.disable", "{}"); }
+                if (bytesPerSecond > 0) { await c.CallDevToolsProtocolMethodAsync("Network.enable", UploadWatch.EnableParams); await c.CallDevToolsProtocolMethodAsync("Network.emulateNetworkConditions", Params(bytesPerSecond)); }
+                else { await c.CallDevToolsProtocolMethodAsync("Network.emulateNetworkConditions", Params(-1)); }   // 1.37: the network messages stay on (UploadWatch)
             }
             catch { }
         }

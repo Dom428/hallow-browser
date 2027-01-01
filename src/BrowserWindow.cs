@@ -118,7 +118,7 @@ namespace HallowBrowser
             var gi = Ui.Icon("gamepad", 13, "AccentBrush"); gi.Opacity = 0.85;
             gameChip.Child = gi;
             System.Windows.Automation.AutomationProperties.SetName(gameChip, "Game mode on");
-            gameChip.ToolTip = "Gaming-light mode: background tabs sleep and the browser runs at a lower priority while you play. Tabs playing sound stay awake.";
+            gameChip.ToolTip = "Gaming-light mode: background tabs sleep and the browser runs at a lower priority while you play. Tabs playing sound or uploading stay awake.";
             var topRight = Ui.Row(tabSearchBtn, gameChip); topRight.VerticalAlignment = VerticalAlignment.Center;   // 1.18: the tab search at the strip's end
             Grid.SetColumn(topRight, 2); top.Children.Add(topRight);
             var caps = new StackPanel { Orientation = Orientation.Horizontal }; Grid.SetColumn(caps, 3);
@@ -524,6 +524,7 @@ namespace HallowBrowser
             }
             if (Fallback != null) try { c.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All); } catch { }
             c.WebResourceRequested += OnRequest;
+            UploadWatch.Start(c);   // 1.37: a tab that is uploading never sleeps
             if (capApplied > 0) { capped.Add(c); var ___ = Throttle.Apply(c, capApplied); }
             Hook14(c);   // 1.4: site permissions, HTTPS-only, per-site scripting / sound / pop-ups
             HookMagnet(c);   // 1.17: magnet links to Hallow Torrents
@@ -646,6 +647,7 @@ namespace HallowBrowser
             c.DownloadStarting += OnDownload;
             Hook14(c); HookMagnet(c);   // 1.17
             HookPanel110(c);   // 1.10: Twitch ad hosts blocked in panels too
+            UploadWatch.Start(c);   // 1.37
             if (capApplied > 0) { capped.Add(c); var ___ = Throttle.Apply(c, capApplied); }
         }
         void SyncFromCore(Tab t, CoreWebView2 c)
@@ -968,9 +970,9 @@ namespace HallowBrowser
             Game = g;
             gameChip.Visibility = GameChipVisible(Game, S.GameChip) ? Visibility.Visible : Visibility.Collapsed;   // 1.9: a setting hides it
             gameText.Text = Game != null ? "GAME MODE" : "";
-            if (Game != null) gameChip.ToolTip = "Game mode (" + Game + (Launched.Active && !Launched.Seen ? ", starting" : "") + "): background tabs sleep and the browser runs at a lower priority. Tabs playing sound stay awake.";
+            if (Game != null) gameChip.ToolTip = "Game mode (" + Game + (Launched.Active && !Launched.Seen ? ", starting" : "") + "): background tabs sleep and the browser runs at a lower priority. Tabs playing sound or uploading stay awake.";
             var now = DateTime.Now;
-            var states = Tabs.Select(t => t.State(t == Active)).ToList();
+            var states = Tabs.Select(StateOf).ToList();
             var sleepMin = SleepMinutesNow();   // 1.6: the memory saver level (and sooner on battery)
             foreach (var id in Planner.ToSuspend(states, Game != null, now, sleepMin)) { var t = Tabs.First(x => x.Id == id); var _ = Suspend(t, Game != null); }
             if (changed && Game != null) Vibe.Play("game", this);   // 1.6: the game-mode sound (when sounds are on)
@@ -982,7 +984,7 @@ namespace HallowBrowser
             if (S.RamLimitMb > 0 && (force || now - lastRam > TimeSpan.FromSeconds(15)))
             {
                 lastRam = now; var used = MemoryMb(); LastMemMb = used;
-                List<int> sus, dis; Planner.OverCap(Tabs.Select(t => t.State(t == Active)).ToList(), used, S.RamLimitMb, out sus, out dis);
+                List<int> sus, dis; Planner.OverCap(Tabs.Select(StateOf).ToList(), used, S.RamLimitMb, out sus, out dis);
                 foreach (var id in sus) { var t = Tabs.First(x => x.Id == id); var _ = Suspend(t, false); }
                 foreach (var id in dis) { var t = Tabs.First(x => x.Id == id); Discard(t); }
             }
@@ -1011,16 +1013,18 @@ namespace HallowBrowser
         }
         public void PanelsChanged() { Changed(); }
         public void Bring() { if (BrowserSettings.Offscreen) return; if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Show(); Activate(); }
+        TabState StateOf(Tab t) { var s = t.State(t == Active); if (KeepAwake(t)) s.Busy = true; return s; }   // 1.37: uploading, or a site you keep awake
         async Task Suspend(Tab t, bool byGame)
         {
-            var c = t.Core; if (c == null || t.Suspended) return;
+            var c = t.Core; if (c == null || t.Suspended || UploadWatch.Busy(c)) return;
             if (Downloads.Any(d => d.Source == c && (d.State == "running" || d.State == "paused"))) return;   // 1.5: measured - a sleeping tab stalls the downloads it started
             long before = await TabMemoryMb(t);   // 1.6: "memory saved" on the sleeping tab
+            if (UploadWatch.Busy(c)) return;   // 1.37: it began while we looked
             try { if (await c.TrySuspendAsync()) { t.Suspended = true; if (byGame) sleptByGame.Add(t.Id); SetTabIcon(t); var _ = MeasureSaved(t, before); } } catch { }
         }
         public void Discard(Tab t)
         {
-            if (t == Active || t.View == null || t.Audible || t.PoppedOut) return;
+            if (t == Active || t.View == null || t.Audible || t.PoppedOut || Uploading(t)) return;
             var dc = t.Core; if (dc != null && Downloads.Any(d => d.Source == dc && (d.State == "running" || d.State == "paused"))) return;   // 1.5: never while its download runs
             var mb = t.LastMemMb; content.Children.Remove(t.View); try { t.View.Dispose(); } catch { } t.View = null; t.Discarded = true; t.Suspended = false; if (mb > 0) t.SavedMb = mb; SetTabIcon(t);   // 1.6: an unloaded tab frees all of it
         }
