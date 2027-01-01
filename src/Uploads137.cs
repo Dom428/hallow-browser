@@ -3,7 +3,7 @@
 //    time, or at once when a game started, and the site was left with half a file.
 //  - The page engine says when a request is sent and how big it is (its Content-Length), and when it ended. Nothing runs in the page and
 //    nothing is read or kept but that number. Pages, frames and their workers are covered (big uploads often run in a worker); uploads over a WebSocket are not,
-//    and the first piece a brand-new worker sends in its first milliseconds can be missed (the next ones aren't).
+//    and the first piece a brand-new worker or frame sends in its first milliseconds can be missed (the next ones aren't).
 //  - Uploading = at least 1 MB on its way, or 1 MB or more sent in the last 2 minutes: sites send big files in pieces with gaps.
 using System;
 using System.Collections.Generic;

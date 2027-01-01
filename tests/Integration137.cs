@@ -60,7 +60,7 @@ namespace HallowBrowser.Tests
         const string Chunks = "async function go(p,n,mb){const b=new Blob([new Uint8Array(mb*1048576)]);for(let i=0;i<n;i++){await fetch(p,{method:'POST',body:b});await new Promise(r=>setTimeout(r,500));}}";
         public static int Main(string exe, string dir, bool old)
         {
-            exe = Path.GetFullPath(exe); var run = Path.Combine(dir, "run137"); if (Directory.Exists(run)) Directory.Delete(run, true); Directory.CreateDirectory(run);
+            exe = Path.GetFullPath(exe); var run = Path.Combine(dir, "run137" + Path.GetFileName(dir)); if (Directory.Exists(run)) Directory.Delete(run, true); Directory.CreateDirectory(run);
             Environment.SetEnvironmentVariable("HALLOW_BROWSER_TESTDIR", run); var game = Path.Combine(run, "game.txt"); File.WriteAllText(game, "");
             var srv = new UploadServer(); var t0 = DateTime.Now; Process br = null;
             srv.Page = p =>
@@ -71,7 +71,7 @@ namespace HallowBrowser.Tests
                 if (p == "/k.js") return "setTimeout(()=>fetch('/up-killed',{method:'POST',body:new Blob([new Uint8Array(90*1048576)])}),300)";
                 if (p == "/killed") return "<title>killed</title><script>var w=new Worker('/k.js');setTimeout(()=>w.terminate(),9000)</script>";   // stopped halfway
                 if (p == "/framed") return "<title>framed</title><iframe src='http://localhost:" + srv.Port + "/inner'></iframe>";   // another site's frame: its own process
-                if (p == "/inner") return "<script>" + Chunks + "go('/up-frame',8,2)</script>";
+                if (p == "/inner") return "<script>" + Chunks + "setTimeout(()=>go('/up-frame',8,2),300)</script>";
                 if (p == "/one") return "<title>one</title><script>var x=new XMLHttpRequest();x.open('PUT','/up-one');x.send(new Blob([new Uint8Array(22*1048576)]))</script>";
                 if (p == "/small") return "<title>small</title><script>setInterval(()=>fetch('/ping',{method:'POST',body:'hello'}),500)</script>";
                 return p == "/idle" || p == "/first" || p == "/listed" ? "<title>x</title>hi" : null;
